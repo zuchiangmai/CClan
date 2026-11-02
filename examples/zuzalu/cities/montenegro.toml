@@ -1,0 +1,20 @@
+# montenegro: the first pop-up city, kept as a record.
+#
+# Archived cities have no machines in the inventory. They stay in the
+# registry so that the federation's history stays readable.
+
+version = 1
+
+[city]
+name = "montenegro"
+display = "Zuzalu Montenegro"
+domain = "montenegro.zuzalu.ink"
+kind = "popup"
+status = "archived"
+timezone = "Europe/Podgorica"
+location = "Tivat, ME"
+summary = "Two months, two hundred residents, one experiment."
+
+[city.window]
+opens = "2023-03-25"
+closes = "2023-05-25"

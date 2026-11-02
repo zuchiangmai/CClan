@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "federation": {
+    "name": "zuzalu",
+    "display": "Zuzalu",
+    "domain": "zuzalu.ink",
+    "summary": "A federation of Zu villages sharing one identity layer."
+  },
+  "identity": {
+    "did_method": "zu",
+    "plc": "https://plc.zuzalu.ink",
+    "appview": "https://api.zuzalu.ink",
+    "appview_did": "did:web:api.zuzalu.ink",
+    "crawlers": [
+      "https://relay.zuzalu.ink"
+    ]
+  },
+  "commons": {
+    "portal": "https://zuzalu.ink",
+    "plc": "https://plc.zuzalu.ink",
+    "apps": [
+      {
+        "name": "relay",
+        "url": "https://relay.zuzalu.ink"
+      }
+    ]
+  },
+  "cities": [
+    {
+      "name": "4seas",
+      "display": "4Seas",
+      "domain": "4seas.xyz",
+      "kind": "permanent",
+      "status": "active",
+      "summary": "Ethereum cultural community and permanent Zuzalu hub.",
+      "location": "Chiang Mai, TH",
+      "timezone": "Asia/Bangkok",
+      "locales": [
+        "en",
+        "zh",
+        "th"
+      ],
+      "pds": {
+        "url": "https://pol.4seas.xyz",
+        "handles": [
+          ".4seas.xyz"
+        ],
+        "invites": "required"
+      },
+      "portal": "https://4seas.xyz",
+      "apps": [
+        {
+          "name": "cas",
+          "url": "https://cas.4seas.xyz"
+        }
+      ]
+    },
+    {
+      "name": "lanna",
+      "display": "Zu Lanna",
+      "domain": "lanna.zuzalu.ink",
+      "kind": "popup",
+      "status": "active",
+      "summary": "Two months of d/acc, longevity and coworking in the old city.",
+      "location": "Chiang Mai, TH",
+      "timezone": "Asia/Bangkok",
+      "locales": [
+        "en",
+        "th"
+      ],
+      "window": {
+        "opens": "2027-01-10",
+        "closes": "2027-03-10"
+      },
+      "pds": {
+        "url": "https://pol.lanna.zuzalu.ink",
+        "handles": [
+          ".lanna.zuzalu.ink"
+        ],
+        "invites": "open"
+      },
+      "portal": "https://lanna.zuzalu.ink"
+    },
+    {
+      "name": "montenegro",
+      "display": "Zuzalu Montenegro",
+      "domain": "montenegro.zuzalu.ink",
+      "kind": "popup",
+      "status": "archived",
+      "summary": "Two months, two hundred residents, one experiment.",
+      "location": "Tivat, ME",
+      "timezone": "Europe/Podgorica",
+      "locales": [
+        "en"
+      ],
+      "window": {
+        "opens": "2023-03-25",
+        "closes": "2023-05-25"
+      }
+    }
+  ]
+}

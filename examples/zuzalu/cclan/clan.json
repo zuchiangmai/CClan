@@ -1,0 +1,669 @@
+{
+  "inventory": {
+    "instances": {
+      "4seas-cas": {
+        "module": {
+          "input": "cclan",
+          "name": "@cclan/app"
+        },
+        "roles": {
+          "default": {
+            "machines": {
+              "4seas-pol": {
+                "settings": {
+                  "cmd": [
+                    "sh",
+                    "-c",
+                    "alembic upgrade head && uvicorn app.main:app --host 127.0.0.1 --port 8000"
+                  ],
+                  "env": {
+                    "EMAIL_BACKEND": "smtp",
+                    "EMAIL_FROM": "no-reply@4seas.xyz",
+                    "SMTP_HOST": "smtp.4seas.xyz",
+                    "SMTP_PORT": "587",
+                    "SMTP_USER": "no-reply@4seas.xyz"
+                  },
+                  "hostname": "cas.4seas.xyz",
+                  "image": "registry.4seas.xyz/community-account-system:m1",
+                  "port": 8000,
+                  "postgres": true,
+                  "postgresScheme": "postgresql+psycopg",
+                  "prompts": [
+                    "TELEGRAM_BOT_TOKEN",
+                    "SMTP_PASSWORD"
+                  ],
+                  "secrets": [
+                    "JWT_SECRET",
+                    "CHECKIN_SECRET",
+                    "ADMIN_KEY"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "4seas-pds": {
+        "module": {
+          "input": "cclan",
+          "name": "@cclan/pds"
+        },
+        "roles": {
+          "server": {
+            "machines": {
+              "4seas-pol": {
+                "settings": {
+                  "appview": "https://api.zuzalu.ink",
+                  "appviewDid": "did:web:api.zuzalu.ink",
+                  "contact": "hello@4seas.xyz",
+                  "crawlers": [
+                    "https://relay.zuzalu.ink"
+                  ],
+                  "didMethod": "zu",
+                  "handles": [
+                    ".4seas.xyz"
+                  ],
+                  "hostname": "pol.4seas.xyz",
+                  "invites": "required",
+                  "plc": "https://plc.zuzalu.ink",
+                  "port": 3000,
+                  "reportService": "https://mod.bsky.app",
+                  "reportServiceDid": "did:plc:ar7c4by46qjdydhdevvrndac"
+                }
+              }
+            }
+          }
+        }
+      },
+      "4seas-portal": {
+        "module": {
+          "input": "cclan",
+          "name": "@cclan/portal"
+        },
+        "roles": {
+          "default": {
+            "machines": {
+              "4seas-pol": {
+                "settings": {
+                  "hostname": "4seas.xyz",
+                  "root": "sites/4seas"
+                }
+              }
+            }
+          }
+        }
+      },
+      "cclan-backup": {
+        "module": {
+          "name": "borgbackup"
+        },
+        "roles": {
+          "client": {
+            "machines": {
+              "4seas-pol": {
+                "settings": {
+                  "startAt": "*-*-* 03:00:00"
+                }
+              },
+              "lanna-edge": {
+                "settings": {
+                  "startAt": "*-*-* 03:00:00"
+                }
+              },
+              "lanna-venue": {
+                "settings": {
+                  "startAt": "*-*-* 03:00:00"
+                }
+              }
+            }
+          },
+          "server": {
+            "machines": {
+              "zuzalu-hub": {
+                "settings": {
+                  "address": "zuzalu-hub.cclan-mesh"
+                }
+              }
+            }
+          }
+        }
+      },
+      "cclan-base": {
+        "module": {
+          "input": "cclan",
+          "name": "@cclan/base"
+        },
+        "roles": {
+          "default": {
+            "machines": {
+              "4seas-pol": {
+                "settings": {
+                  "owner": "4seas",
+                  "system": "x86_64-linux",
+                  "timezone": "Asia/Bangkok"
+                }
+              },
+              "lanna-edge": {
+                "settings": {
+                  "owner": "lanna",
+                  "system": "x86_64-linux",
+                  "timezone": "Asia/Bangkok"
+                }
+              },
+              "lanna-venue": {
+                "settings": {
+                  "owner": "lanna",
+                  "system": "x86_64-linux",
+                  "timezone": "Asia/Bangkok"
+                }
+              },
+              "zuzalu-hub": {
+                "settings": {
+                  "owner": "commons",
+                  "system": "x86_64-linux",
+                  "timezone": "UTC"
+                }
+              }
+            },
+            "settings": {
+              "acmeEmail": "ops@zuzalu.ink",
+              "federation": "zuzalu"
+            },
+            "tags": {
+              "cclan": {}
+            }
+          }
+        }
+      },
+      "cclan-internet": {
+        "module": {
+          "name": "internet"
+        },
+        "roles": {
+          "default": {
+            "machines": {
+              "4seas-pol": {
+                "settings": {
+                  "host": "203.0.113.10"
+                }
+              },
+              "lanna-edge": {
+                "settings": {
+                  "host": "192.0.2.44"
+                }
+              },
+              "zuzalu-hub": {
+                "settings": {
+                  "host": "198.51.100.7"
+                }
+              }
+            }
+          }
+        }
+      },
+      "cclan-iroh": {
+        "module": {
+          "name": "p2p-ssh-iroh"
+        },
+        "roles": {
+          "server": {
+            "tags": {
+              "cclan": {}
+            }
+          }
+        }
+      },
+      "cclan-mesh": {
+        "module": {
+          "name": "wireguard"
+        },
+        "roles": {
+          "controller": {
+            "machines": {
+              "zuzalu-hub": {
+                "settings": {
+                  "endpoint": "198.51.100.7"
+                }
+              }
+            }
+          },
+          "peer": {
+            "machines": {
+              "4seas-pol": {},
+              "lanna-edge": {},
+              "lanna-venue": {}
+            }
+          }
+        }
+      },
+      "cclan-monitoring": {
+        "module": {
+          "name": "monitoring"
+        },
+        "roles": {
+          "client": {
+            "settings": {
+              "useSSL": true
+            },
+            "tags": {
+              "cclan": {}
+            }
+          },
+          "server": {
+            "machines": {
+              "zuzalu-hub": {
+                "settings": {
+                  "grafana": {
+                    "enable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "cclan-root": {
+        "module": {
+          "name": "users"
+        },
+        "roles": {
+          "default": {
+            "settings": {
+              "prompt": false,
+              "user": "root"
+            },
+            "tags": {
+              "cclan": {}
+            }
+          }
+        }
+      },
+      "cclan-sshd": {
+        "module": {
+          "name": "sshd"
+        },
+        "roles": {
+          "client": {
+            "tags": {
+              "cclan": {}
+            }
+          },
+          "server": {
+            "settings": {
+              "authorizedKeys": {
+                "operator-alice": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW alice@example"
+              }
+            },
+            "tags": {
+              "cclan": {},
+              "city-4seas": {
+                "settings": {
+                  "authorizedKeys": {
+                    "steward-bob": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDqU/30+TJiydSPzhelWbbqRx3Kawfs866c9xv4q7lTQ bob@example"
+                  }
+                }
+              },
+              "city-lanna": {
+                "settings": {
+                  "authorizedKeys": {
+                    "steward-carol": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILa8Az+fvzXaRFf4vMO1QeD8JNaBdfAw4S58zL2+WgDt carol@example"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "lanna-pds": {
+        "module": {
+          "input": "cclan",
+          "name": "@cclan/pds"
+        },
+        "roles": {
+          "server": {
+            "machines": {
+              "lanna-edge": {
+                "settings": {
+                  "appview": "https://api.zuzalu.ink",
+                  "appviewDid": "did:web:api.zuzalu.ink",
+                  "crawlers": [
+                    "https://relay.zuzalu.ink"
+                  ],
+                  "didMethod": "zu",
+                  "handles": [
+                    ".lanna.zuzalu.ink"
+                  ],
+                  "hostname": "pol.lanna.zuzalu.ink",
+                  "invites": "open",
+                  "plc": "https://plc.zuzalu.ink",
+                  "port": 3000,
+                  "reportService": "https://mod.bsky.app",
+                  "reportServiceDid": "did:plc:ar7c4by46qjdydhdevvrndac"
+                }
+              }
+            }
+          }
+        }
+      },
+      "lanna-portal": {
+        "module": {
+          "input": "cclan",
+          "name": "@cclan/portal"
+        },
+        "roles": {
+          "default": {
+            "machines": {
+              "lanna-edge": {
+                "settings": {
+                  "hostname": "lanna.zuzalu.ink",
+                  "page": {
+                    "links": [
+                      {
+                        "label": "citizens: handles under lanna.zuzalu.ink",
+                        "url": "https://pol.lanna.zuzalu.ink"
+                      }
+                    ],
+                    "location": "Chiang Mai, TH",
+                    "summary": "Two months of d/acc, longevity and coworking in the old city.",
+                    "title": "Zu Lanna",
+                    "window": "2027-01-10 to 2027-03-10"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "zuzalu-plc": {
+        "module": {
+          "input": "cclan",
+          "name": "@cclan/plc"
+        },
+        "roles": {
+          "server": {
+            "machines": {
+              "zuzalu-hub": {
+                "settings": {
+                  "hostname": "plc.zuzalu.ink",
+                  "image": "registry.zuzalu.ink/did-method-zu/server:0.3.0",
+                  "port": 2582
+                }
+              }
+            }
+          }
+        }
+      },
+      "zuzalu-portal": {
+        "module": {
+          "input": "cclan",
+          "name": "@cclan/portal"
+        },
+        "roles": {
+          "default": {
+            "machines": {
+              "zuzalu-hub": {
+                "settings": {
+                  "hostname": "zuzalu.ink",
+                  "page": {
+                    "cities": [
+                      {
+                        "display": "4Seas",
+                        "domain": "4seas.xyz",
+                        "kind": "permanent",
+                        "name": "4seas",
+                        "pds": "https://pol.4seas.xyz",
+                        "status": "active"
+                      },
+                      {
+                        "display": "Zu Lanna",
+                        "domain": "lanna.zuzalu.ink",
+                        "kind": "popup",
+                        "name": "lanna",
+                        "pds": "https://pol.lanna.zuzalu.ink",
+                        "status": "active",
+                        "window": "2027-01-10 to 2027-03-10"
+                      },
+                      {
+                        "display": "Zuzalu Montenegro",
+                        "domain": "montenegro.zuzalu.ink",
+                        "kind": "popup",
+                        "name": "montenegro",
+                        "status": "archived",
+                        "window": "2023-03-25 to 2023-05-25"
+                      }
+                    ],
+                    "links": [
+                      {
+                        "label": "did directory",
+                        "url": "https://plc.zuzalu.ink"
+                      },
+                      {
+                        "label": "relay",
+                        "url": "https://relay.zuzalu.ink"
+                      }
+                    ],
+                    "summary": "A federation of Zu villages sharing one identity layer.",
+                    "title": "Zuzalu"
+                  },
+                  "registry": {
+                    "cities": [
+                      {
+                        "apps": [
+                          {
+                            "name": "cas",
+                            "url": "https://cas.4seas.xyz"
+                          }
+                        ],
+                        "display": "4Seas",
+                        "domain": "4seas.xyz",
+                        "kind": "permanent",
+                        "locales": [
+                          "en",
+                          "zh",
+                          "th"
+                        ],
+                        "location": "Chiang Mai, TH",
+                        "name": "4seas",
+                        "pds": {
+                          "handles": [
+                            ".4seas.xyz"
+                          ],
+                          "invites": "required",
+                          "url": "https://pol.4seas.xyz"
+                        },
+                        "portal": "https://4seas.xyz",
+                        "status": "active",
+                        "summary": "Ethereum cultural community and permanent Zuzalu hub.",
+                        "timezone": "Asia/Bangkok"
+                      },
+                      {
+                        "display": "Zu Lanna",
+                        "domain": "lanna.zuzalu.ink",
+                        "kind": "popup",
+                        "locales": [
+                          "en",
+                          "th"
+                        ],
+                        "location": "Chiang Mai, TH",
+                        "name": "lanna",
+                        "pds": {
+                          "handles": [
+                            ".lanna.zuzalu.ink"
+                          ],
+                          "invites": "open",
+                          "url": "https://pol.lanna.zuzalu.ink"
+                        },
+                        "portal": "https://lanna.zuzalu.ink",
+                        "status": "active",
+                        "summary": "Two months of d/acc, longevity and coworking in the old city.",
+                        "timezone": "Asia/Bangkok",
+                        "window": {
+                          "closes": "2027-03-10",
+                          "opens": "2027-01-10"
+                        }
+                      },
+                      {
+                        "display": "Zuzalu Montenegro",
+                        "domain": "montenegro.zuzalu.ink",
+                        "kind": "popup",
+                        "locales": [
+                          "en"
+                        ],
+                        "location": "Tivat, ME",
+                        "name": "montenegro",
+                        "status": "archived",
+                        "summary": "Two months, two hundred residents, one experiment.",
+                        "timezone": "Europe/Podgorica",
+                        "window": {
+                          "closes": "2023-05-25",
+                          "opens": "2023-03-25"
+                        }
+                      }
+                    ],
+                    "commons": {
+                      "apps": [
+                        {
+                          "name": "relay",
+                          "url": "https://relay.zuzalu.ink"
+                        }
+                      ],
+                      "plc": "https://plc.zuzalu.ink",
+                      "portal": "https://zuzalu.ink"
+                    },
+                    "federation": {
+                      "display": "Zuzalu",
+                      "domain": "zuzalu.ink",
+                      "name": "zuzalu",
+                      "summary": "A federation of Zu villages sharing one identity layer."
+                    },
+                    "identity": {
+                      "appview": "https://api.zuzalu.ink",
+                      "appview_did": "did:web:api.zuzalu.ink",
+                      "crawlers": [
+                        "https://relay.zuzalu.ink"
+                      ],
+                      "did_method": "zu",
+                      "plc": "https://plc.zuzalu.ink"
+                    },
+                    "version": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "zuzalu-relay": {
+        "module": {
+          "input": "cclan",
+          "name": "@cclan/app"
+        },
+        "roles": {
+          "default": {
+            "machines": {
+              "zuzalu-hub": {
+                "settings": {
+                  "env": {
+                    "RELAY_API_BIND": "127.0.0.1:2470",
+                    "RELAY_PERSIST_DIR": "/data",
+                    "RELAY_PLC_HOST": "https://plc.zuzalu.ink"
+                  },
+                  "hostname": "relay.zuzalu.ink",
+                  "image": "registry.zuzalu.ink/indigo/relay:2026.10",
+                  "port": 2470,
+                  "postgres": true,
+                  "postgresScheme": "postgresql",
+                  "secrets": [
+                    "RELAY_ADMIN_PASSWORD"
+                  ],
+                  "volumes": [
+                    "/data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "machines": {
+      "4seas-pol": {
+        "deploy": {
+          "targetHost": "root@203.0.113.10"
+        },
+        "description": "4Seas / pol",
+        "tags": [
+          "cclan",
+          "cclan-city",
+          "city-4seas",
+          "provider-hetzner",
+          "region-ap-sin"
+        ]
+      },
+      "lanna-edge": {
+        "deploy": {
+          "targetHost": "root@192.0.2.44"
+        },
+        "description": "Zu Lanna / edge",
+        "tags": [
+          "cclan",
+          "cclan-city",
+          "city-lanna",
+          "provider-vultr",
+          "region-ap-bkk"
+        ]
+      },
+      "lanna-venue": {
+        "description": "Zu Lanna / venue",
+        "tags": [
+          "cclan",
+          "cclan-city",
+          "city-lanna",
+          "provider-onsite",
+          "region-th-cnx"
+        ]
+      },
+      "zuzalu-hub": {
+        "deploy": {
+          "targetHost": "root@198.51.100.7"
+        },
+        "description": "Zuzalu commons / hub",
+        "tags": [
+          "cclan",
+          "cclan-commons",
+          "provider-hetzner",
+          "region-eu-fsn"
+        ]
+      }
+    }
+  },
+  "meta": {
+    "description": "A federation of Zu villages sharing one identity layer.",
+    "domain": "infra.zuzalu.ink",
+    "name": "zuzalu"
+  },
+  "vars": {
+    "settings": {
+      "recipients": {
+        "default": [
+          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW"
+        ],
+        "hosts": {
+          "4seas-pol": [
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDqU/30+TJiydSPzhelWbbqRx3Kawfs866c9xv4q7lTQ",
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW"
+          ],
+          "lanna-edge": [
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW",
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILa8Az+fvzXaRFf4vMO1QeD8JNaBdfAw4S58zL2+WgDt"
+          ],
+          "lanna-venue": [
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW",
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILa8Az+fvzXaRFf4vMO1QeD8JNaBdfAw4S58zL2+WgDt"
+          ]
+        }
+      },
+      "secretStore": "age"
+    }
+  }
+}

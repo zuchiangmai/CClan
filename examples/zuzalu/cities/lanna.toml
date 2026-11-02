@@ -1,0 +1,48 @@
+# lanna: a two-month pop-up village.
+#
+# A pop-up city borrows a subdomain of the federation, so it needs no domain
+# of its own. Once the window closes, `cclan sunset lanna --write` backs it
+# up and archives it. Citizens who want to stay move their account to a
+# permanent city's PDS first (atproto account migration): their did:zu
+# identity stays the same, only the handle and the PDS change.
+
+version = 1
+
+[city]
+name = "lanna"
+display = "Zu Lanna"
+domain = "lanna.zuzalu.ink"
+kind = "popup"
+timezone = "Asia/Bangkok"
+location = "Chiang Mai, TH"
+locales = ["en", "th"]
+summary = "Two months of d/acc, longevity and coworking in the old city."
+
+[city.window]
+opens = "2027-01-10"
+closes = "2027-03-10"
+
+[[stewards]]
+name = "carol"
+ssh = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILa8Az+fvzXaRFf4vMO1QeD8JNaBdfAw4S58zL2+WgDt carol@example"
+
+# A small server on the venue's network: no public address. clan reaches it
+# over iroh (p2p-ssh-iroh), so it needs no port forwarding.
+[machines.venue]
+provider = "onsite"
+region = "th-cnx"
+disk = "/dev/disk/by-id/ata-CT1000MX500SSD1_000000000000"
+
+[machines.edge]
+host = "192.0.2.44"
+provider = "vultr"
+region = "ap-bkk"
+disk = "/dev/vda"
+
+[blocks.pds]
+machine = "edge"
+invites = "open"
+
+# No root and no redirect: the portal renders a page from [city].
+[blocks.portal]
+machine = "edge"

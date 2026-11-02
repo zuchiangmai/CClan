@@ -1,0 +1,39 @@
+# cclan.toml
+#
+# The federation: the commons every city-state in this repository shares.
+# Add a city with `cclan city new <name> --domain <domain> --write`, then
+#
+#     cclan check     # is it valid?
+#     cclan plan      # what would change?
+#     cclan up        # deploy, with --write
+
+version = 1
+
+[federation]
+name = "my-federation"
+display = "My Federation"
+domain = "example.org"
+summary = ""
+
+# The atproto network every city's PDS joins. The defaults join the public
+# Bluesky network; a federation with its own directory sets plc, appview and
+# crawlers to its own services.
+[identity]
+did_method = "plc"
+plc = "https://plc.directory"
+
+[secrets]
+store = "age"
+
+# Operators reach every machine and can decrypt every secret. The ssh key is
+# also the age recipient unless `age` is set.
+[[operators]]
+name = "me"
+ssh = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW replace-me"
+
+# The commons: machines and blocks the whole federation shares.
+# [commons.machines.hub]
+# host = "198.51.100.7"
+#
+# [commons.blocks.portal]        # https://<domain>, lists every city
+# [commons.blocks.backup]        # nightly backups of every city machine
