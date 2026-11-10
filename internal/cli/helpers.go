@@ -2,7 +2,6 @@ package cli
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/kurtpan666/cclan/internal/compile"
+	"github.com/kurtpan666/cclan/internal/scaffold"
 	"github.com/kurtpan666/cclan/internal/spec"
 )
 
@@ -92,34 +92,6 @@ func oneCity(repo *spec.Repo, args []string, usage string) (*spec.City, error) {
 	return c, nil
 }
 
-// blockNames lists an owner's blocks, apps by name.
-func blockNames(o *spec.Owner) []string {
-	b := o.Blocks
-	var out []string
-	if b.PDS != nil {
-		out = append(out, "pds")
-	}
-	if b.Portal != nil {
-		out = append(out, "portal")
-	}
-	if b.PLC != nil {
-		out = append(out, "plc")
-	}
-	if b.Backup != nil && o.Kind == spec.KindCommons {
-		out = append(out, "backup")
-	}
-	if b.Monitoring != nil {
-		out = append(out, "monitoring")
-	}
-	if b.Mesh != nil {
-		out = append(out, "mesh")
-	}
-	for _, a := range b.Apps {
-		out = append(out, a.Name)
-	}
-	return out
-}
-
 // fileState compares a generated file with the one on disk.
 type fileState struct {
 	Path   string `json:"path"`
@@ -185,24 +157,8 @@ func writeFile(root, rel string, data []byte) error {
 	return os.WriteFile(full, data, 0o644)
 }
 
-// installed reports whether clan has installed the machine: clan records
-// installedAt in inventory.json after `clan machines install`.
-func installed(root, id string) bool {
-	data, err := os.ReadFile(filepath.Join(root, "inventory.json"))
-	if err != nil {
-		return false
-	}
-	var inv struct {
-		Machines map[string]struct {
-			InstalledAt *int64 `json:"installedAt"`
-		} `json:"machines"`
-	}
-	if json.Unmarshal(data, &inv) != nil {
-		return false
-	}
-	m, ok := inv.Machines[id]
-	return ok && m.InstalledAt != nil
-}
+// installed reports whether clan has installed the machine.
+func installed(root, id string) bool { return compile.Installed(root, id) }
 
 // hasHardware reports whether clan knows the machine's hardware.
 func hasHardware(root, id string) bool {
@@ -281,4 +237,84 @@ func plural(n int, one, many string) string {
 		return fmt.Sprintf("%d %s", n, one)
 	}
 	return fmt.Sprintf("%d %s", n, many)
+}
+
+func machineIDs(o *spec.Owner) []string {
+	out := []string{}
+	for _, m := range o.Machines {
+		out = append(out, m.ID)
+	}
+	return out
+}
+
+// sshTarget is the destination plain ssh understands for a machine; a port
+// other than 22 goes into ssh's -p by way of the ssh:// form.
+func sshTarget(m *spec.Machine) string {
+	if m.Port != 0 && m.Port != 22 {
+		return fmt.Sprintf("ssh://%s@%s:%d", m.User, m.Host, m.Port)
+	}
+	return m.User + "@" + m.Host
+}
+
+// tomlList renders strings as a TOML array.
+func tomlList(items []string) string {
+	var parts []string
+	for _, s := range items {
+		parts = append(parts, scaffold.Quote(s))
+	}
+	return "[" + strings.Join(parts, ", ") + "]"
+}
+
+// setTableKey sets key = value inside [table] of a TOML file, keeping every
+// other line as it was: an existing assignment is replaced (a commented-out
+// one too), otherwise the key goes after the table's last assignment.
+func setTableKey(data []byte, table, key, value string) []byte {
+	lines := strings.Split(string(data), "\n")
+	start, end := -1, len(lines)
+	for i, l := range lines {
+		t := strings.TrimSpace(l)
+		if start < 0 {
+			if t == "["+table+"]" {
+				start = i
+			}
+			continue
+		}
+		if strings.HasPrefix(t, "[") {
+			end = i
+			break
+		}
+	}
+	line := key + " = " + value
+	if start < 0 {
+		return []byte(strings.TrimRight(string(data), "\n") + "\n\n[" + table + "]\n" + line + "\n")
+	}
+	isKey := func(l string) bool {
+		k, _, ok := strings.Cut(strings.TrimSpace(l), "=")
+		return ok && strings.TrimSpace(k) == key
+	}
+	last, commented := start, -1
+	for i := start + 1; i < end; i++ {
+		t := strings.TrimSpace(lines[i])
+		switch {
+		case isKey(lines[i]):
+			stop := i
+			if strings.Contains(t, "[") && !strings.Contains(t, "]") {
+				for stop < end-1 && !strings.Contains(lines[stop], "]") {
+					stop++
+				}
+			}
+			out := append(append(append([]string{}, lines[:i]...), line), lines[stop+1:]...)
+			return []byte(strings.Join(out, "\n"))
+		case strings.HasPrefix(t, "#") && commented < 0 && isKey(strings.TrimLeft(strings.TrimPrefix(t, "#"), " ")):
+			commented = i
+		case t != "" && !strings.HasPrefix(t, "#"):
+			last = i
+		}
+	}
+	if commented >= 0 {
+		lines[commented] = line
+		return []byte(strings.Join(lines, "\n"))
+	}
+	out := append(append(append([]string{}, lines[:last+1]...), line), lines[last+1:]...)
+	return []byte(strings.Join(out, "\n"))
 }

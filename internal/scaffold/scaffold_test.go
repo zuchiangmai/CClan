@@ -66,9 +66,9 @@ func TestInitFiles(t *testing.T) {
 
 func TestCity(t *testing.T) {
 	data, err := City(CityOptions{
-		Name: "lanna", Domain: "lanna.zu.example", Kind: "popup", Opens: "2027-01-10", Closes: "2027-03-10",
-		Display: `Zu "Lanna"`, Location: "Chiang Mai, TH", Locales: []string{"en", "th"},
-		Steward: "carol", StewardSSH: "ssh-ed25519 AAAA carol", Host: "192.0.2.5", Provider: "vultr",
+		Name: "lanna", Kind: "popup", Opens: "2027-01-10", Closes: "2027-03-10",
+		Display: `Zu "Lanna"`, Location: "Chiang Mai, TH", Lang: "th", Node: "sg1", Region: "sg",
+		Plan: "custom", Apps: []string{"garden", "events"}, Contact: "@lanna",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -78,20 +78,38 @@ func TestCity(t *testing.T) {
 		t.Fatalf("rendered city is not TOML: %v\n%s", err, data)
 	}
 	city := doc.Root["city"].(map[string]any)
-	if city["display"] != `Zu "Lanna"` || city["window"].(map[string]any)["closes"] != "2027-03-10" {
+	if city["display"] != `Zu "Lanna"` || city["window"].(map[string]any)["closes"] != "2027-03-10" || len(city["apps"].([]any)) != 2 {
 		t.Fatalf("city = %#v", city)
 	}
-	if _, ok := doc.Root["blocks"].(map[string]any)["pds"]; !ok {
-		t.Fatal("a city with a host gets a pds")
+	if h := doc.Root["hosting"].(map[string]any); h["mode"] != "shared" || h["node"] != "sg1" {
+		t.Fatalf("hosting = %#v", h)
 	}
-	// Without a host everything below the city is commented out.
-	data, _ = City(CityOptions{Name: "x", Domain: "x.example"})
-	doc, err = toml.Parse("x.toml", data)
+	// A dedicated city with a host gets a machine and a node.
+	data, _ = City(CityOptions{Name: "own", Hosting: "dedicated", Host: "192.0.2.5", Steward: "carol", StewardSSH: "ssh-ed25519 AAAA carol"})
+	doc, err = toml.Parse("own.toml", data)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, data)
+	}
+	if _, ok := doc.Root["machines"].(map[string]any)["node"]; !ok {
+		t.Fatalf("no machine:\n%s", data)
+	}
+	if _, ok := doc.Root["node"]; !ok {
+		t.Fatalf("no [node]:\n%s", data)
+	}
+	// Without a host the machine is a comment.
+	data, _ = City(CityOptions{Name: "own", Hosting: "dedicated"})
+	if doc, err = toml.Parse("own.toml", data); err != nil || doc.Root["machines"] != nil {
+		t.Fatalf("machines without a host:\n%s", data)
+	}
+}
+
+func TestInitSibian(t *testing.T) {
+	files, err := InitFiles(InitOptions{Name: "zu", Domain: "zu.example", Sibian: "git+file:///home/me/src/sibian-os"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := doc.Root["machines"]; ok {
-		t.Fatalf("machines without a host:\n%s", data)
+	if !strings.Contains(string(files["flake.nix"]), `    sibian-os.url = "git+file:///home/me/src/sibian-os";`) {
+		t.Fatalf("flake.nix:\n%s", files["flake.nix"])
 	}
 }
 

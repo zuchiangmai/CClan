@@ -119,12 +119,45 @@ func LoadWith(root string, overlay map[string][]byte) (*Repo, error) {
 	sort.Slice(repo.Cities, func(i, j int) bool { return repo.Cities[i].Name < repo.Cities[j].Name })
 
 	if fed != nil {
+		resolve(repo, &probs)
 		validate(repo, &probs)
 	}
 	if len(probs) > 0 {
 		return repo, probs
 	}
 	return repo, nil
+}
+
+// resolve links every city to the node that serves it.
+func resolve(repo *Repo, probs *Problems) {
+	for _, c := range repo.Cities {
+		if c.Hosting != HostShared {
+			continue
+		}
+		if c.NodeName == "" {
+			probs.add(c.File, c.Lines["hosting"], "hosting.node is required for a shared city: name one of the [nodes.*] in cclan.toml (%s)", nodeNames(repo.Federation))
+			continue
+		}
+		for _, n := range repo.Federation.Nodes {
+			if n.Name == c.NodeName {
+				c.Node = n
+			}
+		}
+		if c.Node == nil {
+			probs.add(c.File, c.Lines["hosting"], "hosting.node (%s) is not a node in cclan.toml (%s)", c.NodeName, nodeNames(repo.Federation))
+		}
+	}
+}
+
+func nodeNames(fed *Federation) string {
+	var names []string
+	for _, n := range fed.Nodes {
+		names = append(names, n.Name)
+	}
+	if len(names) == 0 {
+		return "none declared yet"
+	}
+	return strings.Join(names, ", ")
 }
 
 // ParseFederation decodes a federation file on its own (used by tests and init).
@@ -165,6 +198,8 @@ func parseFederation(file string, data []byte, probs *Problems) *Federation {
 	if fed.ACMEEmail == "" && fed.Domain != "" {
 		fed.ACMEEmail = "hostmaster@" + fed.Domain
 	}
+	fed.Reserved = f.strList("reserved", nil)
+	fed.Blocked = f.strList("blocked", nil)
 	switch {
 	case fed.Name == "":
 		f.addf("name", "federation.name is required")
@@ -183,41 +218,41 @@ func parseFederation(file string, data []byte, probs *Problems) *Federation {
 	if fed.ACMEEmail != "" && !strings.Contains(fed.ACMEEmail, "@") {
 		f.addf("acme_email", "federation.acme_email (%s) is not an email address", fed.ACMEEmail)
 	}
-	fed.Lines = Lines{"federation": f.line(""), "name": f.line("name"), "domain": f.line("domain")}
+	for _, n := range fed.Reserved {
+		if !ValidName(n) {
+			f.addf("reserved", "federation.reserved: (%s) must be lowercase letters, digits and dashes", n)
+		}
+	}
+	for _, id := range fed.Blocked {
+		if !reIdentity.MatchString(id) && !reAccount.MatchString(id) {
+			f.addf("blocked", "federation.blocked: (%s) is not an identity number (64 hex) or account (16 hex)", id)
+		}
+	}
+	fed.Lines = Lines{"federation": f.line(""), "name": f.line("name"), "domain": f.line("domain"), "reserved": f.line("reserved")}
 	f.done()
 
-	id := root.child("identity")
-	if id == nil {
-		id = r.empty("identity")
+	sb := root.child("sibian")
+	if sb == nil {
+		sb = r.empty("sibian")
 	}
-	fed.Identity = Identity{
-		DIDMethod:        id.str("did_method", "plc"),
-		PLC:              id.str("plc", "https://plc.directory"),
-		AppView:          id.str("appview", "https://api.bsky.app"),
-		AppViewDID:       id.str("appview_did", "did:web:api.bsky.app"),
-		ReportService:    id.str("report_service", "https://mod.bsky.app"),
-		ReportServiceDID: id.str("report_service_did", "did:plc:ar7c4by46qjdydhdevvrndac"),
-		Crawlers:         id.strList("crawlers", []string{"https://bsky.network"}),
+	fed.Sibian = Sibian{Input: sb.str("input", "sibian-os"), Checkout: sb.str("checkout", ""), NpmHash: sb.str("npm_deps_hash", "")}
+	if h := fed.Sibian.NpmHash; h != "" && !reSRI.MatchString(h) {
+		sb.addf("npm_deps_hash", "sibian.npm_deps_hash (%s) must be an SRI hash, sha256-...=", h)
 	}
-	if !ValidName(fed.Identity.DIDMethod) {
-		id.addf("did_method", "identity.did_method (%s) must be a method name like plc or zu", fed.Identity.DIDMethod)
+	if !reInput.MatchString(fed.Sibian.Input) {
+		sb.addf("input", "sibian.input (%s) is not a flake input name", fed.Sibian.Input)
 	}
-	for _, k := range []string{"plc", "appview", "report_service"} {
-		if u := map[string]string{"plc": fed.Identity.PLC, "appview": fed.Identity.AppView, "report_service": fed.Identity.ReportService}[k]; !validURL(u) {
-			id.addf(k, "identity.%s (%s) must be an http(s) URL", k, u)
-		}
+	sb.done()
+
+	w := root.child("witness")
+	if w == nil {
+		w = r.empty("witness")
 	}
-	for _, u := range fed.Identity.Crawlers {
-		if !validURL(u) {
-			id.addf("crawlers", "identity.crawlers: (%s) must be an http(s) URL", u)
-		}
+	fed.Witness = Witness{Quorum: w.integer("quorum", 1), Line: w.line("quorum")}
+	if fed.Witness.Quorum < 0 {
+		w.addf("quorum", "witness.quorum (%d) cannot be negative", fed.Witness.Quorum)
 	}
-	for _, k := range []string{"appview_did", "report_service_did"} {
-		if d := map[string]string{"appview_did": fed.Identity.AppViewDID, "report_service_did": fed.Identity.ReportServiceDID}[k]; !strings.HasPrefix(d, "did:") {
-			id.addf(k, "identity.%s (%s) must be a DID", k, d)
-		}
-	}
-	id.done()
+	w.done()
 
 	sec := root.child("secrets")
 	if sec == nil {
@@ -241,8 +276,63 @@ func parseFederation(file string, data []byte, probs *Problems) *Federation {
 		readOwner(c, &fed.Commons, fed.Name)
 		c.done()
 	}
+
+	if ns := root.child("nodes"); ns != nil {
+		for _, name := range ns.keys() {
+			t := ns.child(name)
+			if t == nil {
+				continue
+			}
+			n := &Node{Name: name, Owner: &fed.Commons, File: file, Line: t.line("")}
+			n.Machine = t.str("machine", name)
+			n.Domain = t.str("domain", "")
+			if n.Domain == "" && fed.Domain != "" {
+				n.Domain = name + "." + fed.Domain
+			}
+			n.Capacity = t.integer("capacity", 0)
+			n.Home = t.str("home", "")
+			readNode(t, n)
+			fed.Nodes = append(fed.Nodes, n)
+			t.done()
+		}
+		ns.done()
+	}
+
+	if ps := root.child("peers"); ps != nil {
+		for _, name := range ps.keys() {
+			t := ps.child(name)
+			if t == nil {
+				continue
+			}
+			fed.Peers = append(fed.Peers, &Peer{
+				Name:    name,
+				URL:     strings.TrimRight(t.str("url", ""), "/"),
+				Log:     t.str("log", ""),
+				Witness: t.str("witness", ""),
+				Line:    t.line(""),
+			})
+			t.done()
+		}
+		ps.done()
+	}
 	root.done()
 	return fed
+}
+
+// readNode reads the keys a shared [nodes.<name>] and a dedicated [node]
+// have in common.
+func readNode(t *obj, n *Node) {
+	n.Origin = t.str("log_origin", "")
+	if n.Origin == "" && n.Domain != "" {
+		n.Origin = n.Domain + "/log"
+	}
+	n.Region = t.str("region", "")
+	n.AI = t.strList("ai", nil)
+	n.STT = t.strList("stt", nil)
+	n.Keys = t.strList("keys", nil)
+	n.Pages = strings.TrimRight(t.str("pages", ""), "/")
+	n.Env = t.strMap("env")
+	n.Import = t.str("import", "")
 }
 
 func parseCity(file string, data []byte, fed *Federation, probs *Problems) *City {
@@ -267,20 +357,32 @@ func parseCity(file string, data []byte, fed *Federation, probs *Problems) *City
 		c.addf("name", "city.name (%s) must match the file name (%s.toml)", city.Name, base)
 	}
 	switch {
-	case !ValidName(city.Name):
-		c.addf("name", "city name (%s) must be lowercase letters, digits and dashes", city.Name)
+	case !ValidSub(city.Name):
+		c.addf("name", "city name (%s) must be 3 to 30 lowercase letters, digits and single dashes, like a zuzalu.ink subdomain", city.Name)
 	case reservedNames[city.Name] || (fed != nil && city.Name == fed.Name):
 		c.addf("name", "city name (%s) is reserved", city.Name)
 	}
 	city.Display = c.str("display", city.Name)
-	city.Summary = c.str("summary", "")
-	city.Domain = c.str("domain", "")
-	switch {
-	case city.Domain == "":
-		c.addf("domain", "city.domain is required")
-	case !ValidDomain(city.Domain):
+	city.About = c.str("about", "")
+	city.Lang = c.str("lang", "en")
+	if !reLocale.MatchString(city.Lang) {
+		c.addf("lang", "city.lang (%s) is not a language tag", city.Lang)
+	}
+	defDomain := ""
+	if fed != nil && fed.Domain != "" {
+		defDomain = city.Name + "." + fed.Domain
+	}
+	city.Domain = c.str("domain", defDomain)
+	if city.Domain != "" && !ValidDomain(city.Domain) {
 		c.addf("domain", "city.domain (%s) is not a valid domain", city.Domain)
 	}
+	city.Aliases = c.strList("aliases", nil)
+	for _, a := range city.Aliases {
+		if !ValidDomain(a) {
+			c.addf("aliases", "city.aliases: (%s) is not a valid domain", a)
+		}
+	}
+	city.Owner.Domain = city.Domain
 	city.Kind = c.str("kind", CityPermanent)
 	if city.Kind != CityPermanent && city.Kind != CityPopup {
 		c.addf("kind", "city.kind (%s) must be permanent or popup", city.Kind)
@@ -294,13 +396,61 @@ func parseCity(file string, data []byte, fed *Federation, probs *Problems) *City
 		c.addf("timezone", "city.timezone (%s) is not an IANA time zone", city.Timezone)
 	}
 	city.Location = c.str("location", "")
-	city.Locales = c.strList("locales", []string{"en"})
-	for _, l := range city.Locales {
-		if !reLocale.MatchString(l) {
-			c.addf("locales", "city.locales: (%s) is not a language tag", l)
+
+	city.Founders = c.strList("founders", nil)
+	for _, id := range city.Founders {
+		if !reIdentity.MatchString(id) {
+			c.addf("founders", "city.founders: (%s) is not an identity number, 64 hex digits from Town hall › Identity", id)
 		}
 	}
-	city.Lines = Lines{"city": c.line(""), "domain": c.line("domain"), "window": c.line("window")}
+	city.ID = c.str("id", "")
+	if city.ID != "" && !reIdentity.MatchString(city.ID) {
+		c.addf("id", "city.id (%s) is not a city number (64 hex), `cclan city found %s` records it", city.ID, city.Name)
+	}
+
+	city.Plan = c.str("plan", "")
+	city.Apps = c.strList("apps", nil)
+	switch {
+	case city.Plan == "" && city.Apps == nil:
+		city.Plan = DefaultPlan
+		city.Apps = append([]string{}, Presets[DefaultPlan]...)
+	case city.Apps == nil:
+		if p, ok := Presets[city.Plan]; ok {
+			city.Apps = append([]string{}, p...)
+		} else {
+			c.addf("plan", "city.plan (%s) is not a preset (gathering, village, minimal); list the apps instead", city.Plan)
+		}
+	case city.Plan == "":
+		city.Plan = PlanOf(city.Apps)
+	}
+	seen := map[string]bool{}
+	for _, a := range city.Apps {
+		e, ok := CatalogEntry(a)
+		switch {
+		case !ok:
+			c.addf("apps", "city.apps: (%s) is not an app of the catalog", a)
+		case e.Status == AppBase:
+			c.addf("apps", "city.apps: (%s) comes with every city, leave it out", a)
+		case e.Status == AppPlanned:
+			c.addf("apps", "city.apps: (%s) is planned and cannot be chosen yet", a)
+		case seen[a]:
+			c.addf("apps", "city.apps: (%s) appears twice", a)
+		}
+		seen[a] = true
+	}
+	city.Apps = SortApps(city.Apps)
+	city.OrderID = c.str("order", "")
+	city.Contact = c.str("contact", "")
+	city.Note = c.str("note", "")
+
+	city.Lines = Lines{
+		"city": c.line(""), "name": c.line("name"), "domain": c.line("domain"), "aliases": c.line("aliases"),
+		"window": c.line("window"), "founders": c.line("founders"), "id": c.line("id"),
+		"plan": c.line("plan"), "apps": c.line("plan"),
+	}
+	if c.has("apps") {
+		city.Lines["apps"] = c.line("apps")
+	}
 	if w := c.child("window"); w != nil {
 		if s := w.str("opens", ""); s != "" {
 			d, err := ParseDate(s)
@@ -330,18 +480,65 @@ func parseCity(file string, data []byte, fed *Federation, probs *Problems) *City
 	}
 	c.done()
 
+	h := root.child("hosting")
+	if h == nil {
+		h = r.empty("hosting")
+	}
+	city.Lines["hosting"] = h.line("")
+	city.Hosting = h.str("mode", HostShared)
+	city.NodeName = h.str("node", "")
+	city.Region = h.str("region", "")
+	switch city.Hosting {
+	case HostShared:
+	case HostDedicated:
+		if city.NodeName != "" {
+			h.addf("node", "hosting.node names a shared node; a dedicated city runs its own [node] on its own machine")
+		}
+	default:
+		h.addf("mode", "hosting.mode (%s) must be shared or dedicated", city.Hosting)
+	}
+	h.done()
+
 	city.Owner.Kind = KindCity
+	city.Owner.Name = city.Name
 	city.Owner.File = file
 	for _, p := range root.children("stewards") {
 		city.Stewards = append(city.Stewards, readPerson(p))
 	}
 	readOwner(root, &city.Owner, city.Name)
+
+	nt := root.child("node")
+	if city.Hosting == HostDedicated {
+		if nt == nil {
+			nt = r.empty("node")
+		}
+		def := ""
+		if len(city.Machines) == 1 {
+			def = city.Machines[0].Name
+		}
+		n := &Node{Name: city.Name, City: city, Owner: &city.Owner, Domain: city.Domain, File: file, Line: nt.line("")}
+		n.Machine = nt.str("machine", def)
+		readNode(nt, n)
+		if n.Region == "" {
+			n.Region = city.Region
+		}
+		city.Node = n
+		city.Lines["node"] = nt.line("")
+		nt.done()
+	} else if nt != nil {
+		nt.addf("", "[node] is for dedicated cities; a shared city lives on hosting.node")
+		nt.done()
+	}
 	root.done()
 	return city
 }
 
 func checkVersion(root *obj) {
-	if v := root.integer("version", Version); v != Version {
+	switch v := root.integer("version", Version); v {
+	case Version:
+	case 1:
+		root.addf("version", "spec version 1 described AT Protocol PDS cities; version 2 deploys sibian-os nodes, see docs/spec.md to migrate")
+	default:
 		root.addf("version", "spec version %d is not supported by this cclan (wants %d)", v, Version)
 	}
 }
@@ -405,44 +602,25 @@ func readOwner(t *obj, o *Owner, prefix string) {
 	}
 	city := o.Kind == KindCity
 
-	if x := b.child("pds"); x != nil {
-		if !city {
-			x.addf("", "the pds block belongs to a city; citizens live on their city's PDS")
-		}
-		o.Blocks.PDS = &PDS{
-			Machine:     x.str("machine", defaultMachine),
-			Hostname:    x.str("hostname", "pol."+o.Domain),
-			Handles:     x.strList("handles", []string{"." + o.Domain}),
-			Invites:     x.str("invites", "required"),
-			Contact:     x.str("contact", ""),
-			Port:        x.integer("port", 3000),
-			BlobLimitMB: x.integer("blob_limit_mb", 0),
-			Line:        x.line(""),
-		}
-		x.done()
-	}
 	if x := b.child("portal"); x != nil {
+		if city {
+			x.addf("", "a city's front door is its sibian node; the portal is the federation's order site, declare it under [commons.blocks.portal]")
+		}
 		o.Blocks.Portal = &Portal{
 			Machine:  x.str("machine", defaultMachine),
 			Hostname: x.str("hostname", o.Domain),
 			Root:     x.str("root", ""),
 			Redirect: x.str("redirect", ""),
+			API:      x.str("api", ""),
 			Line:     x.line(""),
 		}
 		x.done()
 	}
-	if x := b.child("plc"); x != nil {
-		if city {
-			x.addf("", "plc is a federation service, declare it under [commons.blocks.plc] in cclan.toml")
+	for _, gone := range []string{"pds", "plc"} {
+		if x := b.child(gone); x != nil {
+			x.addf("", "blocks.%s is gone in spec version 2: cities run sibian-os nodes, see docs/spec.md", gone)
+			x.done()
 		}
-		o.Blocks.PLC = &PLC{
-			Machine:  x.str("machine", defaultMachine),
-			Hostname: x.str("hostname", "plc."+o.Domain),
-			Image:    x.str("image", ""),
-			Port:     x.integer("port", 2582),
-			Line:     x.line(""),
-		}
-		x.done()
 	}
 	if x := b.child("backup"); x != nil {
 		bk := &Backup{

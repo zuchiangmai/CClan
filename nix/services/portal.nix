@@ -1,14 +1,16 @@
-# @cclan/portal: a city's front door, or the federation's directory.
+# @cclan/portal: the federation's front door, e.g. zuzalu.ink.
 #
-# Three shapes: a directory of static files from the repo (root), a redirect
-# to a site hosted elsewhere, or a page rendered from the spec. The commons
-# portal also publishes the registry at /.well-known/cclan/registry.json,
-# which is what a frontend like zuzalu.ink reads to list the cities.
+# Three shapes: a directory of static files from the repo (root, such as the
+# order wizard), a redirect to a site hosted elsewhere, or a directory page
+# rendered from the spec. Every shape publishes the registry at
+# /.well-known/cclan/registry.json: the list of cities, their stage and the
+# taken and reserved names, which the order site's /api/check and progress
+# page read. With `api`, /api/* goes to the order backend on that port.
 { directory, ... }:
 {
   _class = "clan.service";
   manifest.name = "@cclan/portal";
-  manifest.description = "Static front door of a city, or the federation directory with its registry";
+  manifest.description = "The federation's front door (the order site) with its registry";
   manifest.categories = [ "Social" ];
   manifest.readme = builtins.readFile ./README.md;
   manifest.exports.out = [ "endpoints" ];
@@ -40,7 +42,12 @@
           registry = mkOption {
             type = types.nullOr (types.attrsOf types.anything);
             default = null;
-            description = "The federation registry, published by the commons portal.";
+            description = "The federation registry, published at /.well-known/cclan/registry.json.";
+          };
+          api = mkOption {
+            type = types.nullOr types.port;
+            default = null;
+            description = "Port of the order backend that answers /api/*.";
           };
         };
       };
@@ -56,15 +63,15 @@
             esc = lib.escapeXML;
             page = settings.page or { };
             get = k: if page ? ${k} && page.${k} != null then toString page.${k} else "";
-            link = l: ''<li><a href="${esc l.url}">${esc l.label}</a></li>'';
             city =
               c:
               let
                 name = esc (c.display or c.name);
-                where = if c ? pds then ''<a href="${esc c.pds}">${name}</a>'' else name;
+                where = if c ? url then ''<a href="${esc c.url}">${name}</a>'' else name;
                 window = lib.optionalString (c ? window) " &middot; ${esc c.window}";
+                about = lib.optionalString (c ? about) "<br>${esc c.about}";
               in
-              "<li>${where} <span>${esc c.domain} &middot; ${esc c.kind} &middot; ${esc c.status}${window}</span></li>";
+              "<li>${where} <span>${esc c.domain} &middot; ${esc c.kind} &middot; ${esc c.status}${window}</span>${about}</li>";
             html = ''
               <!doctype html>
               <html lang="en">
@@ -79,11 +86,9 @@
               </style>
               <h1>${esc (get "title")}</h1>
               <p>${esc (get "summary")}</p>
-              ${lib.optionalString (get "location" != "") "<p>${esc (get "location")}</p>"}
-              ${lib.optionalString (get "window" != "") "<p>open ${esc (get "window")}</p>"}
               ${lib.optionalString ((page.cities or [ ]) != [ ]) "<h2>cities</h2><ul>${lib.concatMapStrings city page.cities}</ul>"}
-              ${lib.optionalString ((page.links or [ ]) != [ ]) "<ul>${lib.concatMapStrings link page.links}</ul>"}
-              <footer>deployed with cclan on clan</footer>
+              <p><a href="/.well-known/cclan/registry.json">registry.json</a></p>
+              <footer>sibian-os nodes, deployed with cclan on clan</footer>
               </html>
             '';
             files =
@@ -113,7 +118,9 @@
                 else
                   ''
                     header /.well-known/cclan/* Access-Control-Allow-Origin *
+                    ${lib.optionalString (settings.api != null) "reverse_proxy /api/* 127.0.0.1:${toString settings.api}"}
                     root * ${site}
+                    try_files {path} {path}.html {path}/index.html
                     file_server
                   '';
             };

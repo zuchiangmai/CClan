@@ -18,43 +18,41 @@ func TestLoadExample(t *testing.T) {
 		t.Fatalf("example should be valid:\n%v", err)
 	}
 	fed := repo.Federation
-	if fed.Name != "zuzalu" || fed.InfraDomain != "infra.zuzalu.ink" || fed.Identity.DIDMethod != "zu" {
+	if fed.Name != "zuzalu" || fed.InfraDomain != "infra.zuzalu.ink" || fed.Sibian.Input != "sibian-os" || fed.Witness.Quorum != 1 {
 		t.Fatalf("federation = %+v", fed)
 	}
 	if got := fed.Operators[0].Recipient(); !strings.HasPrefix(got, "ssh-ed25519 AAAA") || strings.HasSuffix(got, "@example") {
 		t.Fatalf("recipient should be the bare ssh key, got %q", got)
 	}
-	hub := fed.Commons.Machine("hub")
-	if hub == nil || hub.ID != "zuzalu-hub" || hub.Target() != "root@198.51.100.7" {
-		t.Fatalf("hub = %+v", hub)
-	}
-	if p := fed.Commons.Blocks.PLC; p.Hostname != "plc.zuzalu.ink" || p.Machine != "hub" || p.Port != 2582 {
-		t.Fatalf("plc defaults = %+v", p)
-	}
-	if m := fed.Commons.Blocks.Mesh; !reflect.DeepEqual(m.Controllers, []string{"hub"}) {
-		t.Fatalf("mesh controllers = %v", m.Controllers)
-	}
-
-	if names := cityNames(repo.Cities); !reflect.DeepEqual(names, []string{"4seas", "lanna", "montenegro"}) {
+	if names := cityNames(repo.Cities); !reflect.DeepEqual(names, []string{"chiangmai", "lanna", "montenegro", "tokyo"}) {
 		t.Fatalf("cities = %v", names)
 	}
-	seas := repo.City("4seas")
-	pds := seas.Blocks.PDS
-	if pds.Hostname != "pol.4seas.xyz" || !reflect.DeepEqual(pds.Handles, []string{".4seas.xyz"}) || pds.Machine != "pol" {
-		t.Fatalf("pds defaults = %+v", pds)
+	sg1 := repo.Node("sg1")
+	if sg1 == nil || !sg1.Shared() || sg1.Host().ID != "zuzalu-sg1" || sg1.Origin != "sg1.zuzalu.ink/log" || sg1.WitnessName() != "sg1.zuzalu.ink/witness" {
+		t.Fatalf("sg1 = %+v", sg1)
 	}
-	cas := seas.Blocks.Apps[0]
-	if cas.Name != "cas" || cas.Env["SMTP_PORT"] != "587" || cas.PGScheme != "postgresql+psycopg" || len(cas.Prompts) != 2 {
-		t.Fatalf("cas = %+v", cas)
+	if got := cityNames(repo.CitiesOn(sg1)); !reflect.DeepEqual(got, []string{"lanna", "tokyo"}) {
+		t.Fatalf("cities on sg1 = %v (archived ones are off the node)", got)
+	}
+	tokyo := repo.City("tokyo")
+	if tokyo.Domain != "tokyo.zuzalu.ink" || tokyo.Node != sg1 || tokyo.Plan != "gathering" || len(tokyo.Apps) != 8 {
+		t.Fatalf("tokyo = %+v", tokyo)
+	}
+	cm := repo.City("chiangmai")
+	if cm.Node == nil || cm.Node.Shared() || cm.Node.Domain != "zuchiangmai.com" || cm.Node.Origin != "sibian-os.exe.xyz/log" || cm.Node.Region != "th" {
+		t.Fatalf("chiangmai node = %+v", cm.Node)
+	}
+	if cm.Plan != "village" || cm.Apps[0] != "garden" {
+		t.Fatalf("plan apps = %v %v", cm.Plan, cm.Apps)
 	}
 	lanna := repo.City("lanna")
-	if lanna.Machine("venue").Target() != "" {
-		t.Fatalf("a machine without host has no ssh target")
+	if lanna.Plan != "custom" || lanna.Hosts()[0] != "lanna.zuzalu.ink" {
+		t.Fatalf("lanna = %+v", lanna)
 	}
-	if lanna.Blocks.PDS.Hostname != "pol.lanna.zuzalu.ink" {
-		t.Fatalf("lanna pds = %+v", lanna.Blocks.PDS)
+	if p := fed.Peers[0]; p.Origin() != "localfirst-city.exe.xyz/log" {
+		t.Fatalf("peer origin = %q", p.Origin())
 	}
-	if got := len(repo.Active()); got != 2 {
+	if got := len(repo.Active()); got != 3 {
 		t.Fatalf("active cities = %d", got)
 	}
 }
@@ -67,7 +65,7 @@ func cityNames(cs []*City) []string {
 	return out
 }
 
-func TestPhases(t *testing.T) {
+func TestPhasesAndStages(t *testing.T) {
 	repo, err := Load(example)
 	if err != nil {
 		t.Fatal(err)
@@ -93,11 +91,31 @@ func TestPhases(t *testing.T) {
 			t.Errorf("%s: note = %q, want %q", c.at, got, c.note)
 		}
 	}
-	if got := repo.City("4seas").Phase(time.Now()); got != PhaseLive {
-		t.Errorf("4seas phase = %s", got)
-	}
 	if got := repo.City("montenegro").Phase(time.Now()); got != PhaseArchived {
 		t.Errorf("montenegro phase = %s", got)
+	}
+	none := func(string) bool { return false }
+	all := func(string) bool { return true }
+	if got := repo.City("tokyo").Stage(none); got != StageDeploying {
+		t.Errorf("tokyo before install = %s", got)
+	}
+	if got := repo.City("tokyo").Stage(all); got != StageReady {
+		t.Errorf("tokyo installed = %s", got)
+	}
+	if got := repo.City("chiangmai").Stage(all); got != StageLive {
+		t.Errorf("chiangmai = %s", got)
+	}
+}
+
+func TestCatalog(t *testing.T) {
+	if PlanOf([]string{"garden", "events", "friends"}) != "minimal" || PlanOf([]string{"garden"}) != PlanCustom {
+		t.Fatal("PlanOf")
+	}
+	if got := SortApps([]string{"friends", "zzz", "garden"}); !reflect.DeepEqual(got, []string{"garden", "friends", "zzz"}) {
+		t.Fatalf("SortApps = %v", got)
+	}
+	if len(BaseApps()) != 6 {
+		t.Fatalf("base apps = %v", BaseApps())
 	}
 }
 
@@ -119,14 +137,21 @@ func fixture(t *testing.T, fed string, cities map[string]string) string {
 	return dir
 }
 
-const okFed = `version = 1
+const okFed = `version = 2
 [federation]
 name = "zu"
 domain = "zu.example"
+reserved = ["www"]
 [[operators]]
 name = "ops"
 ssh = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW ops"
+[commons.machines.n1]
+host = "192.0.2.1"
+[nodes.n1]
 `
+
+// shared is the start of a valid city on node n1.
+const shared = "version = 2\n[hosting]\nnode = \"n1\"\n[city]\n"
 
 func problems(t *testing.T, dir string) []string {
 	t.Helper()
@@ -159,145 +184,145 @@ func TestValidation(t *testing.T) {
 		want   string
 	}{
 		{
-			name: "unknown key with suggestion",
-			fed:  okFed,
-			cities: map[string]string{"a": `[city]
-domain = "a.example"
-timezon = "UTC"
-`},
-			want: "cities/a.toml:3: unknown key city.timezon, did you mean city.timezone?",
+			name:   "unknown key with suggestion",
+			fed:    okFed,
+			cities: map[string]string{"abc": shared + "timezon = \"UTC\"\n"},
+			want:   "cities/abc.toml:5: unknown key city.timezon, did you mean city.timezone?",
 		},
 		{
-			name: "block on unknown machine",
-			fed:  okFed,
-			cities: map[string]string{"a": `[city]
-domain = "a.example"
-[machines.one]
-host = "192.0.2.1"
-[machines.two]
-host = "192.0.2.2"
-[blocks.pds]
-machine = "three"
-`},
-			want: "cities/a.toml:7: blocks.pds.machine (three) is not a machine of (a), declared: one, two",
+			name:   "subdomain rule",
+			fed:    okFed,
+			cities: map[string]string{"a": shared},
+			want:   "cities/a.toml:4: city name (a) must be 3 to 30 lowercase letters, digits and single dashes, like a zuzalu.ink subdomain",
 		},
 		{
-			name: "machine required when ambiguous",
-			fed:  okFed,
-			cities: map[string]string{"a": `[city]
-domain = "a.example"
-[machines.one]
-[machines.two]
-[blocks.portal]
-`},
-			want: "cities/a.toml:5: blocks.portal.machine is required when (a) has more than one machine",
+			name:   "reserved name",
+			fed:    okFed,
+			cities: map[string]string{"www": shared},
+			want:   "cities/www.toml:4: city name (www) is in federation.reserved",
 		},
 		{
-			name: "popup without window",
-			fed:  okFed,
-			cities: map[string]string{"a": `[city]
-domain = "a.example"
-kind = "popup"
-`},
-			want: "cities/a.toml:3: a popup city needs [city.window] with opens and closes",
+			name:   "shared city needs a node",
+			fed:    okFed,
+			cities: map[string]string{"abc": "version = 2\n[city]\n"},
+			want:   "cities/abc.toml: hosting.node is required for a shared city: name one of the [nodes.*] in cclan.toml (n1)",
 		},
 		{
-			name: "window reversed",
-			fed:  okFed,
-			cities: map[string]string{"a": `[city]
-domain = "a.example"
-kind = "popup"
-window = { opens = "2027-03-01", closes = "2027-02-01" }
-`},
-			want: `cities/a.toml:4: window.closes (2027-02-01) is before window.opens (2027-03-01)`,
+			name:   "unknown node",
+			fed:    okFed,
+			cities: map[string]string{"abc": strings.Replace(shared, "n1", "n9", 1)},
+			want:   "cities/abc.toml:2: hosting.node (n9) is not a node in cclan.toml (n1)",
 		},
 		{
-			name: "reserved tag prefix",
-			fed:  okFed,
-			cities: map[string]string{"a": `[city]
-domain = "a.example"
-[machines.one]
-tags = ["city-b"]
-`},
-			want: "cities/a.toml:3: machines.one.tags: (city-b) uses the reserved prefix city-",
+			name:   "unknown app",
+			fed:    okFed,
+			cities: map[string]string{"abc": shared + "apps = [\"garden\", \"pay\", \"passport\"]\n"},
+			want:   "cities/abc.toml:5: city.apps: (pay) is planned and cannot be chosen yet",
 		},
 		{
-			name: "hostname collision across cities",
+			name:   "founder is an identity number",
+			fed:    okFed,
+			cities: map[string]string{"abc": shared + "founders = [\"733dcf\"]\n"},
+			want:   "cities/abc.toml:5: city.founders: (733dcf) is not an identity number, 64 hex digits from Town hall › Identity",
+		},
+		{
+			name: "domain collision",
 			fed:  okFed,
 			cities: map[string]string{
-				"a": "[city]\ndomain = \"a.example\"\n[machines.m]\n[blocks.portal]\nhostname = \"same.example\"\n",
-				"b": "[city]\ndomain = \"b.example\"\n[machines.m]\n[blocks.portal]\nhostname = \"same.example\"\n",
+				"abc": shared + "domain = \"same.example\"\n",
+				"abd": shared + "aliases = [\"same.example\"]\n",
 			},
-			want: "cities/b.toml:4: blocks.portal.hostname (same.example) is already served by a/blocks.portal",
+			want: "cities/abd.toml:5: city (abd) alias (same.example) is already served by city (abc)",
 		},
 		{
-			name: "port collision on one machine",
-			fed:  okFed,
-			cities: map[string]string{"a": `[city]
-domain = "a.example"
-[machines.m]
-[blocks.pds]
-[blocks.app.x]
-image = "x"
-port = 3000
-`},
-			want: "cities/a.toml:5: blocks.app.x: port 3000 on machine (m) is already used by blocks.pds",
+			name:   "city named like a node",
+			fed:    strings.Replace(strings.Replace(okFed, "nodes.n1", "nodes.abc", 1), "commons.machines.n1", "commons.machines.abc", 1),
+			cities: map[string]string{"abc": strings.Replace(shared, "n1", "abc", 1)},
+			want:   "cities/abc.toml:4: city name (abc) is the name of a node, pick another subdomain",
 		},
 		{
-			name: "plc in a city",
-			fed:  okFed,
-			cities: map[string]string{"a": `[city]
-domain = "a.example"
-[machines.m]
-[blocks.plc]
-image = "x"
-`},
-			want: "cities/a.toml:4: plc is a federation service, declare it under [commons.blocks.plc] in cclan.toml",
+			name:   "node needs a public host",
+			fed:    strings.Replace(okFed, "host = \"192.0.2.1\"\n", "", 1),
+			cities: nil,
+			want:   "cclan.toml:10: nodes.n1 serves n1.zu.example, but machine (n1) has no public host",
 		},
 		{
-			name: "file name mismatch",
-			fed:  okFed,
-			cities: map[string]string{"a": `[city]
-name = "b"
-domain = "a.example"
-`},
-			want: "cities/a.toml:2: city.name (b) must match the file name (a.toml)",
+			name:   "port taken by the node",
+			fed:    okFed + "[commons.blocks.app.x]\nmachine = \"n1\"\nimage = \"x\"\nport = 8000\n",
+			cities: nil,
+			want:   "cclan.toml:12: blocks.app.x: port 8000 on machine zu-n1 is already used by nodes.n1 (serve.py)",
 		},
 		{
-			name: "ecdsa key cannot be an age recipient",
-			fed:  okFed,
-			cities: map[string]string{"a": `[city]
-domain = "a.example"
-[[stewards]]
-name = "x"
-ssh = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTY= x"
-`},
-			want: "cities/a.toml:3: stewards[0] (x): age only accepts ssh-ed25519 or ssh-rsa keys as recipients, add an age key",
+			name:   "ai allowlist needs a key",
+			fed:    okFed + "ai = [\"*\"]\n",
+			cities: nil,
+			want:   "cclan.toml:11: nodes.n1.ai lets people use the node's AI key, add \"deepseek\" to nodes.n1.keys",
 		},
 		{
-			name: "app env and secrets clash",
-			fed:  okFed,
-			cities: map[string]string{"a": `[city]
-domain = "a.example"
-[machines.m]
-[blocks.app.x]
-image = "x"
-secrets = ["TOKEN"]
-env = { TOKEN = "1" }
-`},
-			want: "cities/a.toml:4: blocks.app.x: (TOKEN) is set in both env and secrets",
+			name:   "dedicated city without node machine",
+			fed:    okFed,
+			cities: map[string]string{"abc": "version = 2\n[hosting]\nmode = \"dedicated\"\n[city]\n[machines.one]\nhost = \"192.0.2.5\"\n[machines.two]\nhost = \"192.0.2.6\"\n"},
+			want:   "cities/abc.toml: node.machine is required when (abc) has more than one machine",
+		},
+		{
+			name:   "peer with a bad key",
+			fed:    okFed + "[peers.p]\nurl = \"https://p.example\"\nlog = \"x\"\nwitness = \"p.example/witness+00000000+BA==\"\n",
+			cities: nil,
+			want:   "cclan.toml:12: peers.p.log is not a log vkey; `cclan peer add https://p.example` copies it from /log/key",
+		},
+		{
+			name:   "two logs, one origin",
+			fed:    okFed + "log_origin = \"x.example/log\"\n[commons.machines.n2]\nhost = \"192.0.2.2\"\n[nodes.n2]\nlog_origin = \"x.example/log\"\n",
+			cities: nil,
+			want:   "cclan.toml:15: nodes.n2: log origin x.example/log is already the log of node (n1); every node keeps its own log",
+		},
+		{
+			name:   "popup without window",
+			fed:    okFed,
+			cities: map[string]string{"abc": shared + "kind = \"popup\"\n"},
+			want:   "cities/abc.toml:5: a popup city needs [city.window] with opens and closes",
+		},
+		{
+			name:   "window reversed",
+			fed:    okFed,
+			cities: map[string]string{"abc": shared + "kind = \"popup\"\nwindow = { opens = \"2027-03-01\", closes = \"2027-02-01\" }\n"},
+			want:   `cities/abc.toml:6: window.closes (2027-02-01) is before window.opens (2027-03-01)`,
+		},
+		{
+			name:   "old pds block",
+			fed:    okFed,
+			cities: map[string]string{"abc": shared + "[blocks.pds]\n"},
+			want:   "cities/abc.toml:5: blocks.pds is gone in spec version 2: cities run sibian-os nodes, see docs/spec.md",
+		},
+		{
+			name:   "version 1",
+			fed:    strings.Replace(okFed, "version = 2", "version = 1", 1),
+			cities: nil,
+			want:   "cclan.toml:1: spec version 1 described AT Protocol PDS cities; version 2 deploys sibian-os nodes, see docs/spec.md to migrate",
+		},
+		{
+			name:   "file name mismatch",
+			fed:    okFed,
+			cities: map[string]string{"abc": shared + "name = \"abd\"\n"},
+			want:   "cities/abc.toml:5: city.name (abd) must match the file name (abc.toml)",
+		},
+		{
+			name:   "ecdsa key cannot be an age recipient",
+			fed:    okFed,
+			cities: map[string]string{"abc": shared + "[[stewards]]\nname = \"x\"\nssh = \"ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTY= x\"\n"},
+			want:   "cities/abc.toml:5: stewards[0] (x): age only accepts ssh-ed25519 or ssh-rsa keys as recipients, add an age key",
 		},
 		{
 			name:   "no operators",
-			fed:    "[federation]\nname = \"zu\"\ndomain = \"zu.example\"\n",
+			fed:    "version = 2\n[federation]\nname = \"zu\"\ndomain = \"zu.example\"\n",
 			cities: nil,
 			want:   "cclan.toml: at least one [[operators]] entry is required, otherwise nobody can deploy or decrypt anything",
 		},
 		{
 			name:   "toml syntax error",
 			fed:    okFed,
-			cities: map[string]string{"a": "[city]\ndomain = a.example\n"},
-			want:   `cities/a.toml:2: invalid value "a.example" (strings must be quoted)`,
+			cities: map[string]string{"abc": "[city]\ndomain = a.example\n"},
+			want:   `cities/abc.toml:2: invalid value "a.example" (strings must be quoted)`,
 		},
 	}
 	for _, c := range cases {
@@ -323,4 +348,81 @@ func TestFind(t *testing.T) {
 	if _, err := Find(t.TempDir()); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("Find in empty dir = %v", err)
 	}
+}
+
+func TestReservedNames(t *testing.T) {
+	repo, err := Load(example)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := ReservedNames(repo.Federation)
+	for _, want := range []string{"commons", "cclan", "nixos", "zuzalu", "www", "api"} {
+		found := false
+		for _, n := range got {
+			found = found || n == want
+		}
+		if !found {
+			t.Fatalf("ReservedNames lacks %q: %v", want, got)
+		}
+	}
+	if !sortedStrings(got) {
+		t.Fatalf("ReservedNames is not sorted: %v", got)
+	}
+}
+
+func sortedStrings(s []string) bool {
+	for i := 1; i < len(s); i++ {
+		if s[i-1] >= s[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func TestWarnings(t *testing.T) {
+	dir := t.TempDir()
+	if err := copyTree(example, dir); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// lanna and tokyo chose garden on sg1, which is no city's home.
+	ws := repo.Warnings()
+	if len(ws) != 2 || ws[0].File != "cities/lanna.toml" || ws[0].Line != 17 || !strings.Contains(ws[1].Msg, "(tokyo) has garden, but the shared node sg1 has no home city") {
+		t.Fatalf("warnings = %v", ws)
+	}
+	// Making tokyo the node's home leaves lanna, and says whose node it is.
+	p := filepath.Join(dir, FederationFile)
+	data, _ := os.ReadFile(p)
+	data = []byte(strings.Replace(string(data), "capacity = 20", "capacity = 20\nhome = \"tokyo\"", 1))
+	if err := os.WriteFile(p, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if repo, err = Load(dir); err != nil {
+		t.Fatal(err)
+	}
+	ws = repo.Warnings()
+	if len(ws) != 1 || !strings.Contains(ws[0].Msg, "(lanna) has garden, but the shared node sg1 belongs to tokyo") {
+		t.Fatalf("warnings with a home = %v", ws)
+	}
+}
+
+func copyTree(src, dst string) error {
+	return filepath.Walk(src, func(p string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(src, p)
+		target := filepath.Join(dst, rel)
+		if info.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		data, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, data, 0o644)
+	})
 }

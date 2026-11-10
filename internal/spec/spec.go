@@ -1,6 +1,11 @@
 // Package spec is the CClan data model: one federation (cclan.toml) and any
-// number of city-states (cities/<name>.toml), each owning machines and the
-// blocks (services) that run on them.
+// number of city-states (cities/<name>.toml).
+//
+// A city is what an organizer orders on zuzalu.ink: a name, a subdomain, a
+// set of apps, a hosting choice and the identity that may found it. Cities
+// live on sibian-os nodes (serve.py): a shared node hosts several cities,
+// each on its own domain, and a dedicated node belongs to one city. Nodes run
+// on machines, and machines belong to the commons or to a city.
 //
 // The model only describes intent. internal/compile turns it into clan-core
 // inventory, and clan does every deployment step.
@@ -14,7 +19,7 @@ import (
 )
 
 // Version is the spec format version this build understands.
-const Version = 1
+const Version = 2
 
 // Repo is a loaded federation repository.
 type Repo struct {
@@ -65,35 +70,78 @@ func (r *Repo) Machine(id string) (*Owner, *Machine) {
 	return nil, nil
 }
 
+// Nodes returns every node that runs: the shared nodes of the commons, then
+// the dedicated nodes of active cities, in name order.
+func (r *Repo) Nodes() []*Node {
+	out := append([]*Node{}, r.Federation.Nodes...)
+	for _, c := range r.Active() {
+		if c.Hosting == HostDedicated && c.Node != nil {
+			out = append(out, c.Node)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
+// Node returns the node with the given name: a shared node, or the city
+// whose dedicated node it is.
+func (r *Repo) Node(name string) *Node {
+	for _, n := range r.Nodes() {
+		if n.Name == name {
+			return n
+		}
+	}
+	return nil
+}
+
+// CitiesOn returns the active cities a node serves.
+func (r *Repo) CitiesOn(n *Node) []*City {
+	var out []*City
+	for _, c := range r.Active() {
+		if c.Node == n {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 // Federation is the network the cities belong to and the commons it runs.
 type Federation struct {
 	File        string
 	Name        string // clan meta.name
 	Display     string
-	Domain      string // public domain of the commons: portal, registry
+	Domain      string // the order site and the default parent of city domains
 	InfraDomain string // clan meta.domain: <machine>.<infra_domain>
 	Summary     string
 	ACMEEmail   string
+	Reserved    []string // names no city may take; also every node's reserved.txt
+	Blocked     []string // identities whose gardens every node closes (blocked.txt)
 
-	Identity  Identity
+	Sibian    Sibian
+	Witness   Witness
 	Secrets   Secrets
 	Operators []Person
 	Commons   Owner
+	Nodes     []*Node // shared nodes, on commons machines
+	Peers     []*Peer // sibian nodes outside this repository
 	Lines     Lines
 }
 
 // Lines remembers where keys were written, for problems found after parsing.
 type Lines map[string]int
 
-// Identity is the atproto network every city's PDS joins.
-type Identity struct {
-	DIDMethod        string   // "plc" upstream, "zu" for did:zu
-	PLC              string   // directory URL
-	AppView          string   // PDS_BSKY_APP_VIEW_URL
-	AppViewDID       string   // PDS_BSKY_APP_VIEW_DID
-	ReportService    string   // PDS_REPORT_SERVICE_URL
-	ReportServiceDID string   // PDS_REPORT_SERVICE_DID
-	Crawlers         []string // relays notified of new repos
+// Sibian says where the sibian-os code comes from.
+type Sibian struct {
+	Input    string // flake input of the federation that holds the sibian-os checkout
+	Checkout string // a local checkout, for `cclan status` (code) and `cclan audit`
+	NpmHash  string // fetchNpmDeps hash of its package-lock.json
+}
+
+// Witness is the federation's transparency-log policy: every node cosigns
+// every other node's checkpoints, and each node asks for Quorum of them.
+type Witness struct {
+	Quorum int
+	Line   int
 }
 
 // Secrets selects the clan vars backend.
@@ -195,46 +243,25 @@ func (m *Machine) Target() string {
 	return t
 }
 
-// Blocks are the services an owner runs. Cities may run pds, portal, apps
-// and opt out of backups; the commons additionally runs plc, backup,
-// monitoring and mesh for the whole federation.
+// Blocks are the services an owner runs besides its sibian node. The
+// commons runs the portal (the order site with the registry), the backup
+// vault, monitoring and the mesh; any owner may run container apps.
 type Blocks struct {
-	PDS        *PDS
 	Portal     *Portal
-	PLC        *PLC
 	Backup     *Backup
 	Monitoring *Monitoring
 	Mesh       *Mesh
 	Apps       []*App
 }
 
-// PDS is an atproto Personal Data Server: where a city's citizens live.
-type PDS struct {
-	Machine     string
-	Hostname    string   // default "pol.<city domain>"
-	Handles     []string // handle suffixes, default ".<city domain>"
-	Invites     string   // "required" or "open"
-	Contact     string
-	Port        int
-	BlobLimitMB int
-	Line        int
-}
-
-// Portal is a static site: a city's front door, or the federation directory.
+// Portal is the federation's front door, e.g. zuzalu.ink: a static site
+// (the order wizard) that also publishes the registry.
 type Portal struct {
 	Machine  string
-	Hostname string // default: the owner's domain
+	Hostname string // default: the federation domain
 	Root     string // repo-relative directory with static files
 	Redirect string // redirect every request to this URL instead
-	Line     int
-}
-
-// PLC is the DID directory of the federation (commons only).
-type PLC struct {
-	Machine  string
-	Hostname string // default "plc.<federation domain>"
-	Image    string // OCI image of the did-method-plc (or did:zu) server
-	Port     int
+	API      string // proxy /api/* to this app block (the order backend)
 	Line     int
 }
 
@@ -260,7 +287,7 @@ type Mesh struct {
 	Line        int
 }
 
-// App is any OCI image a community already runs: CAS, CommunityOS, a bot.
+// App is any OCI image a community already runs: an order backend, a bot.
 type App struct {
 	Name     string
 	Machine  string
@@ -278,28 +305,120 @@ type App struct {
 	Line     int
 }
 
-// City kinds and statuses.
+// Node is one sibian-os server: serve.py with its hub-data directory, the
+// iroh relay and a Caddy front. A shared node is declared in cclan.toml as
+// [nodes.<name>] on a commons machine and serves several cities, each on
+// its own domain, with the node's own domain as the door (base.txt). A
+// dedicated node is a city's [node] table on the city's machine: the city's
+// domain is the node's domain and, once founded, its home (home.txt).
+type Node struct {
+	Name     string // [nodes.<name>], or the city name for a dedicated node
+	City     *City  // the city of a dedicated node; nil for a shared node
+	Owner    *Owner // the commons, or the city
+	Machine  string // the owner's machine that runs the node
+	Domain   string // where the node answers; the log origin is derived from it
+	Origin   string // transparency-log origin, fixed forever once the node starts
+	Region   string // zuzalu.ink's data-center choice; orders for it land here
+	Capacity int    // shared nodes: how many cities placement may put here
+	Home     string // shared nodes: the city whose door the node's domain is
+	AI       []string
+	STT      []string
+	Keys     []string // server-wide API keys asked once: deepseek, openrouter, soniox
+	Pages    string   // https:// origin that serves people's code sites (pages.txt)
+	Env      map[string]string
+	Import   string // ssh destination of an existing node whose hub-data moves here
+	File     string
+	Line     int
+}
+
+// Shared reports whether the node hosts several cities.
+func (n *Node) Shared() bool { return n.City == nil }
+
+// Host returns the machine the node runs on.
+func (n *Node) Host() *Machine {
+	if n.Owner == nil {
+		return nil
+	}
+	return n.Owner.Machine(n.Machine)
+}
+
+// URL is the node's own address.
+func (n *Node) URL() string { return "https://" + n.Domain }
+
+// LogName is the signed-note name of the node's log, "<origin>".
+func (n *Node) LogName() string { return n.Origin }
+
+// WitnessName is the signed-note name the node cosigns with, C2SP style:
+// the host part of the origin followed by /witness (server/tlog.py).
+func (n *Node) WitnessName() string {
+	host, _, _ := strings.Cut(n.Origin, "/")
+	return host + "/witness"
+}
+
+// Peer is a sibian node outside this repository, e.g. one that still runs
+// on exe.dev. Every node of the federation witnesses it and lists it as a
+// witness, so its operator only has to add the federation's nodes back.
+type Peer struct {
+	Name    string
+	URL     string // https://...
+	Log     string // log vkey, "<origin>+<id>+<key>" from /log/key
+	Witness string // witness vkey from /log/key
+	Line    int
+}
+
+// Origin is the peer's log origin, the name part of its log vkey.
+func (p *Peer) Origin() string {
+	name, _, _ := strings.Cut(p.Log, "+")
+	return name
+}
+
+// City kinds, statuses and hosting modes.
 const (
 	CityPermanent  = "permanent"
 	CityPopup      = "popup"
 	StatusActive   = "active"
 	StatusArchived = "archived"
+	HostShared     = "shared"
+	HostDedicated  = "dedicated"
 )
 
-// City is a city-state: a permanent community or a pop-up village.
+// City is a city-state: a permanent community or a pop-up village. Its
+// fields follow the zuzalu.ink order: community, apps, hosting, founder.
 type City struct {
 	Owner
 	Display  string
-	Summary  string
+	About    string
+	Lang     string
 	Kind     string
 	Status   string
 	Timezone string
 	Location string
-	Locales  []string
+	Aliases  []string // more domains that open the city (Caddy serves them too)
 	Opens    *Date
 	Closes   *Date
-	Lines    Lines
+
+	Founders []string // identity numbers (64 hex) allowed to found the city on its node
+	ID       string   // city number of the founded city, recorded by `cclan city found`
+
+	Plan    string   // zuzalu.ink preset: gathering, village, minimal, custom
+	Apps    []string // optional apps chosen in the order
+	OrderID string   // zuzalu.ink order id, so its progress page can find the city
+	Contact string   // organizer's email or Telegram; private, never in the registry
+	Note    string
+
+	Hosting  string // shared or dedicated
+	NodeName string // shared: the node in cclan.toml
+	Region   string
+	Node     *Node // resolved: the node that serves the city
+
+	Lines Lines
 }
+
+// URL is the city's address.
+func (c *City) URL() string { return "https://" + c.Domain }
+
+// Hosts are every domain that opens the city.
+func (c *City) Hosts() []string { return append([]string{c.Domain}, c.Aliases...) }
 
 // Date is a calendar date (no time of day).
 type Date struct{ time.Time }

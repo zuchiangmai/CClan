@@ -151,15 +151,15 @@ func (u *UI) JSON(v any) error {
 // Status colors a status word: ok, fail, warn, skip and friends.
 func (u *UI) Status(s string) string {
 	switch s {
-	case "ok", "live", "up", "match", "yes", "written", "same":
+	case "ok", "live", "up", "match", "yes", "written", "same", "ready":
 		return u.Paint(Green, s)
 	case "fail", "missing", "mismatch", "error", "down", "no", "conflict":
 		return u.Paint(Red, s)
 	case "warn", "sunset", "stale", "changed", "pending", "new", "removed":
 		return u.Paint(Orange, s)
-	case "upcoming", "planned", "install":
+	case "upcoming", "planned", "install", "deploying":
 		return u.Paint(Fuschia, s)
-	case "skip", "archived", "draft", "-", "n/a":
+	case "skip", "archived", "draft", "approved", "-", "n/a":
 		return u.Paint(Grey, s)
 	}
 	return s

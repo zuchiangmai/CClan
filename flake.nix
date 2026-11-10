@@ -1,5 +1,5 @@
 {
-  description = "CClan: declarative deployment for a federation of city-states, built on clan";
+  description = "CClan: declarative deployment of sibian-os city-states across many servers, built on clan";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -40,15 +40,20 @@
       # `module.input = "cclan"` in a federation that has this flake as input.
       clan.modules = {
         "@cclan/base" = ./nix/services/base.nix;
-        "@cclan/pds" = ./nix/services/pds.nix;
+        "@cclan/sibian" = ./nix/services/sibian.nix;
         "@cclan/portal" = ./nix/services/portal.nix;
-        "@cclan/plc" = ./nix/services/plc.nix;
         "@cclan/app" = ./nix/services/app.nix;
       };
 
+      # The sibian-os build a node runs, from any checkout of it:
+      #   cclan.lib.sibian pkgs inputs.sibian-os "sha256-..."
+      lib.sibian =
+        pkgs: src: npmDepsHash:
+        pkgs.callPackage ./nix/sibian/package.nix { inherit src npmDepsHash; };
+
       templates.default = {
         path = ./internal/scaffold/federation;
-        description = "A CClan federation: cclan.toml, cities/, clan.nix";
+        description = "A CClan federation: cclan.toml, cities/, clan.nix, sibian-os as an input";
       };
 
       checks = forAll (pkgs: {

@@ -1,98 +1,6 @@
 {
   "inventory": {
     "instances": {
-      "4seas-cas": {
-        "module": {
-          "input": "cclan",
-          "name": "@cclan/app"
-        },
-        "roles": {
-          "default": {
-            "machines": {
-              "4seas-pol": {
-                "settings": {
-                  "cmd": [
-                    "sh",
-                    "-c",
-                    "alembic upgrade head && uvicorn app.main:app --host 127.0.0.1 --port 8000"
-                  ],
-                  "env": {
-                    "EMAIL_BACKEND": "smtp",
-                    "EMAIL_FROM": "no-reply@4seas.xyz",
-                    "SMTP_HOST": "smtp.4seas.xyz",
-                    "SMTP_PORT": "587",
-                    "SMTP_USER": "no-reply@4seas.xyz"
-                  },
-                  "hostname": "cas.4seas.xyz",
-                  "image": "registry.4seas.xyz/community-account-system:m1",
-                  "port": 8000,
-                  "postgres": true,
-                  "postgresScheme": "postgresql+psycopg",
-                  "prompts": [
-                    "TELEGRAM_BOT_TOKEN",
-                    "SMTP_PASSWORD"
-                  ],
-                  "secrets": [
-                    "JWT_SECRET",
-                    "CHECKIN_SECRET",
-                    "ADMIN_KEY"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      },
-      "4seas-pds": {
-        "module": {
-          "input": "cclan",
-          "name": "@cclan/pds"
-        },
-        "roles": {
-          "server": {
-            "machines": {
-              "4seas-pol": {
-                "settings": {
-                  "appview": "https://api.zuzalu.ink",
-                  "appviewDid": "did:web:api.zuzalu.ink",
-                  "contact": "hello@4seas.xyz",
-                  "crawlers": [
-                    "https://relay.zuzalu.ink"
-                  ],
-                  "didMethod": "zu",
-                  "handles": [
-                    ".4seas.xyz"
-                  ],
-                  "hostname": "pol.4seas.xyz",
-                  "invites": "required",
-                  "plc": "https://plc.zuzalu.ink",
-                  "port": 3000,
-                  "reportService": "https://mod.bsky.app",
-                  "reportServiceDid": "did:plc:ar7c4by46qjdydhdevvrndac"
-                }
-              }
-            }
-          }
-        }
-      },
-      "4seas-portal": {
-        "module": {
-          "input": "cclan",
-          "name": "@cclan/portal"
-        },
-        "roles": {
-          "default": {
-            "machines": {
-              "4seas-pol": {
-                "settings": {
-                  "hostname": "4seas.xyz",
-                  "root": "sites/4seas"
-                }
-              }
-            }
-          }
-        }
-      },
       "cclan-backup": {
         "module": {
           "name": "borgbackup"
@@ -100,17 +8,12 @@
         "roles": {
           "client": {
             "machines": {
-              "4seas-pol": {
+              "chiangmai-node": {
                 "settings": {
                   "startAt": "*-*-* 03:00:00"
                 }
               },
-              "lanna-edge": {
-                "settings": {
-                  "startAt": "*-*-* 03:00:00"
-                }
-              },
-              "lanna-venue": {
+              "zuzalu-sg1": {
                 "settings": {
                   "startAt": "*-*-* 03:00:00"
                 }
@@ -121,7 +24,7 @@
             "machines": {
               "zuzalu-hub": {
                 "settings": {
-                  "address": "zuzalu-hub.cclan-mesh"
+                  "address": "198.51.100.7"
                 }
               }
             }
@@ -136,28 +39,21 @@
         "roles": {
           "default": {
             "machines": {
-              "4seas-pol": {
+              "chiangmai-node": {
                 "settings": {
-                  "owner": "4seas",
-                  "system": "x86_64-linux",
-                  "timezone": "Asia/Bangkok"
-                }
-              },
-              "lanna-edge": {
-                "settings": {
-                  "owner": "lanna",
-                  "system": "x86_64-linux",
-                  "timezone": "Asia/Bangkok"
-                }
-              },
-              "lanna-venue": {
-                "settings": {
-                  "owner": "lanna",
+                  "owner": "chiangmai",
                   "system": "x86_64-linux",
                   "timezone": "Asia/Bangkok"
                 }
               },
               "zuzalu-hub": {
+                "settings": {
+                  "owner": "commons",
+                  "system": "x86_64-linux",
+                  "timezone": "UTC"
+                }
+              },
+              "zuzalu-sg1": {
                 "settings": {
                   "owner": "commons",
                   "system": "x86_64-linux",
@@ -182,19 +78,19 @@
         "roles": {
           "default": {
             "machines": {
-              "4seas-pol": {
+              "chiangmai-node": {
                 "settings": {
                   "host": "203.0.113.10"
-                }
-              },
-              "lanna-edge": {
-                "settings": {
-                  "host": "192.0.2.44"
                 }
               },
               "zuzalu-hub": {
                 "settings": {
                   "host": "198.51.100.7"
+                }
+              },
+              "zuzalu-sg1": {
+                "settings": {
+                  "host": "203.0.113.20"
                 }
               }
             }
@@ -209,29 +105,6 @@
           "server": {
             "tags": {
               "cclan": {}
-            }
-          }
-        }
-      },
-      "cclan-mesh": {
-        "module": {
-          "name": "wireguard"
-        },
-        "roles": {
-          "controller": {
-            "machines": {
-              "zuzalu-hub": {
-                "settings": {
-                  "endpoint": "198.51.100.7"
-                }
-              }
-            }
-          },
-          "peer": {
-            "machines": {
-              "4seas-pol": {},
-              "lanna-edge": {},
-              "lanna-venue": {}
             }
           }
         }
@@ -278,6 +151,139 @@
           }
         }
       },
+      "cclan-sibian": {
+        "module": {
+          "input": "cclan",
+          "name": "@cclan/sibian"
+        },
+        "roles": {
+          "node": {
+            "machines": {
+              "chiangmai-node": {
+                "settings": {
+                  "cities": [
+                    {
+                      "domain": "zuchiangmai.com",
+                      "id": "a53344a58e416ba9439fb91f91b3e548f76f837b2e890c38fff35958273626c3",
+                      "name": "chiangmai"
+                    }
+                  ],
+                  "domain": "zuchiangmai.com",
+                  "founders": [],
+                  "home": "a53344a58e416ba9439fb91f91b3e548f76f837b2e890c38fff35958273626c3",
+                  "hosts": [
+                    "chiangmai.zuzalu.ink",
+                    "pol.4seas.xyz",
+                    "zuchiangmai.com"
+                  ],
+                  "input": "sibian-os",
+                  "npmDepsHash": "sha256-nn6LvppfELL5Ox8HHy1LczMBSeDsl12ib7enVel7VlM=",
+                  "origin": "sibian-os.exe.xyz/log",
+                  "quorum": 1,
+                  "reserved": [
+                    "admin",
+                    "api",
+                    "app",
+                    "infra",
+                    "mail",
+                    "new",
+                    "o",
+                    "sibian",
+                    "www",
+                    "zuzalu"
+                  ],
+                  "watch": [
+                    {
+                      "origin": "sg1.zuzalu.ink/log",
+                      "vkey": "sg1.zuzalu.ink/log+88f3d296+Afhi4TXm3R4gIZzgyBAQP6QyChgrk0agy3G0HYrr3C4K"
+                    },
+                    {
+                      "origin": "localfirst-city.exe.xyz/log",
+                      "vkey": "localfirst-city.exe.xyz/log+ac8e34f3+AUPvLXYw5uR4wkIoRhO6HqXtd+JzpasK867RnCIKM4Mv"
+                    }
+                  ],
+                  "witnesses": [
+                    {
+                      "name": "sg1.zuzalu.ink/witness",
+                      "url": "https://sg1.zuzalu.ink/log/witness",
+                      "vkey": "sg1.zuzalu.ink/witness+100097b4+BJeqIHdI2iG0N8YnrTXKPtn6WISWWthD3cJf98BR9Xwq"
+                    },
+                    {
+                      "name": "localfirst-city.exe.xyz/witness",
+                      "url": "https://localfirst-city.exe.xyz/log/witness",
+                      "vkey": "localfirst-city.exe.xyz/witness+203c1c89+BFwgYeSDCOPZQwFIhOV4FH2ZRFtbntbzGu7T51uosomx"
+                    }
+                  ]
+                }
+              },
+              "zuzalu-sg1": {
+                "settings": {
+                  "base": [
+                    "sg1.zuzalu.ink"
+                  ],
+                  "cities": [
+                    {
+                      "domain": "lanna.zuzalu.ink",
+                      "name": "lanna"
+                    },
+                    {
+                      "domain": "tokyo.zuzalu.ink",
+                      "name": "tokyo"
+                    }
+                  ],
+                  "domain": "sg1.zuzalu.ink",
+                  "founders": [
+                    "5f2b8c0d9e1a4b3c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e"
+                  ],
+                  "hosts": [
+                    "lanna.zuzalu.ink",
+                    "sg1.zuzalu.ink",
+                    "tokyo.zuzalu.ink"
+                  ],
+                  "input": "sibian-os",
+                  "npmDepsHash": "sha256-nn6LvppfELL5Ox8HHy1LczMBSeDsl12ib7enVel7VlM=",
+                  "origin": "sg1.zuzalu.ink/log",
+                  "quorum": 1,
+                  "reserved": [
+                    "admin",
+                    "api",
+                    "app",
+                    "infra",
+                    "mail",
+                    "new",
+                    "o",
+                    "sibian",
+                    "www",
+                    "zuzalu"
+                  ],
+                  "watch": [
+                    {
+                      "origin": "sibian-os.exe.xyz/log",
+                      "vkey": "sibian-os.exe.xyz/log+23943add+AUMdJfrs5G2XxTAeh5Ndz2QR/6r+kSuYxJF9pARbuN6j"
+                    },
+                    {
+                      "origin": "localfirst-city.exe.xyz/log",
+                      "vkey": "localfirst-city.exe.xyz/log+ac8e34f3+AUPvLXYw5uR4wkIoRhO6HqXtd+JzpasK867RnCIKM4Mv"
+                    }
+                  ],
+                  "witnesses": [
+                    {
+                      "name": "sibian-os.exe.xyz/witness",
+                      "url": "https://zuchiangmai.com/log/witness",
+                      "vkey": "sibian-os.exe.xyz/witness+f984f0d7+BLaiSXt8S/MuAqSOYv4ybypt85RPZ7UCAqh0pd4QhoDl"
+                    },
+                    {
+                      "name": "localfirst-city.exe.xyz/witness",
+                      "url": "https://localfirst-city.exe.xyz/log/witness",
+                      "vkey": "localfirst-city.exe.xyz/witness+203c1c89+BFwgYeSDCOPZQwFIhOV4FH2ZRFtbntbzGu7T51uosomx"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
       "cclan-sshd": {
         "module": {
           "name": "sshd"
@@ -296,97 +302,11 @@
             },
             "tags": {
               "cclan": {},
-              "city-4seas": {
+              "city-chiangmai": {
                 "settings": {
                   "authorizedKeys": {
                     "steward-bob": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDqU/30+TJiydSPzhelWbbqRx3Kawfs866c9xv4q7lTQ bob@example"
                   }
-                }
-              },
-              "city-lanna": {
-                "settings": {
-                  "authorizedKeys": {
-                    "steward-carol": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILa8Az+fvzXaRFf4vMO1QeD8JNaBdfAw4S58zL2+WgDt carol@example"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "lanna-pds": {
-        "module": {
-          "input": "cclan",
-          "name": "@cclan/pds"
-        },
-        "roles": {
-          "server": {
-            "machines": {
-              "lanna-edge": {
-                "settings": {
-                  "appview": "https://api.zuzalu.ink",
-                  "appviewDid": "did:web:api.zuzalu.ink",
-                  "crawlers": [
-                    "https://relay.zuzalu.ink"
-                  ],
-                  "didMethod": "zu",
-                  "handles": [
-                    ".lanna.zuzalu.ink"
-                  ],
-                  "hostname": "pol.lanna.zuzalu.ink",
-                  "invites": "open",
-                  "plc": "https://plc.zuzalu.ink",
-                  "port": 3000,
-                  "reportService": "https://mod.bsky.app",
-                  "reportServiceDid": "did:plc:ar7c4by46qjdydhdevvrndac"
-                }
-              }
-            }
-          }
-        }
-      },
-      "lanna-portal": {
-        "module": {
-          "input": "cclan",
-          "name": "@cclan/portal"
-        },
-        "roles": {
-          "default": {
-            "machines": {
-              "lanna-edge": {
-                "settings": {
-                  "hostname": "lanna.zuzalu.ink",
-                  "page": {
-                    "links": [
-                      {
-                        "label": "citizens: handles under lanna.zuzalu.ink",
-                        "url": "https://pol.lanna.zuzalu.ink"
-                      }
-                    ],
-                    "location": "Chiang Mai, TH",
-                    "summary": "Two months of d/acc, longevity and coworking in the old city.",
-                    "title": "Zu Lanna",
-                    "window": "2027-01-10 to 2027-03-10"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "zuzalu-plc": {
-        "module": {
-          "input": "cclan",
-          "name": "@cclan/plc"
-        },
-        "roles": {
-          "server": {
-            "machines": {
-              "zuzalu-hub": {
-                "settings": {
-                  "hostname": "plc.zuzalu.ink",
-                  "image": "registry.zuzalu.ink/did-method-zu/server:0.3.0",
-                  "port": 2582
                 }
               }
             }
@@ -407,19 +327,20 @@
                   "page": {
                     "cities": [
                       {
-                        "display": "4Seas",
-                        "domain": "4seas.xyz",
+                        "about": "4Seas provides a lasting hub for cypherpunks, digital nomads, and visionaries to connect, build, and experiment, extending Zuzalu's legacy in Chiang Mai.",
+                        "display": "Zuzalu ChiangMai",
+                        "domain": "zuchiangmai.com",
                         "kind": "permanent",
-                        "name": "4seas",
-                        "pds": "https://pol.4seas.xyz",
-                        "status": "active"
+                        "name": "chiangmai",
+                        "status": "active",
+                        "url": "https://zuchiangmai.com"
                       },
                       {
-                        "display": "Zu Lanna",
+                        "about": "Two months of co-living and research in the old city of Chiang Mai.",
+                        "display": "Lanna Popup",
                         "domain": "lanna.zuzalu.ink",
                         "kind": "popup",
                         "name": "lanna",
-                        "pds": "https://pol.lanna.zuzalu.ink",
                         "status": "active",
                         "window": "2027-01-10 to 2027-03-10"
                       },
@@ -430,155 +351,212 @@
                         "name": "montenegro",
                         "status": "archived",
                         "window": "2023-03-25 to 2023-05-25"
-                      }
-                    ],
-                    "links": [
-                      {
-                        "label": "did directory",
-                        "url": "https://plc.zuzalu.ink"
                       },
                       {
-                        "label": "relay",
-                        "url": "https://relay.zuzalu.ink"
+                        "about": "A Zu village in Tokyo: builders, researchers and artists, monthly gatherings.",
+                        "display": "Zuzalu Tokyo",
+                        "domain": "tokyo.zuzalu.ink",
+                        "kind": "permanent",
+                        "name": "tokyo",
+                        "status": "active"
                       }
                     ],
-                    "summary": "A federation of Zu villages sharing one identity layer.",
+                    "summary": "Community-owned city-states on sibian-os, one subdomain each.",
                     "title": "Zuzalu"
                   },
                   "registry": {
                     "cities": [
                       {
+                        "about": "4Seas provides a lasting hub for cypherpunks, digital nomads, and visionaries to connect, build, and experiment, extending Zuzalu's legacy in Chiang Mai.",
+                        "aliases": [
+                          "pol.4seas.xyz",
+                          "chiangmai.zuzalu.ink"
+                        ],
                         "apps": [
-                          {
-                            "name": "cas",
-                            "url": "https://cas.4seas.xyz"
-                          }
+                          "garden",
+                          "events",
+                          "curate",
+                          "live",
+                          "tape",
+                          "archive",
+                          "echo",
+                          "sola",
+                          "friends",
+                          "local",
+                          "aide"
                         ],
-                        "display": "4Seas",
-                        "domain": "4seas.xyz",
+                        "display": "Zuzalu ChiangMai",
+                        "founders": [
+                          "733dcf9059c773ea9c902704980e1727d2dee7fe996ea7ad73d468c7bd99f7de"
+                        ],
+                        "hosting": "dedicated",
+                        "id": "a53344a58e416ba9439fb91f91b3e548f76f837b2e890c38fff35958273626c3",
                         "kind": "permanent",
-                        "locales": [
-                          "en",
-                          "zh",
-                          "th"
-                        ],
+                        "lang": "zh-CN",
                         "location": "Chiang Mai, TH",
-                        "name": "4seas",
-                        "pds": {
-                          "handles": [
-                            ".4seas.xyz"
-                          ],
-                          "invites": "required",
-                          "url": "https://pol.4seas.xyz"
-                        },
-                        "portal": "https://4seas.xyz",
+                        "name": "chiangmai",
+                        "node": "chiangmai",
+                        "plan": "village",
+                        "region": "th",
+                        "stage": "live",
                         "status": "active",
-                        "summary": "Ethereum cultural community and permanent Zuzalu hub.",
-                        "timezone": "Asia/Bangkok"
+                        "timezone": "Asia/Bangkok",
+                        "url": "https://zuchiangmai.com"
                       },
                       {
-                        "display": "Zu Lanna",
-                        "domain": "lanna.zuzalu.ink",
-                        "kind": "popup",
-                        "locales": [
-                          "en",
-                          "th"
+                        "about": "Two months of co-living and research in the old city of Chiang Mai.",
+                        "apps": [
+                          "garden",
+                          "events",
+                          "curate",
+                          "live",
+                          "tape",
+                          "archive",
+                          "friends",
+                          "local"
                         ],
+                        "display": "Lanna Popup",
+                        "hosting": "shared",
+                        "kind": "popup",
+                        "lang": "en",
                         "location": "Chiang Mai, TH",
                         "name": "lanna",
-                        "pds": {
-                          "handles": [
-                            ".lanna.zuzalu.ink"
-                          ],
-                          "invites": "open",
-                          "url": "https://pol.lanna.zuzalu.ink"
-                        },
-                        "portal": "https://lanna.zuzalu.ink",
+                        "node": "sg1",
+                        "order": "o_9q1mz",
+                        "plan": "custom",
+                        "region": "sg",
+                        "stage": "ready",
                         "status": "active",
-                        "summary": "Two months of d/acc, longevity and coworking in the old city.",
                         "timezone": "Asia/Bangkok",
+                        "url": "https://lanna.zuzalu.ink",
                         "window": {
                           "closes": "2027-03-10",
                           "opens": "2027-01-10"
                         }
                       },
                       {
-                        "display": "Zuzalu Montenegro",
-                        "domain": "montenegro.zuzalu.ink",
-                        "kind": "popup",
-                        "locales": [
-                          "en"
+                        "apps": [
+                          "garden",
+                          "events",
+                          "friends"
                         ],
+                        "display": "Zuzalu Montenegro",
+                        "hosting": "shared",
+                        "kind": "popup",
+                        "lang": "en",
                         "location": "Tivat, ME",
                         "name": "montenegro",
+                        "node": "sg1",
+                        "plan": "minimal",
+                        "region": "sg",
+                        "stage": "archived",
                         "status": "archived",
-                        "summary": "Two months, two hundred residents, one experiment.",
                         "timezone": "Europe/Podgorica",
+                        "url": "https://montenegro.zuzalu.ink",
                         "window": {
                           "closes": "2023-05-25",
                           "opens": "2023-03-25"
                         }
+                      },
+                      {
+                        "about": "A Zu village in Tokyo: builders, researchers and artists, monthly gatherings.",
+                        "apps": [
+                          "garden",
+                          "events",
+                          "curate",
+                          "live",
+                          "tape",
+                          "archive",
+                          "echo",
+                          "friends"
+                        ],
+                        "display": "Zuzalu Tokyo",
+                        "founders": [
+                          "5f2b8c0d9e1a4b3c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e"
+                        ],
+                        "hosting": "shared",
+                        "kind": "permanent",
+                        "lang": "ja",
+                        "location": "Tokyo, JP",
+                        "name": "tokyo",
+                        "node": "sg1",
+                        "order": "o_7f3k2",
+                        "plan": "gathering",
+                        "region": "sg",
+                        "stage": "ready",
+                        "status": "active",
+                        "timezone": "Asia/Tokyo",
+                        "url": "https://tokyo.zuzalu.ink"
                       }
                     ],
-                    "commons": {
-                      "apps": [
-                        {
-                          "name": "relay",
-                          "url": "https://relay.zuzalu.ink"
-                        }
-                      ],
-                      "plc": "https://plc.zuzalu.ink",
-                      "portal": "https://zuzalu.ink"
-                    },
                     "federation": {
                       "display": "Zuzalu",
                       "domain": "zuzalu.ink",
                       "name": "zuzalu",
-                      "summary": "A federation of Zu villages sharing one identity layer."
+                      "summary": "Community-owned city-states on sibian-os, one subdomain each."
                     },
-                    "identity": {
-                      "appview": "https://api.zuzalu.ink",
-                      "appview_did": "did:web:api.zuzalu.ink",
-                      "crawlers": [
-                        "https://relay.zuzalu.ink"
-                      ],
-                      "did_method": "zu",
-                      "plc": "https://plc.zuzalu.ink"
-                    },
-                    "version": 1
+                    "nodes": [
+                      {
+                        "cities": [
+                          "chiangmai"
+                        ],
+                        "hosting": "dedicated",
+                        "log": "sibian-os.exe.xyz/log+23943add+AUMdJfrs5G2XxTAeh5Ndz2QR/6r+kSuYxJF9pARbuN6j",
+                        "name": "chiangmai",
+                        "origin": "sibian-os.exe.xyz/log",
+                        "region": "th",
+                        "url": "https://zuchiangmai.com",
+                        "witness": "sibian-os.exe.xyz/witness+f984f0d7+BLaiSXt8S/MuAqSOYv4ybypt85RPZ7UCAqh0pd4QhoDl"
+                      },
+                      {
+                        "cities": [
+                          "lanna",
+                          "tokyo"
+                        ],
+                        "hosting": "shared",
+                        "log": "sg1.zuzalu.ink/log+88f3d296+Afhi4TXm3R4gIZzgyBAQP6QyChgrk0agy3G0HYrr3C4K",
+                        "name": "sg1",
+                        "origin": "sg1.zuzalu.ink/log",
+                        "region": "sg",
+                        "url": "https://sg1.zuzalu.ink",
+                        "witness": "sg1.zuzalu.ink/witness+100097b4+BJeqIHdI2iG0N8YnrTXKPtn6WISWWthD3cJf98BR9Xwq"
+                      }
+                    ],
+                    "peers": [
+                      {
+                        "log": "localfirst-city.exe.xyz/log+ac8e34f3+AUPvLXYw5uR4wkIoRhO6HqXtd+JzpasK867RnCIKM4Mv",
+                        "name": "localfirst",
+                        "url": "https://localfirst-city.exe.xyz",
+                        "witness": "localfirst-city.exe.xyz/witness+203c1c89+BFwgYeSDCOPZQwFIhOV4FH2ZRFtbntbzGu7T51uosomx"
+                      }
+                    ],
+                    "portal": "https://zuzalu.ink",
+                    "reserved": [
+                      "admin",
+                      "all",
+                      "api",
+                      "app",
+                      "cclan",
+                      "commons",
+                      "darwin",
+                      "infra",
+                      "mail",
+                      "new",
+                      "nixos",
+                      "o",
+                      "sibian",
+                      "www",
+                      "zuzalu"
+                    ],
+                    "taken": [
+                      "chiangmai",
+                      "lanna",
+                      "montenegro",
+                      "sg1",
+                      "tokyo"
+                    ],
+                    "version": 2
                   }
-                }
-              }
-            }
-          }
-        }
-      },
-      "zuzalu-relay": {
-        "module": {
-          "input": "cclan",
-          "name": "@cclan/app"
-        },
-        "roles": {
-          "default": {
-            "machines": {
-              "zuzalu-hub": {
-                "settings": {
-                  "env": {
-                    "RELAY_API_BIND": "127.0.0.1:2470",
-                    "RELAY_PERSIST_DIR": "/data",
-                    "RELAY_PLC_HOST": "https://plc.zuzalu.ink"
-                  },
-                  "hostname": "relay.zuzalu.ink",
-                  "image": "registry.zuzalu.ink/indigo/relay:2026.10",
-                  "port": 2470,
-                  "postgres": true,
-                  "postgresScheme": "postgresql",
-                  "secrets": [
-                    "RELAY_ADMIN_PASSWORD"
-                  ],
-                  "volumes": [
-                    "/data"
-                  ]
                 }
               }
             }
@@ -587,40 +565,18 @@
       }
     },
     "machines": {
-      "4seas-pol": {
+      "chiangmai-node": {
         "deploy": {
           "targetHost": "root@203.0.113.10"
         },
-        "description": "4Seas / pol",
+        "description": "Zuzalu ChiangMai / node (sibian node zuchiangmai.com)",
         "tags": [
           "cclan",
           "cclan-city",
-          "city-4seas",
+          "cclan-node",
+          "city-chiangmai",
           "provider-hetzner",
           "region-ap-sin"
-        ]
-      },
-      "lanna-edge": {
-        "deploy": {
-          "targetHost": "root@192.0.2.44"
-        },
-        "description": "Zu Lanna / edge",
-        "tags": [
-          "cclan",
-          "cclan-city",
-          "city-lanna",
-          "provider-vultr",
-          "region-ap-bkk"
-        ]
-      },
-      "lanna-venue": {
-        "description": "Zu Lanna / venue",
-        "tags": [
-          "cclan",
-          "cclan-city",
-          "city-lanna",
-          "provider-onsite",
-          "region-th-cnx"
         ]
       },
       "zuzalu-hub": {
@@ -634,11 +590,24 @@
           "provider-hetzner",
           "region-eu-fsn"
         ]
+      },
+      "zuzalu-sg1": {
+        "deploy": {
+          "targetHost": "root@203.0.113.20"
+        },
+        "description": "Zuzalu commons / sg1 (sibian node sg1.zuzalu.ink)",
+        "tags": [
+          "cclan",
+          "cclan-commons",
+          "cclan-node",
+          "provider-vultr",
+          "region-ap-sgp"
+        ]
       }
     }
   },
   "meta": {
-    "description": "A federation of Zu villages sharing one identity layer.",
+    "description": "Community-owned city-states on sibian-os, one subdomain each.",
     "domain": "infra.zuzalu.ink",
     "name": "zuzalu"
   },
@@ -649,17 +618,9 @@
           "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW"
         ],
         "hosts": {
-          "4seas-pol": [
+          "chiangmai-node": [
             "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDqU/30+TJiydSPzhelWbbqRx3Kawfs866c9xv4q7lTQ",
             "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW"
-          ],
-          "lanna-edge": [
-            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW",
-            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILa8Az+fvzXaRFf4vMO1QeD8JNaBdfAw4S58zL2+WgDt"
-          ],
-          "lanna-venue": [
-            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW",
-            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILa8Az+fvzXaRFf4vMO1QeD8JNaBdfAw4S58zL2+WgDt"
           ]
         }
       },

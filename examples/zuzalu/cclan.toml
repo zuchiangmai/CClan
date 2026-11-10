@@ -1,15 +1,17 @@
 # cclan.toml
 #
-# The federation: the commons every city-state in this repository shares.
-# Each city lives in cities/<name>.toml. After editing anything, run
+# The Zuzalu federation: zuzalu.ink takes orders, the commons runs the
+# order site, the backup vault and one shared node; each city-state is a
+# file in cities/. After editing anything, run
 #
 #     cclan check     # is it valid?
 #     cclan plan      # what would change in the clan inventory?
 #
-# Keys, IP addresses and images below are examples. The ssh keys were
-# generated for this file and their private halves thrown away.
+# Keys and IP addresses of commons machines are examples. The ssh keys were
+# generated for this file and their private halves thrown away. The 4Seas
+# city number, its founder and the peer's log keys are the public ones.
 
-version = 1
+version = 2
 
 [federation]
 name = "zuzalu"
@@ -17,17 +19,24 @@ display = "Zuzalu"
 domain = "zuzalu.ink"
 # Machines are named <machine>.<infra_domain> (clan meta.domain).
 infra_domain = "infra.zuzalu.ink"
-summary = "A federation of Zu villages sharing one identity layer."
+summary = "Community-owned city-states on sibian-os, one subdomain each."
 acme_email = "ops@zuzalu.ink"
+# zuzalu.ink's /api/check answers "reserved" for these; every node also
+# keeps them out of its short-name registry (reserved.txt).
+reserved = ["www", "api", "app", "new", "o", "admin", "infra", "mail", "zuzalu", "sibian"]
 
-# The atproto network every city's PDS joins. did:zu is did:plc under its
-# own name and directory, see github.com/4seas-community/did-method-zu.
-[identity]
-did_method = "zu"
-plc = "https://plc.zuzalu.ink"
-appview = "https://api.zuzalu.ink"
-appview_did = "did:web:api.zuzalu.ink"
-crawlers = ["https://relay.zuzalu.ink"]
+# Where the nodes' code comes from: the flake input, and a local checkout for
+# `cclan status` (which serve.py is running) and `cclan audit`.
+[sibian]
+input = "sibian-os"
+checkout = "~/src/sibian-os"
+# fetchNpmDeps hash of sibian-os's package-lock.json; when sibian-os changes
+# its dependencies, the build fails and prints the new one.
+npm_deps_hash = "sha256-nn6LvppfELL5Ox8HHy1LczMBSeDsl12ib7enVel7VlM="
+
+# Every node cosigns every other node's log; each asks for one cosignature.
+[witness]
+quorum = 1
 
 [secrets]
 store = "age"
@@ -47,31 +56,41 @@ provider = "hetzner"
 region = "eu-fsn"
 disk = "/dev/disk/by-id/nvme-SAMSUNG_MZVL2512HCJQ-00B00_S675NX0T000000"
 
-# https://zuzalu.ink: the federation directory, generated from the registry.
+[commons.machines.sg1]
+host = "203.0.113.20"
+provider = "vultr"
+region = "ap-sgp"
+disk = "/dev/vda"
+
+# https://zuzalu.ink with /.well-known/cclan/registry.json. Without root it
+# renders the directory of cities; with root = "sites/zuzalu.ink" it serves
+# the order wizard instead, and api = "<app>" sends /api/* to its backend.
 [commons.blocks.portal]
+machine = "hub"
 
-# https://plc.zuzalu.ink: the did:zu directory. Build the image from
-# did-method-zu (packages/server/Dockerfile) and push it to your registry.
-[commons.blocks.plc]
-image = "registry.zuzalu.ink/did-method-zu/server:0.3.0"
-
-# Every city machine backs up its state to this vault, nightly.
+# Every node's hub-data goes to this vault, nightly.
 [commons.blocks.backup]
+machine = "hub"
 
 # Metrics and logs from every machine, with Grafana.
 [commons.blocks.monitoring]
+machine = "hub"
 
-# A WireGuard overlay; the hub is the controller.
-[commons.blocks.mesh]
+# ------------------------------------------------------------------ nodes
 
-# The relay every PDS announces itself to (identity.crawlers).
-# Built from github.com/bluesky-social/indigo (cmd/relay).
-[commons.blocks.app.relay]
-image = "registry.zuzalu.ink/indigo/relay:2026.10"
-port = 2470
-hostname = "relay.zuzalu.ink"
-health = "/xrpc/_health"
-volumes = ["/data"]
-postgres = true
-secrets = ["RELAY_ADMIN_PASSWORD"]
-env = { RELAY_API_BIND = "127.0.0.1:2470", RELAY_PERSIST_DIR = "/data", RELAY_PLC_HOST = "https://plc.zuzalu.ink" }
+# The shared node of zuzalu.ink's Singapore data center. Its own domain is
+# a door (base.txt); every city placed here answers on its own subdomain.
+[nodes.sg1]
+machine = "sg1"
+domain = "sg1.zuzalu.ink"
+region = "sg"
+capacity = 20
+
+# ------------------------------------------------------------------ peers
+
+# Sibian nodes outside this repository. Every node cosigns their logs and
+# asks them to cosign; `cclan peer add <url>` writes these from /log/key.
+[peers.localfirst]
+url = "https://localfirst-city.exe.xyz"
+log = "localfirst-city.exe.xyz/log+ac8e34f3+AUPvLXYw5uR4wkIoRhO6HqXtd+JzpasK867RnCIKM4Mv"
+witness = "localfirst-city.exe.xyz/witness+203c1c89+BFwgYeSDCOPZQwFIhOV4FH2ZRFtbntbzGu7T51uosomx"

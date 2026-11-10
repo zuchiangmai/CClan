@@ -14,8 +14,8 @@ import (
 func TestCheck(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/xrpc/_health":
-			w.Write([]byte(`{"version":"0.4"}`))
+		case "/_node":
+			w.Write([]byte(`{"code":"2d6d449dd95897ea","keep":true}`))
 		case "/moved":
 			http.Redirect(w, r, "https://elsewhere.example/", http.StatusFound)
 		default:
@@ -24,10 +24,10 @@ func TestCheck(t *testing.T) {
 	}))
 	defer srv.Close()
 	eps := []Endpoint{
-		{"4seas", "pds", srv.URL + "/xrpc/_health"},
-		{"4seas", "portal", srv.URL + "/moved"},
-		{"4seas", "app cas", srv.URL + "/healthz"},
-		{"4seas", "app gone", "https://127.0.0.1:1/"},
+		{"commons", "node", "sg1", "node", srv.URL + "/_node"},
+		{"commons", "portal", "portal", "portal", srv.URL + "/moved"},
+		{"tokyo", "app", "cas", "app cas", srv.URL + "/healthz"},
+		{"tokyo", "app", "gone", "app gone", "https://127.0.0.1:1/"},
 	}
 	res := Check(context.Background(), srv.Client(), eps)
 	want := []string{"ok", "ok", "fail", "fail"}
@@ -38,6 +38,9 @@ func TestCheck(t *testing.T) {
 	}
 	if res[1].Code != http.StatusFound {
 		t.Errorf("redirects are not followed, got %d", res[1].Code)
+	}
+	if !strings.Contains(string(res[0].Body), "2d6d449d") {
+		t.Errorf("body = %q", res[0].Body)
 	}
 	if days, ok := res[0].TLSDays(time.Now()); !ok || days < 1 {
 		t.Errorf("tls days = %d, %v", days, ok)
@@ -56,11 +59,13 @@ func TestEndpoints(t *testing.T) {
 		t.Fatal(err)
 	}
 	all := Endpoints(repo, nil)
-	if len(all) != 8 {
+	// 2 nodes, 1 peer, chiangmai with 2 aliases, lanna, tokyo, the portal.
+	if len(all) != 9 {
 		t.Fatalf("endpoints = %d: %v", len(all), all)
 	}
-	only := Endpoints(repo, map[string]bool{"4seas": true})
-	if len(only) != 3 || only[1].URL != "https://pol.4seas.xyz/xrpc/_health" || only[2].URL != "https://cas.4seas.xyz/healthz" {
-		t.Fatalf("4seas endpoints = %v", only)
+	// Selecting a city selects the shared node it lives on.
+	only := Endpoints(repo, map[string]bool{"tokyo": true})
+	if len(only) != 2 || only[0].URL != "https://sg1.zuzalu.ink/_node" || only[1].URL != "https://tokyo.zuzalu.ink/hub/_door" {
+		t.Fatalf("tokyo endpoints = %v", only)
 	}
 }

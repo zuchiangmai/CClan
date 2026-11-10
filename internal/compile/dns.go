@@ -30,15 +30,39 @@ func (r Record) Zone() string {
 	return strings.Join(labels[len(labels)-2:], ".")
 }
 
-// BuildDNS lists the records every public name needs, owner by owner.
+// BuildDNS lists the records every public name needs, owner by owner: the
+// portal and apps of each owner, the domains of each node (its own door,
+// and the domains and aliases of the cities it serves), and every machine's
+// name under infra_domain.
 func BuildDNS(repo *spec.Repo) []Record {
 	var out []Record
 	owners := []*spec.Owner{&repo.Federation.Commons}
 	for _, c := range repo.Active() {
 		owners = append(owners, &c.Owner)
 	}
+	byOwner := map[*spec.Owner][]Record{}
+	for _, n := range repo.Nodes() {
+		m := n.Host()
+		if m == nil || m.Host == "" {
+			continue
+		}
+		if n.Shared() {
+			byOwner[n.Owner] = append(byOwner[n.Owner], pointAt(n.Domain, m, n.Owner.Label(), "node "+n.Name)...)
+		}
+		if n.Pages != "" {
+			host := strings.TrimPrefix(n.Pages, "https://")
+			byOwner[n.Owner] = append(byOwner[n.Owner], pointAt(host, m, n.Owner.Label(), "code sites on "+n.Name)...)
+		}
+		for _, c := range repo.CitiesOn(n) {
+			o := &c.Owner
+			byOwner[o] = append(byOwner[o], pointAt(c.Domain, m, c.Name, "city on "+n.Name)...)
+			for _, a := range c.Aliases {
+				byOwner[o] = append(byOwner[o], pointAt(a, m, c.Name, "alias on "+n.Name)...)
+			}
+		}
+	}
 	for _, o := range owners {
-		var recs []Record
+		recs := byOwner[o]
 		point := func(name, purpose, machine string) {
 			m := o.Machine(machine)
 			if m == nil || m.Host == "" {
@@ -47,17 +71,8 @@ func BuildDNS(repo *spec.Repo) []Record {
 			recs = append(recs, pointAt(name, m, o.Label(), purpose)...)
 		}
 		b := o.Blocks
-		if p := b.PDS; p != nil {
-			point(p.Hostname, "pds", p.Machine)
-			for _, h := range p.Handles {
-				point("*"+h, "handles", p.Machine)
-			}
-		}
 		if p := b.Portal; p != nil {
 			point(p.Hostname, "portal", p.Machine)
-		}
-		if p := b.PLC; p != nil {
-			point(p.Hostname, "plc", p.Machine)
 		}
 		for _, a := range b.Apps {
 			if a.Hostname != "" {

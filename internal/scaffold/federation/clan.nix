@@ -6,9 +6,9 @@
 {
   imports = [ (builtins.fromJSON (builtins.readFile ./cclan/clan.json)) ];
 
-  # NixOS configuration for one machine, e.g. a PDS build that mints did:zu:
+  # NixOS configuration for one machine, e.g. a node on a sibian-os branch:
   #
-  # machines."4seas-pol" = { pkgs, ... }: {
-  #   services.bluesky-pds.package = pkgs.callPackage ./pkgs/pds-zu.nix { };
+  # machines."zuzalu-sg1" = { inputs, pkgs, ... }: {
+  #   cclan.sibian.package = inputs.cclan.lib.sibian pkgs inputs.sibian-next "sha256-...";
   # };
 }

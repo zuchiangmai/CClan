@@ -1,11 +1,17 @@
 {
-  description = "A CClan federation of city-states, deployed with clan";
+  description = "A CClan federation of sibian-os city-states, deployed with clan";
 
   inputs = {
     clan-core.url = "https://git.clan.lol/clan/clan-core/archive/main.tar.gz";
     nixpkgs.follows = "clan-core/nixpkgs";
     cclan.url = "github:kurtpan666/cclan";
     cclan.inputs.nixpkgs.follows = "nixpkgs";
+    # The sibian-os source every node runs. Pin it like any input:
+    # `nix flake update sibian-os` moves every node to the new revision on
+    # the next `cclan up`. A local checkout works too:
+    #   sibian-os.url = "git+file:///home/me/src/sibian-os";
+    sibian-os.url = "git+https://seed.radicle.xyz/zWQzPAierrUtH1dAY6GViMaWyCJQ.git";
+    sibian-os.flake = false;
   };
 
   outputs =
@@ -17,7 +23,8 @@
       ...
     }@inputs:
     let
-      # The @cclan/* services resolve through the `cclan` input above.
+      # The @cclan/* services resolve through the `cclan` input above;
+      # @cclan/sibian finds the sibian-os source through `inputs`.
       clan = clan-core.lib.clan {
         inherit self;
         imports = [ ./clan.nix ];

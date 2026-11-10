@@ -27,6 +27,7 @@ var Version = "dev"
 // Ctx carries everything a command needs; tests replace the edges.
 type Ctx struct {
 	UI       *ui.UI
+	Stdin    io.Reader
 	Dir      string
 	Now      time.Time
 	JSON     bool
@@ -103,8 +104,8 @@ var root = &command{name: "cclan"}
 
 func init() {
 	root.subs = []*command{
-		helpCmd, initCmd, cityCmd, checkCmd, planCmd, genCmd, upCmd, statusCmd,
-		dnsCmd, inviteCmd, registryCmd, sunsetCmd, doctorCmd, sshCmd, versionCmd,
+		helpCmd, initCmd, cityCmd, nodeCmd, peerCmd, checkCmd, planCmd, genCmd, upCmd,
+		statusCmd, auditCmd, dnsCmd, registryCmd, sunsetCmd, doctorCmd, sshCmd, versionCmd,
 	}
 }
 
@@ -114,6 +115,7 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	home, _ := os.UserHomeDir()
 	c := &Ctx{
 		UI:       u,
+		Stdin:    stdin,
 		Dir:      ".",
 		Now:      time.Now(),
 		HTTP:     &http.Client{Timeout: 8 * time.Second},
@@ -282,28 +284,28 @@ func usage(cmd *command, path []string) string {
 	return u
 }
 
-// home is what bare `cclan` prints: the pico-style introduction.
+// home is what bare `cclan` prints: a man page in the manner of pico.sh.
 func home(c *Ctx) {
 	u := c.UI
+	u.Println(u.Dim("cclan@") + u.Paint(ui.Purple, "zuzalu") + u.Dim(": ~ $ ") + "cclan")
+	u.Println()
 	u.Title("cclan")
 	u.Println()
-	u.Println("Declarative deployment for a federation of city-states. One repo, one file")
-	u.Println("per city, your SSH key as your identity. clan does the deploying.")
+	u.Println(u.Bold("DESCRIPTION"))
+	u.Println("  Many city-states, one repository. Each city is a zuzalu.ink order in")
+	u.Println("  cities/<name>.toml; it lives on a sibian-os node, shared or its own.")
+	u.Println("  cclan compiles the federation into clan, and clan does the deploying.")
 	u.Println()
-	u.Example("cclan city new lanna --domain lanna.zuzalu.ink --host 192.0.2.44 --write", "")
-	u.Example("cclan up lanna --write", "https://pol.lanna.zuzalu.ink")
+	u.Println(u.Bold("ORDER A CITY"))
+	u.Example("cclan city new tokyo --name \"Zuzalu Tokyo\" --founder 733dcf... --write", "")
+	u.Example("cclan up tokyo --write", "https://tokyo.zuzalu.ink")
 	u.Println()
-	u.Println("That's the entire workflow: declare a city, look at the plan, apply it.")
+	u.Println("  The founder opens the address, founds the city in the Embassy, and then")
+	u.Example("cclan city found tokyo --write", "city a53344a5... is live")
 	u.Println()
-	var names []string
-	for _, s := range root.subs {
-		names = append(names, s.name)
-	}
-	u.Printf("Commands: [%s]\n", strings.Join(names, ", "))
-	u.Println("Every command takes `-h` to explain itself.")
+	u.Println("  > " + u.Paint(ui.Orange, "NOTICE:") + " commands that change something *must* be appended with `--write`.")
 	u.Println()
-	u.Println("> " + u.Paint(ui.Orange, "NOTICE:") + " commands that change something *must* be appended with `--write`.")
-	u.Println()
+	u.Println(u.Bold("COMMANDS"))
 	var rows [][]string
 	for _, s := range root.subs {
 		if len(s.subs) > 0 {
@@ -315,6 +317,10 @@ func home(c *Ctx) {
 		rows = append(rows, []string{strings.TrimSpace(s.name + " " + s.args), s.summary})
 	}
 	u.Table([]string{"Cmd", "Description"}, rows)
+	u.Println()
+	u.Println(u.Bold("SEE ALSO"))
+	u.Println("  [docs/walkthrough.md] [docs/architecture.md] [docs/spec.md] [docs/cli.md]")
+	u.Println("  every command takes -h")
 }
 
 func groupHelp(c *Ctx, cmd *command, path []string) {

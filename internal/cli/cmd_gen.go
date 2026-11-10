@@ -64,22 +64,34 @@ var checkCmd = &command{
 				sunset = append(sunset, city.Name)
 			}
 		}
+		warnings := repo.Warnings()
 		if c.JSON {
+			notes := []string{}
+			for _, w := range warnings {
+				notes = append(notes, w.String())
+			}
 			return u.JSON(map[string]any{
 				"ok": len(stale) == 0, "cities": len(repo.Cities), "machines": machines,
-				"instances": len(a.Instances), "stale": stale, "sunset": sunset,
+				"instances": len(a.Instances), "stale": stale, "sunset": sunset, "pending": a.Pending,
+				"warnings": notes,
 			})
 		}
 		status := "ok"
 		if len(stale) > 0 {
 			status = "stale"
 		}
-		u.Printf("%s  %s: %s, %s, %s\n", u.Status(status), repo.Federation.Name,
-			plural(len(repo.Cities), "city", "cities"), plural(machines, "machine", "machines"),
+		u.Printf("%s  %s: %s, %s, %s, %s\n", u.Status(status), repo.Federation.Name,
+			plural(len(repo.Cities), "city", "cities"), plural(len(repo.Nodes()), "node", "nodes"), plural(machines, "machine", "machines"),
 			plural(len(a.Instances), "clan instance", "clan instances"))
+		for _, name := range a.Pending {
+			u.Warn("(%s) has no log keys yet: `cclan up` generates them, then the other nodes cosign it", name)
+		}
 		for _, name := range sunset {
 			city := repo.City(name)
 			u.Warn("(%s) %s, run `cclan sunset %s --write` to back it up and archive it", name, city.WindowNote(c.Now), name)
+		}
+		for _, w := range warnings {
+			u.Warn("%s", w.String())
 		}
 		if len(stale) > 0 {
 			return exitError{code: 1, msg: strings.Join(stale, ", ") + " out of date, run `cclan gen --write`"}
@@ -92,8 +104,9 @@ var genCmd = &command{
 	name:    "gen",
 	summary: "Writes cclan/clan.json, cclan/registry.json and cclan/dns.txt",
 	about: "The generated files are committed with the specs: clan reads cclan/clan.json\n" +
-		"through clan.nix, the commons portal publishes the registry, and dns.txt lists\n" +
-		"the records every public name needs.",
+		"through clan.nix, the portal publishes the registry, and dns.txt lists the records\n" +
+		"every public name needs. Each node's log keys come from clan vars, so after a new\n" +
+		"node's first `clan vars generate` another gen hands them to every other node.",
 	write: true,
 	run: func(c *Ctx, _ *flag.FlagSet, _ []string) error {
 		repo, err := c.Repo()
@@ -407,10 +420,24 @@ func planChanges(oldJSON, newJSON []byte, owners map[string]string, repo *spec.R
 	return changes, keys(affected), removed
 }
 
+// filterMachines keeps the machines of the selected owners, the nodes the
+// selected cities live on and the portal, whose registry lists them.
 func filterMachines(repo *spec.Repo, ids []string, only map[string]bool) []string {
+	serves := map[string]bool{}
+	for _, c := range repo.Cities {
+		if !only[c.Name] {
+			continue
+		}
+		if c.Node != nil && c.Node.Host() != nil {
+			serves[c.Node.Host().ID] = true
+		}
+		if m := portalMachine(repo); m != nil {
+			serves[m.ID] = true
+		}
+	}
 	var out []string
 	for _, id := range ids {
-		if o, _ := repo.Machine(id); o != nil && only[o.Label()] {
+		if o, _ := repo.Machine(id); (o != nil && only[o.Label()]) || serves[id] {
 			out = append(out, id)
 		}
 	}
@@ -547,7 +574,7 @@ func impacted(module string, oldDoc, newDoc, before, after map[string]any) []str
 
 // localModules only ever read the machine's own settings.
 var localModules = map[string]bool{
-	"@cclan/base": true, "@cclan/pds": true, "@cclan/portal": true, "@cclan/plc": true, "@cclan/app": true,
+	"@cclan/base": true, "@cclan/sibian": true, "@cclan/portal": true, "@cclan/app": true,
 	"users": true, "internet": true, "p2p-ssh-iroh": true, "sshd": true,
 }
 

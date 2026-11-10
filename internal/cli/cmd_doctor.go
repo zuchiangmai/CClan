@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/kurtpan666/cclan/internal/clan"
+	"github.com/kurtpan666/cclan/internal/compile"
 	"github.com/kurtpan666/cclan/internal/spec"
 )
 
@@ -115,6 +116,9 @@ func runDoctor(c *Ctx, _ *flag.FlagSet, _ []string) error {
 		} else {
 			add("clan.nix", "fail", "clan.nix does not import cclan/clan.json")
 		}
+		if repo, err := c.Repo(); err == nil {
+			doctorSibian(c, repo, add)
+		}
 	}
 
 	failed := 0
@@ -179,7 +183,8 @@ var sshCmd = &command{
 	name:    "ssh",
 	args:    "{city}[/{machine}]",
 	summary: "Opens a shell on a machine through clan",
-	example: []string{"cclan ssh 4seas", "cclan ssh lanna/venue", "cclan ssh commons/hub"},
+	about:   "A shared city opens the node it lives on; `commons/<machine>` a commons machine.",
+	example: []string{"cclan ssh chiangmai", "cclan ssh tokyo", "cclan ssh commons/hub"},
 	run: func(c *Ctx, _ *flag.FlagSet, args []string) error {
 		repo, err := c.Repo()
 		if err != nil {
@@ -193,6 +198,9 @@ var sshCmd = &command{
 		switch city := repo.City(ownerName); {
 		case ownerName == "commons" || ownerName == repo.Federation.Name:
 			owner = &repo.Federation.Commons
+		case city != nil && len(city.Machines) == 0 && machineName == "" && city.Node != nil && city.Node.Host() != nil:
+			// A shared city lives on a commons machine: open its node.
+			return c.Runner.Run(c.Context, clan.SSH(city.Node.Host().ID))
 		case city != nil:
 			owner = &city.Owner
 		default:
@@ -218,4 +226,53 @@ var sshCmd = &command{
 
 func readRepoFile(root, rel string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+}
+
+// doctorSibian checks what the nodes run: the flake has the sibian-os input
+// and pins it, the pinned revision is one sibian-os itself has published
+// (its rule: only commits on rad/main go live), and no node's log origin
+// drifted from the keys clan vars hold for it (a new origin is a new log).
+func doctorSibian(c *Ctx, repo *spec.Repo, add func(name, status, detail string)) {
+	input := repo.Federation.Sibian.Input
+	flake, _ := os.ReadFile(filepath.Join(repo.Root, "flake.nix"))
+	if strings.Contains(string(flake), input+".url") {
+		add("sibian-os", "ok", "flake input "+input)
+	} else {
+		add("sibian-os", "fail", "flake.nix has no `"+input+"` input, the nodes have nothing to run")
+	}
+	rev := pinnedRev(repo)
+	if rev == "" {
+		add("sibian pin", "warn", "flake.lock does not pin "+input+" yet: nix flake lock")
+	} else {
+		add("sibian pin", "ok", rev[:12])
+	}
+	if co := sibianCheckout(c, repo); co != "" && rev != "" {
+		git := func(args ...string) error {
+			_, err := c.Runner.Output(c.Context, clan.Cmd{Name: "git", Args: append([]string{"-C", co}, args...)})
+			return err
+		}
+		switch {
+		case git("cat-file", "-e", rev+"^{commit}") != nil:
+			add("sibian rev", "warn", "the checkout "+co+" does not have "+rev[:12]+": git fetch there")
+		case git("rev-parse", "-q", "--verify", "rad/main") != nil:
+			add("sibian rev", "ok", "in "+co)
+		case git("merge-base", "--is-ancestor", rev, "rad/main") != nil:
+			add("sibian rev", "fail", rev[:12]+" is not on rad/main: sibian-os only goes live from commits pushed to Radicle")
+		default:
+			add("sibian rev", "ok", "on rad/main")
+		}
+	}
+	for _, n := range repo.Nodes() {
+		m := n.Host()
+		if m == nil {
+			continue
+		}
+		k, ok := compile.NodeKeys(repo.Root, m.ID)
+		if !ok {
+			continue
+		}
+		if origin, _, _ := strings.Cut(k.Log, "+"); origin != n.Origin {
+			add("log "+n.Name, "fail", "clan vars hold the log "+origin+" but the spec says "+n.Origin+"; set log_origin back, a node's log never moves")
+		}
+	}
 }

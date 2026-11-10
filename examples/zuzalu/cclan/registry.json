@@ -1,102 +1,193 @@
 {
-  "version": 1,
+  "version": 2,
   "federation": {
     "name": "zuzalu",
     "display": "Zuzalu",
     "domain": "zuzalu.ink",
-    "summary": "A federation of Zu villages sharing one identity layer."
+    "summary": "Community-owned city-states on sibian-os, one subdomain each."
   },
-  "identity": {
-    "did_method": "zu",
-    "plc": "https://plc.zuzalu.ink",
-    "appview": "https://api.zuzalu.ink",
-    "appview_did": "did:web:api.zuzalu.ink",
-    "crawlers": [
-      "https://relay.zuzalu.ink"
-    ]
-  },
-  "commons": {
-    "portal": "https://zuzalu.ink",
-    "plc": "https://plc.zuzalu.ink",
-    "apps": [
-      {
-        "name": "relay",
-        "url": "https://relay.zuzalu.ink"
-      }
-    ]
-  },
+  "reserved": [
+    "admin",
+    "all",
+    "api",
+    "app",
+    "cclan",
+    "commons",
+    "darwin",
+    "infra",
+    "mail",
+    "new",
+    "nixos",
+    "o",
+    "sibian",
+    "www",
+    "zuzalu"
+  ],
+  "taken": [
+    "chiangmai",
+    "lanna",
+    "montenegro",
+    "sg1",
+    "tokyo"
+  ],
+  "portal": "https://zuzalu.ink",
+  "nodes": [
+    {
+      "name": "chiangmai",
+      "url": "https://zuchiangmai.com",
+      "hosting": "dedicated",
+      "region": "th",
+      "cities": [
+        "chiangmai"
+      ],
+      "origin": "sibian-os.exe.xyz/log",
+      "log": "sibian-os.exe.xyz/log+23943add+AUMdJfrs5G2XxTAeh5Ndz2QR/6r+kSuYxJF9pARbuN6j",
+      "witness": "sibian-os.exe.xyz/witness+f984f0d7+BLaiSXt8S/MuAqSOYv4ybypt85RPZ7UCAqh0pd4QhoDl"
+    },
+    {
+      "name": "sg1",
+      "url": "https://sg1.zuzalu.ink",
+      "hosting": "shared",
+      "region": "sg",
+      "cities": [
+        "lanna",
+        "tokyo"
+      ],
+      "origin": "sg1.zuzalu.ink/log",
+      "log": "sg1.zuzalu.ink/log+88f3d296+Afhi4TXm3R4gIZzgyBAQP6QyChgrk0agy3G0HYrr3C4K",
+      "witness": "sg1.zuzalu.ink/witness+100097b4+BJeqIHdI2iG0N8YnrTXKPtn6WISWWthD3cJf98BR9Xwq"
+    }
+  ],
+  "peers": [
+    {
+      "name": "localfirst",
+      "url": "https://localfirst-city.exe.xyz",
+      "log": "localfirst-city.exe.xyz/log+ac8e34f3+AUPvLXYw5uR4wkIoRhO6HqXtd+JzpasK867RnCIKM4Mv",
+      "witness": "localfirst-city.exe.xyz/witness+203c1c89+BFwgYeSDCOPZQwFIhOV4FH2ZRFtbntbzGu7T51uosomx"
+    }
+  ],
   "cities": [
     {
-      "name": "4seas",
-      "display": "4Seas",
-      "domain": "4seas.xyz",
-      "kind": "permanent",
-      "status": "active",
-      "summary": "Ethereum cultural community and permanent Zuzalu hub.",
-      "location": "Chiang Mai, TH",
-      "timezone": "Asia/Bangkok",
-      "locales": [
-        "en",
-        "zh",
-        "th"
+      "name": "chiangmai",
+      "display": "Zuzalu ChiangMai",
+      "about": "4Seas provides a lasting hub for cypherpunks, digital nomads, and visionaries to connect, build, and experiment, extending Zuzalu's legacy in Chiang Mai.",
+      "lang": "zh-CN",
+      "url": "https://zuchiangmai.com",
+      "aliases": [
+        "pol.4seas.xyz",
+        "chiangmai.zuzalu.ink"
       ],
-      "pds": {
-        "url": "https://pol.4seas.xyz",
-        "handles": [
-          ".4seas.xyz"
-        ],
-        "invites": "required"
-      },
-      "portal": "https://4seas.xyz",
+      "kind": "permanent",
+      "timezone": "Asia/Bangkok",
+      "location": "Chiang Mai, TH",
+      "hosting": "dedicated",
+      "node": "chiangmai",
+      "region": "th",
+      "plan": "village",
       "apps": [
-        {
-          "name": "cas",
-          "url": "https://cas.4seas.xyz"
-        }
-      ]
+        "garden",
+        "events",
+        "curate",
+        "live",
+        "tape",
+        "archive",
+        "echo",
+        "sola",
+        "friends",
+        "local",
+        "aide"
+      ],
+      "status": "active",
+      "stage": "live",
+      "founders": [
+        "733dcf9059c773ea9c902704980e1727d2dee7fe996ea7ad73d468c7bd99f7de"
+      ],
+      "id": "a53344a58e416ba9439fb91f91b3e548f76f837b2e890c38fff35958273626c3"
     },
     {
       "name": "lanna",
-      "display": "Zu Lanna",
-      "domain": "lanna.zuzalu.ink",
+      "display": "Lanna Popup",
+      "about": "Two months of co-living and research in the old city of Chiang Mai.",
+      "lang": "en",
+      "url": "https://lanna.zuzalu.ink",
       "kind": "popup",
-      "status": "active",
-      "summary": "Two months of d/acc, longevity and coworking in the old city.",
-      "location": "Chiang Mai, TH",
-      "timezone": "Asia/Bangkok",
-      "locales": [
-        "en",
-        "th"
-      ],
       "window": {
         "opens": "2027-01-10",
         "closes": "2027-03-10"
       },
-      "pds": {
-        "url": "https://pol.lanna.zuzalu.ink",
-        "handles": [
-          ".lanna.zuzalu.ink"
-        ],
-        "invites": "open"
-      },
-      "portal": "https://lanna.zuzalu.ink"
+      "timezone": "Asia/Bangkok",
+      "location": "Chiang Mai, TH",
+      "hosting": "shared",
+      "node": "sg1",
+      "region": "sg",
+      "plan": "custom",
+      "apps": [
+        "garden",
+        "events",
+        "curate",
+        "live",
+        "tape",
+        "archive",
+        "friends",
+        "local"
+      ],
+      "order": "o_9q1mz",
+      "status": "active",
+      "stage": "ready"
     },
     {
       "name": "montenegro",
       "display": "Zuzalu Montenegro",
-      "domain": "montenegro.zuzalu.ink",
+      "lang": "en",
+      "url": "https://montenegro.zuzalu.ink",
       "kind": "popup",
-      "status": "archived",
-      "summary": "Two months, two hundred residents, one experiment.",
-      "location": "Tivat, ME",
-      "timezone": "Europe/Podgorica",
-      "locales": [
-        "en"
-      ],
       "window": {
         "opens": "2023-03-25",
         "closes": "2023-05-25"
-      }
+      },
+      "timezone": "Europe/Podgorica",
+      "location": "Tivat, ME",
+      "hosting": "shared",
+      "node": "sg1",
+      "region": "sg",
+      "plan": "minimal",
+      "apps": [
+        "garden",
+        "events",
+        "friends"
+      ],
+      "status": "archived",
+      "stage": "archived"
+    },
+    {
+      "name": "tokyo",
+      "display": "Zuzalu Tokyo",
+      "about": "A Zu village in Tokyo: builders, researchers and artists, monthly gatherings.",
+      "lang": "ja",
+      "url": "https://tokyo.zuzalu.ink",
+      "kind": "permanent",
+      "timezone": "Asia/Tokyo",
+      "location": "Tokyo, JP",
+      "hosting": "shared",
+      "node": "sg1",
+      "region": "sg",
+      "plan": "gathering",
+      "apps": [
+        "garden",
+        "events",
+        "curate",
+        "live",
+        "tape",
+        "archive",
+        "echo",
+        "friends"
+      ],
+      "order": "o_7f3k2",
+      "status": "active",
+      "stage": "ready",
+      "founders": [
+        "5f2b8c0d9e1a4b3c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e"
+      ]
     }
   ]
 }

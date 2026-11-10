@@ -1,19 +1,28 @@
 {
-  "version": 1,
+  "version": 2,
   "federation": {
     "name": "my-federation",
     "display": "My Federation",
     "domain": "example.org"
   },
-  "identity": {
-    "did_method": "plc",
-    "plc": "https://plc.directory",
-    "appview": "https://api.bsky.app",
-    "appview_did": "did:web:api.bsky.app",
-    "crawlers": [
-      "https://bsky.network"
-    ]
-  },
-  "commons": {},
+  "reserved": [
+    "admin",
+    "all",
+    "api",
+    "app",
+    "cclan",
+    "commons",
+    "darwin",
+    "infra",
+    "mail",
+    "my-federation",
+    "new",
+    "nixos",
+    "o",
+    "www"
+  ],
+  "taken": [],
+  "nodes": [],
+  "peers": [],
   "cities": []
 }

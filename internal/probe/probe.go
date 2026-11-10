@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"sort"
@@ -21,40 +22,73 @@ import (
 // Endpoint is one public URL the federation serves.
 type Endpoint struct {
 	Owner string `json:"owner"`
+	Kind  string `json:"kind"` // node, peer, city, portal, app
+	Name  string `json:"name"`
 	What  string `json:"what"`
 	URL   string `json:"url"`
 }
 
 // Endpoints lists what `cclan status` probes for the selected owners
 // ("commons" and city names); an empty selection means everything deployed.
+// A node answers /_node (what it runs), a city its door (/hub/_door: which
+// city this domain is), the portal its registry.
 func Endpoints(repo *spec.Repo, only map[string]bool) []Endpoint {
 	var out []Endpoint
-	add := func(o *spec.Owner) {
+	want := func(label string) bool { return len(only) == 0 || only[label] }
+	for _, n := range repo.Nodes() {
+		label := n.Owner.Label()
+		if !want(label) && !wantsNode(repo, n, only) {
+			continue
+		}
+		out = append(out, Endpoint{label, "node", n.Name, "node", n.URL() + "/_node"})
+	}
+	if want("commons") {
+		for _, p := range repo.Federation.Peers {
+			out = append(out, Endpoint{"commons", "peer", p.Name, "peer", p.URL + "/_node"})
+		}
+	}
+	for _, c := range repo.Active() {
+		if c.Node == nil || !want(c.Name) {
+			continue
+		}
+		for i, h := range c.Hosts() {
+			what := "city"
+			if i > 0 {
+				what = "alias"
+			}
+			out = append(out, Endpoint{c.Name, "city", c.Name, what, "https://" + h + "/hub/_door"})
+		}
+	}
+	owners := []*spec.Owner{&repo.Federation.Commons}
+	for _, c := range repo.Active() {
+		owners = append(owners, &c.Owner)
+	}
+	for _, o := range owners {
 		label := o.Label()
-		if len(only) > 0 && !only[label] {
-			return
+		if !want(label) {
+			continue
 		}
 		b := o.Blocks
 		if p := b.Portal; p != nil {
-			out = append(out, Endpoint{label, "portal", "https://" + p.Hostname + "/"})
-		}
-		if p := b.PDS; p != nil {
-			out = append(out, Endpoint{label, "pds", "https://" + p.Hostname + "/xrpc/_health"})
-		}
-		if p := b.PLC; p != nil {
-			out = append(out, Endpoint{label, "plc", "https://" + p.Hostname + "/_health"})
+			out = append(out, Endpoint{label, "portal", "portal", "portal", "https://" + p.Hostname + "/.well-known/cclan/registry.json"})
 		}
 		for _, a := range b.Apps {
 			if a.Hostname != "" {
-				out = append(out, Endpoint{label, "app " + a.Name, "https://" + a.Hostname + a.Health})
+				out = append(out, Endpoint{label, "app", a.Name, "app " + a.Name, "https://" + a.Hostname + a.Health})
 			}
 		}
 	}
-	add(&repo.Federation.Commons)
-	for _, c := range repo.Active() {
-		add(&c.Owner)
-	}
 	return out
+}
+
+// wantsNode selects a shared node when one of its cities is selected.
+func wantsNode(repo *spec.Repo, n *spec.Node, only map[string]bool) bool {
+	for _, c := range repo.CitiesOn(n) {
+		if only[c.Name] {
+			return true
+		}
+	}
+	return false
 }
 
 // Result is the outcome of probing one endpoint.
@@ -65,6 +99,8 @@ type Result struct {
 	Latency   time.Duration `json:"latency_ns,omitempty"`
 	TLSExpiry *time.Time    `json:"tls_expiry,omitempty"`
 	Detail    string        `json:"detail,omitempty"`
+	// Body is the start of the answer, for the JSON endpoints of a node.
+	Body []byte `json:"-"`
 }
 
 // TLSDays is the number of whole days the certificate stays valid after now.
@@ -114,6 +150,7 @@ func one(ctx context.Context, c *http.Client, ep Endpoint) Result {
 		exp := resp.TLS.PeerCertificates[0].NotAfter
 		r.TLSExpiry = &exp
 	}
+	r.Body, _ = io.ReadAll(io.LimitReader(resp.Body, 256<<10))
 	if resp.StatusCode < 400 {
 		r.Status = "ok"
 	} else {

@@ -1,12 +1,9 @@
 package cli
 
 import (
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
-	"net/http"
-	"net/url"
 	"regexp"
 	"strings"
 
@@ -19,11 +16,11 @@ var sunsetCmd = &command{
 	name:    "sunset",
 	args:    "{city}",
 	summary: "Backs up and archives a pop-up city after its window closes",
-	about: "Counts the accounts on the city's PDS (citizens who want to keep their identity\n" +
-		"move to another city's PDS first; their DID does not change), takes a final\n" +
-		"`clan backups create` of every machine, sets status = \"archived\" in the city file\n" +
-		"and regenerates cclan/. The machines leave the inventory; delete them at the\n" +
-		"provider once the backups are verified.",
+	about: "Counts the city's residents (their visas, stamps and gardens are signed records\n" +
+		"they keep), takes a final `clan backups create` of the node the city lives on, sets\n" +
+		"status = \"archived\" in the city file and regenerates cclan/. The city's domains\n" +
+		"leave its node's Caddy; on a shared node its records stay where they are. A\n" +
+		"dedicated machine leaves the inventory: delete it once the backup is verified.",
 	example: []string{"cclan sunset lanna", "cclan sunset lanna --write"},
 	write:   true,
 	flags: func(fs *flag.FlagSet) {
@@ -113,22 +110,33 @@ func runSunset(c *Ctx, fs *flag.FlagSet, args []string) error {
 	u := c.UI
 	u.Header("sunset " + city.Name)
 	u.Println()
-	if p := city.Blocks.PDS; p != nil {
-		if n, err := countAccounts(c, "https://"+p.Hostname); err == nil {
-			u.Printf("(%s) %s on https://%s\n", city.Name, plural(n, "account", "accounts"), p.Hostname)
-			if n > 0 {
-				u.Println(u.Dim("citizens who stay in the federation should migrate their account to another city's PDS first; their DID stays the same"))
-			}
-		} else {
-			u.Printf("(%s) could not count accounts: %s\n", city.Name, probe.Short(err))
+	if city.Node != nil && city.ID != "" {
+		var d struct {
+			Here *struct {
+				Members int `json:"members"`
+			} `json:"here"`
 		}
+		if err := getJSON(c, city.URL()+"/hub/_door", &d); err == nil && d.Here != nil {
+			u.Printf("(%s) %s on %s\n", city.Name, plural(d.Here.Members, "resident", "residents"), city.URL())
+		} else if err != nil {
+			u.Printf("(%s) could not ask the door: %s\n", city.Name, probe.Short(err))
+		}
+		u.Println(u.Dim("visas, stamps and gardens are signed records the residents keep; an allied city's server keeps a mirror of the city's tags"))
 		u.Println()
 	}
-
 	var steps []step
 	backups := repo.Federation.Commons.Blocks.Backup != nil && (city.Blocks.Backup == nil || city.Blocks.Backup.Enable)
 	if backups && !skipBackup {
+		var machines []*spec.Machine
+		if city.Node != nil && city.Node.Host() != nil {
+			machines = append(machines, city.Node.Host())
+		}
 		for _, m := range city.Machines {
+			if city.Node == nil || m != city.Node.Host() {
+				machines = append(machines, m)
+			}
+		}
+		for _, m := range machines {
 			if installed(repo.Root, m.ID) || hasHardware(repo.Root, m.ID) {
 				steps = append(steps, cmdStep(clan.BackupsCreate(m.ID)))
 			}
@@ -136,6 +144,12 @@ func runSunset(c *Ctx, fs *flag.FlagSet, args []string) error {
 	}
 	steps = append(steps, step{text: fmt.Sprintf("set status = \"archived\" in %s", city.File), why: "the city leaves the inventory"})
 	steps = append(steps, step{gen: true, text: "cclan gen --write", why: "regenerate without the city"})
+	switch {
+	case city.Node != nil && city.Node.Shared():
+		steps = append(steps, step{text: "cclan up commons --write", why: "then: take its domains off " + city.Node.Name + ", update the registry", note: true})
+	case city.Node != nil:
+		steps = append(steps, step{text: "cclan up --write", why: "then: the other nodes stop cosigning its log, the registry drops it", note: true})
+	}
 	var rows [][]string
 	for i, s := range steps {
 		rows = append(rows, []string{fmt.Sprint(i + 1), u.Cmd(s.text), s.why})
@@ -154,6 +168,8 @@ func runSunset(c *Ctx, fs *flag.FlagSet, args []string) error {
 		u.Println()
 		u.Printf("%s %s\n", u.Dim(fmt.Sprintf("[%d/%d]", i+1, len(steps))), u.Cmd(s.text))
 		switch {
+		case s.note:
+			u.Println(u.Dim("run it after reviewing the commit"))
 		case s.gen:
 			if err := writeStates(repo.Root, states); err != nil {
 				return err
@@ -176,41 +192,4 @@ func runSunset(c *Ctx, fs *flag.FlagSet, args []string) error {
 		u.Printf("delete %s at the provider once the backups are verified, then commit\n", strings.Join(machineIDs(&city.Owner), ", "))
 	}
 	return nil
-}
-
-// countAccounts pages through com.atproto.sync.listRepos.
-func countAccounts(c *Ctx, base string) (int, error) {
-	n, cursor := 0, ""
-	for page := 0; page < 100; page++ {
-		u := base + "/xrpc/com.atproto.sync.listRepos?limit=1000"
-		if cursor != "" {
-			u += "&cursor=" + url.QueryEscape(cursor)
-		}
-		req, err := http.NewRequestWithContext(c.Context, http.MethodGet, u, nil)
-		if err != nil {
-			return 0, err
-		}
-		resp, err := c.HTTP.Do(req)
-		if err != nil {
-			return 0, err
-		}
-		var res struct {
-			Cursor string            `json:"cursor"`
-			Repos  []json.RawMessage `json:"repos"`
-		}
-		err = json.NewDecoder(resp.Body).Decode(&res)
-		resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			return 0, fmt.Errorf("%s", resp.Status)
-		}
-		if err != nil {
-			return 0, err
-		}
-		n += len(res.Repos)
-		if res.Cursor == "" || len(res.Repos) == 0 {
-			return n, nil
-		}
-		cursor = res.Cursor
-	}
-	return n, nil
 }

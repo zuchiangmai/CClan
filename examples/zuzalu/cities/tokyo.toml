@@ -1,0 +1,24 @@
+# tokyo: a city-state on the shared node sg1, ordered on zuzalu.ink.
+#
+# The node runs; the founder has not founded the city yet. `cclan city show
+# tokyo` says what happens next.
+
+version = 2
+
+[city]
+name = "tokyo"
+display = "Zuzalu Tokyo"
+about = "A Zu village in Tokyo: builders, researchers and artists, monthly gatherings."
+lang = "ja"
+kind = "permanent"
+timezone = "Asia/Tokyo"
+location = "Tokyo, JP"
+plan = "gathering"
+founders = ["5f2b8c0d9e1a4b3c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e"]
+order = "o_7f3k2"
+contact = "@zutokyo"   # operators only, never in the registry
+
+[hosting]
+mode = "shared"
+node = "sg1"
+region = "sg"

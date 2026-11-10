@@ -1,0 +1,42 @@
+# chiangmai: 4Seas, the permanent Zuzalu hub in Chiang Mai, on its own node.
+#
+# The city was founded on sibian-os.exe.xyz before this repository existed.
+# `cclan node import chiangmai` moved its hub-data, transparency log
+# included, onto the machine below; the log keeps its first origin.
+
+version = 2
+
+[city]
+name = "chiangmai"
+display = "Zuzalu ChiangMai"
+about = "4Seas provides a lasting hub for cypherpunks, digital nomads, and visionaries to connect, build, and experiment, extending Zuzalu's legacy in Chiang Mai."
+lang = "zh-CN"
+domain = "zuchiangmai.com"
+aliases = ["pol.4seas.xyz", "chiangmai.zuzalu.ink"]
+kind = "permanent"
+timezone = "Asia/Bangkok"
+location = "Chiang Mai, TH"
+plan = "village"
+founders = ["733dcf9059c773ea9c902704980e1727d2dee7fe996ea7ad73d468c7bd99f7de"]
+id = "a53344a58e416ba9439fb91f91b3e548f76f837b2e890c38fff35958273626c3"
+
+[hosting]
+mode = "dedicated"
+region = "th"
+
+# Stewards get root on this city's machines and can decrypt this city's
+# secrets, and nothing else.
+[[stewards]]
+name = "bob"
+ssh = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDqU/30+TJiydSPzhelWbbqRx3Kawfs866c9xv4q7lTQ bob@example"
+
+[machines.node]
+host = "203.0.113.10"
+ipv6 = "2001:db8:4::10"
+provider = "hetzner"
+region = "ap-sin"
+disk = "/dev/disk/by-id/nvme-SAMSUNG_MZVL2512HCJQ-00B00_S675NX0T000001"
+
+[node]
+log_origin = "sibian-os.exe.xyz/log"
+import = "sibian-os.exe.xyz"

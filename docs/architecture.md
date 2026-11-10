@@ -1,125 +1,159 @@
 # CClan 架構設計
 
-CClan（Community Clan）是一套讓多個城邦（社區）以聲明式方式自動部署的系統。一個聯邦倉庫描述整個網絡：聯邦共享的公地服務寫在 `cclan.toml`，每個城邦一個文件 `cities/<name>.toml`。CClan 把這些聲明編譯成 [clan](https://clan.lol/) 原生的 inventory，然後由 clan 完成生成秘密、安裝系統、更新機器、備份與聯網的全部工作。本文說明這套設計的出發點、分層、每一個決定背後的理由，以及它如何對應到 clan 的原語。
+CClan（Community Clan）讓許多城邦（社區）以聲明式的方式自動部署到許多伺服器上。一個聯邦倉庫描述整個網絡：`cclan.toml` 寫聯邦的公地與共享節點，`cities/<名稱>.toml` 每個文件是一張 zuzalu.ink 的建城申請。CClan 把它們編譯成 [clan](https://clan.lol/) 原生的 inventory，生成秘密、安裝系統、更新機器、備份與聯網都交給 clan。本文說明這套設計的依據、分層、每個決定的理由，以及它如何對應到 sibian-os 與 clan。
 
-## 1. 出發點：從一個城邦到一個聯邦
+## 1. 從三個網站讀出來的需求
 
-4Seas 目前的單城邦實現由幾個彼此獨立的部分拼成：Community Account System（帳戶、積分、簽到，FastAPI 加 PostgreSQL）、CommunityOS（場地、活動、成員，Next.js 跑在 Cloudflare Pages 與 D1 上）、coliving 應用、Telegram bot 與首頁。翻看 CommunityOS 的部署文檔就能看到成本所在：D1 綁定要用 API 手動 PATCH 到 Pages 項目上，秘密散落在幾個開發者本機的 `.env` 裡，管理員要靠一條手寫的 SQL 提權，遷移、灌數據、驗證都是逐條命令。這些步驟對一個城邦來說是可以忍受的手工勞動，但每多一個城邦，同樣的勞動就要再做一遍，而且每一遍都依賴某個人的記憶。
+**zuzalu.ink 是下單臺，不是城邦本身。** 它的首頁與 `/new` 向導（`catalog.js`、`new.js`）說得很清楚：主理人填社區名稱、子網域（`/api/check?sub=` 即時查是否被佔用或保留）、一句話介紹、主要語言，選一個部署方案（活動社群 gathering、駐留社區 village、精簡 minimal，或自己增減應用），選託管方式（共享節點：幾個社區共用一臺；獨立伺服器：一個社區一臺）與機房，填建城的人的城邦身份號（64 位十六進位，或「部署後再填寫」），留聯絡方式，提交。進度頁 `/o/<id>` 依次顯示 已提交、已通過、部署中、待建城、運行中。首頁的「三步上線」寫明分工：主理人配置，**託管方用 NixOS 與 clan 聲明式部署**，主理人打開社區地址、在大使館親手建城。CClan 就是那第二步的自動化。
 
-另一方面，Zuzalu 的身份層已經是聯邦形態。4seas-community 維護的 `did-method-zu` 是 `did:plc` 換了方法名與目錄的分支，目錄就在 `plc.zuzalu.ink`。這意味著 zuzalu.ink 背後是一個 AT Protocol 網絡：身份（DID）在共享的 PLC 目錄裡，每個人的數據住在某個 PDS 上，前端與索引服務從 relay 讀取全網的事件流。在這個圖景裡，一個城邦最核心的基礎設施就是它自己的 PDS（本文推斷 `pol.4seas.xyz` 即 4Seas 這一角色的實例，`pol` 取自 polis），城邦居民的 handle 掛在城邦自己的網域下，例如 `alice.4seas.xyz`，而 DID 由聯邦共享的目錄簽發。
+**pol.4seas.xyz 是一個 sibian-os 節點。** 它的 `/.well-known/sibian` 與 `/_node` 回答得很直接：`software.name` 是 sibian-os，`door.home` 是 4Seas 的城（Zuzalu ChiangMai，58 位居民），規範地址是 `zuchiangmai.com`，`pol.4seas.xyz` 與 `sibian-os.exe.xyz` 是別名。原始碼在 `~/src/sibian-os`：一個節點就是 `serve.py` 加上旁邊的 `server/` 套件、Vite 構建的頁面、一個 iroh 中繼、前面的 Caddy，以及落盤目錄 `~/hub-data`。今天它由 `scripts/node/setup.sh` 以命令式的方式裝在 Debian 上，上線流程寫在 `CLAUDE.md` 裡：只上線 `rad/main` 上的提交、上線前看別人有沒有剛部署、手工備份、rsync、冒煙。
 
-所以 CClan 要解決的問題可以用一句話說清楚：讓「再開一個城邦」從一連串需要專人記憶的手工操作，變成在倉庫裡新增一個文件、審查一個計劃、執行一條命令；讓快閃城市（pop-up city）的開張與收尾都是有日期、可預期、可重放的流程；並且所有這些都建立在 clan 之上，而不是另起爐灶。
+這一點推翻了上一版設計的前提。上一版沒能打開這兩個網站，從公開倉庫推斷 zuzalu.ink 是 AT Protocol 網絡、pol.4seas.xyz 是 PDS，於是圍繞 PDS、PLC 目錄與 handle 設計。實際上城邦的身份是每個人自己的 Ed25519 鑰匙（`did:webvh`），城是一條由建城的人簽名的 `polis/found` 記錄，伺服器只替人存簽過名的記錄、不擁有它們。所以這一版把領域模型整個換成 sibian-os 的節點。
+
+**clan.lol 是一切部署的底座。** 統一的 inventory、自動生成並加密的秘密（vars）、像安裝應用一樣安裝服務（clanServices）、自動備份、點對點網絡、經 SSH 覆蓋已有系統。CClan 不另起爐灶，只把城邦的語言翻譯成 clan 的語言。
+
+**pico.sh 是互動的樣子。** 一頁像 man page 的說明（DESCRIPTION、方括號連結），一條命令、一個結果（「rsync and you're live」），全部在終端裡完成。
 
 ## 2. 名詞
 
-聯邦（federation）是一個網絡及其公地，例如 Zuzalu，網域 `zuzalu.ink`。公地（commons）是聯邦自己運營的機器與服務：PLC 目錄、聯邦入口頁、registry、relay、備份金庫、監控、mesh 控制器。城邦（city）是一個社區，可以是常設的（permanent，例如 4Seas），也可以是快閃的（popup，有開放與關閉日期）。機器（machine）是一台伺服器，歸屬於且僅歸屬於一個城邦或公地。塊（block）是一個可部署的服務單元，例如 pds、portal、plc 或任意容器 app。操作員（operator）是聯邦層面的運維者，能登入所有機器、解密所有秘密；管家（steward）是某個城邦的運維者，只能登入本城邦的機器、只能解密本城邦的秘密。公民（citizen）是在城邦 PDS 上擁有帳號的人。
+| 名詞 | 意思 |
+| --- | --- |
+| 聯邦 | 一個網絡及其公地，例如 Zuzalu，網域 `zuzalu.ink` |
+| 公地 | 聯邦自己運營的機器與服務：下單臺（入口頁與 registry）、備份金庫、監控、mesh |
+| 節點 | 一個 sibian-os 伺服器：`serve.py`、頁面、iroh 中繼、Caddy、`hub-data` |
+| 共享節點 | `cclan.toml` 裡的 `[nodes.<名稱>]`，在公地機器上，承載多個城邦；自己的網域是「門口」（`base.txt`） |
+| 獨立節點 | 城邦文件裡的 `[node]`，在城邦自己的機器上；網域歸這座城（`home.txt`） |
+| 對等節點 | `[peers.<名稱>]`：不在本倉庫管理、但互相見證的 sibian 節點（例如還跑在 exe.dev 上的那幾臺） |
+| 城邦 | 一張申請：名稱、子網域、應用、託管方式、建城的人；常設或快閃 |
+| 城號 | 城邦建立後的指紋（`polis/found` 記錄的 SHA-256），`cclan city found` 記下它 |
+| 身份號 | 一個人的 64 位十六進位身份，寫進 `founders.txt` 才能在節點上建城 |
+| 操作員 | 能登入所有機器、解密所有秘密的人（託管方） |
+| 管家 | 只能登入本城邦機器、只能解密本城邦秘密的人（獨立城邦才有） |
 
 ## 3. 分層
 
 ```
   ┌──────────────────────────────────────────────────────────────────┐
-  │ L4  cclan CLI         plan / up / status / dns / invite / sunset │  人與 CI 的介面
+  │ L5  zuzalu.ink        下單向導、/api/check、/o/<id> 進度頁        │  主理人
+  ├──────────────────────────────────────────────────────────────────┤
+  │ L4  cclan CLI         city new --from / up / city found / status │  操作員與 CI
   ├──────────────────────────────────────────────────────────────────┤
   │ L3  聲明              cclan.toml + cities/*.toml                  │  唯一事實來源，進 git
   ├──────────────────────────────────────────────────────────────────┤
   │ L2  編譯              cclan/clan.json  registry.json  dns.txt     │  確定性輸出，進 git
   ├──────────────────────────────────────────────────────────────────┤
-  │ L1  clan              inventory、clanServices、vars、exports、     │  真正做事的引擎
-  │                       networking、machines install/update、backups │
-  │     @cclan/*          base、pds、portal、plc、app 五個 clanService  │
+  │ L1  clan              inventory、vars、machines install/update、   │  真正做事的引擎
+  │                       borgbackup、monitoring、sshd、iroh、mesh     │
+  │     @cclan/sibian     serve.py、頁面、iroh-relay、Caddy、hub-data   │
   ├──────────────────────────────────────────────────────────────────┤
   │ L0  NixOS             任何雲或實體機，經 nixos-anywhere 安裝        │
   └──────────────────────────────────────────────────────────────────┘
 ```
 
-這個分層裡最重要的一條線畫在 L2 與 L1 之間：CClan 只負責把城邦的語言翻譯成 clan 的語言，翻譯的產物是普通的 JSON 文件，由聯邦倉庫的 `clan.nix` 匯入；從那一刻起，部署相關的一切都是 clan 的事。CClan 從不自己連線到機器、從不自己加密任何秘密、從不自己執行 `nixos-rebuild`。每一個會改變外部世界的動作都是一條印在螢幕上的 `clan` 命令，使用者隨時可以自己複製出來重跑。這樣做的好處是，clan 的每一項改進（更安全的更新、iroh 打洞、證書化的主機金鑰）都會自動惠及 CClan，而 CClan 的程式碼只需要關心城邦本身的語義。
+最重要的一條線在 L2 與 L1 之間：CClan 只產出普通的 JSON，由聯邦倉庫的 `clan.nix` 匯入；之後部署的一切都是 clan 的事。每個會改變外部世界的動作都是一條印在螢幕上的命令，使用者可以自己複製重跑。L5 與 L3 之間的契約是 `registry.json`：zuzalu.ink 讀它回答子網域是否可用、顯示訂單進度，CClan 從不需要 zuzalu.ink 的後端程式碼。
 
-## 4. 為什麼是「編譯器加指揮者」
+## 4. 從申請到建城：zuzalu.ink 的流程怎麼自動化
 
-設計時考慮過兩條路。第一條是把城邦模型寫成 clan 之上的 Nix 模組，在求值時展開；第二條是把模型寫在一個獨立的聲明格式裡，由 CLI 編譯成 clan 的 inventory。最後選了第二條，理由有三個。
+zuzalu.ink 的五個狀態一一對應到倉庫裡可以算出來的事實，所以 registry 是確定性的，不需要誰手工改狀態：
 
-第一，計劃必須可審查。CClan 的編譯輸出是確定性的，不包含任何與時間有關的內容（城邦處於什麼階段是 CLI 在執行時算出來的，從不寫進產物），所以 `cclan gen --write` 之後的 `git diff` 就是一份精確的 clan 層面變更清單。一個城邦的創辦者提交 PR，審查者在 diff 裡看到的就是 clan 將要做的事：多了哪台機器、哪個實例的設定變了、誰能解密哪台機器的秘密。若把展開放在 Nix 求值裡，這些變化就藏在求值結果中，只能靠另外的工具去挖。
+| 進度頁 | CClan 的 stage | 由什麼決定 | 誰推進到下一步 |
+| --- | --- | --- | --- |
+| 已提交 | （PR） | 申請成了 `cities/<子網域>.toml` 的一個 PR | 審查者合併 |
+| 已通過 | `approved` | 文件在主幹上，但還沒有可部署的節點（獨立城邦尚未聲明機器） | 操作員補上機器 |
+| 部署中 | `deploying` | 節點所在機器 clan 還沒裝過（`inventory.json` 無 `installedAt`） | `cclan up --install --write` |
+| 待建城 | `ready` | 節點在跑，城號還沒記下 | 主理人建城；`cclan city found` |
+| 運行中 | `live` | 城邦文件裡有 `id`（城號） | — |
 
-第二，城邦的聲明應該讓不寫 Nix 的人也能讀寫。快閃城市的組織者需要表達的是名字、網域、日期、伺服器地址和要跑哪些服務，TOML 足以表達這些，而且能寫註釋。CClan 自帶一個只依賴 Go 標準庫的 TOML 解析器，它記住每個鍵所在的行，因此校驗錯誤總能指到 `cities/4seas.toml:12` 這樣的位置，並對拼錯的鍵給出建議（「did you mean city.timezone?」）。同樣的文件 Nix 的 `builtins.fromTOML` 也能讀，日期一律寫成字串，避開 Nix 對 TOML 日期的限制。
+**提交。** 向導送出的 JSON 就是 `cclan city new --from` 的輸入，欄位一一對應（`sub` 是文件名與子網域，`name` 是顯示名，`plan`/`apps`、`hosting`、`region`、`founder`/`later`、`contact`、`note`）。`cclan city new --from <申請.json> --write` 寫出城邦文件（也可從標準輸入讀）；CI 跑 `cclan check`，審查者看 `cclan plan --against origin/main`。CLI 在寫入之前先用新文件校驗整個聯邦：子網域規則（3 到 30 個小寫字母、數字與單個連字號，與向導相同）、`reserved` 名單、與其他城邦、節點、別名的網域衝突、應用是否在目錄裡、身份號格式。
 
-第三，生成的產物對 clan 是完全原生的。`cclan/clan.json` 的結構就是 `clan.nix` 本身的結構（`meta`、`vars.settings`、`inventory.machines`、`inventory.instances`），聯邦倉庫的 `clan.nix` 只需一行 `imports = [ (builtins.fromJSON (builtins.readFile ./cclan/clan.json)) ]`。人可以在 `clan.nix` 裡繼續寫任何 clan 理解的東西，例如給某台機器覆寫 PDS 套件，它會和生成的內容在 Nix 模組系統中合併。clan 自己的 GUI 與 API 寫入的 `inventory.json`（例如安裝時間 `installedAt`）也照常合併，互不覆蓋。
+**放置。** 共享託管的城邦放在它所選機房（`region`）裡還有空位（`capacity`）的節點上，取城邦最少的那個，也可以 `--node` 指定。放置的結果直接寫進文件（`hosting.node = "sg1"`），編譯器從不隱式放置，所以 diff 永遠說明一座城住在哪裡。
 
-## 5. 對應到 clan 的原語
+**部署。** `cclan up tokyo --write` 會部署 tokyo 所在的共享節點：Caddy 多一個虛擬主機 `tokyo.zuzalu.ink`，`founders.txt` 多一行主理人的身份號。同時更新入口頁所在的機器，因為它發布的 registry 多了一座城，而 zuzalu.ink 的進度頁讀的就是那裡的 stage；入口頁的機器只會被更新，不會因此被安裝。獨立城邦則是先 `--install` 一臺新機器。剛從零裝好的機器，日誌鑰匙與 `installedAt` 都是安裝時才有的，所以等它重啟上線後再跑一次 `cclan up --write`：新的 stage 發布出去，其他節點也開始見證它。
 
-下表是 CClan 每個概念落到 clan 上的具體機制。表中的名稱都是真實的 clan-core 服務與選項，已經用 clan-core 的最新版本完整求值驗證過（見第 13 節）。
+**建城。** 只有主理人自己能建城，因為建城記錄要用主理人的鑰匙簽名，CClan 拿不到也不該拿到那把鑰匙。`cclan city show` 與 `up` 的結尾印出交接步驟：打開城邦地址，用自己的帳號登入；大使館 › 建城；大使館 › 議事 › 城的根基 › 伺服器 › 添加 城邦自己的地址（簽一條 `polis/home`，節點靠它認出這個網域是哪座城，居民的記錄也靠它送到這臺）。之後 `cclan city found tokyo --write` 先問城邦網域的 `/hub/_door`，認得出就記下城號；還認不出時經 ssh 在節點上跑 `sibian-cities`，列出驗得過簽名的 `polis/found`，按 `founders` 找出這座城。記下城號以後，下一次 `cclan up` 會把它寫進獨立節點的 `home.txt`（沒有城的新人打開這個網域就落在這座城；共享節點只有 `home` 指向的那座城才寫），並把主理人從 `founders.txt` 拿掉：建城的權限只用一次。同一次 `up` 也更新入口頁，registry 裡這座城的 stage 變成 `live`。
+
+**部署後再填寫。** 向導允許先不給身份號。這時城邦的 stage 停在 `ready`，`cclan city show` 第一條提示就是 `cclan city founder <城> <身份號> --write`。
+
+## 5. 一個節點在 NixOS 上是什麼
+
+`@cclan/sibian` 把 `setup.sh` 與 `install.sh` 做的事寫成 NixOS 配置：
+
+- **程式碼**：sibian-os 是聯邦 flake 的一個輸入（預設指向它的 Radicle 倉庫，也可以 `git+file://` 指向本機檢出）。`nix/sibian/package.nix` 用 `buildNpmPackage` 跑 `npm run build`，npm 依賴由 `fetchNpmDeps` 照 `package-lock.json` 下載，包括 rollup 與 esbuild 的 Linux 原生二進位（`importNpmLock` 會略過這些平台可選包，實際構建時 Vite 因此失敗，所以不用它）；依賴的雜湊寫在 `cclan.toml` 的 `[sibian] npm_deps_hash`，sibian-os 換了依賴時構建會失敗並印出新的雜湊，抄回去即可。產物的布局與節點上的一樣：`serve.py` 與 `server/` 並列、頁面在 `site/`，`scripts/node/` 留在倉庫裡的位置（`audit.py` 從上兩層引入 `server/`）。`nix flake update sibian-os` 就是讓所有節點在下次 `cclan up` 換到新版本；回滾是 NixOS 的上一代，而不是 `cp -al` 的手工備份。
+- **服務**：`sibian.service` 是 `Type=notify`（`serve.py` 讀完盤才發 `READY=1`），沿用 `site.service` 的全部加固項；`SIBIAN_SITE` 指向商店裡的頁面，`--keep /var/lib/sibian/hub-data`。iroh 中繼的版本從 sibian-os 的 `wasm/near/Cargo.toml` 讀出，下載官方靜態發布並核對 `install.sh` 寫死的同一組 SHA-256。Caddy 是唯一監聽 80/443 的程式，為節點網域、每座城的網域與別名各開一個虛擬主機，預設行為正是 `serve.py` 需要的（WebSocket 原樣轉、長輪詢不設超時）。
+- **hub-data 的運營者文件**：啟動前 `prepare.py` 從配置寫出 `base.txt`、`home.txt`、`founders.txt`、`reserved.txt`、`blocked.txt`、`ai.txt`、`stt.txt`、`pages.txt`、`tlog/witnesses.json`、`tlog/watch.json` 與伺服器自己的 API 鑰匙，規格裡沒有的就刪掉。記錄、網站、錄音、城的鑰匙與日誌的葉子一概不碰，它們屬於簽了名的人。唯一不覆蓋的是 `tlog/log.json`：只在還沒有時從 clan vars 放一份進去。
+- **備份**：`hub-data` 登記為 `clan.core.state.sibian`，每晚經 borgbackup 送到公地的金庫。
+- **工具**：節點上有 `sibian-cities`（這臺上建立過的城）、`sibian-status` 與 `sibian-audit`（sibian-os 自己的 `status.py` 與 `audit.py`）。
+
+## 6. 日誌鏈與聯邦見證
+
+每臺 sibian 節點有一條透明日誌（`server/tlog.py`，照 RFC 6962 與 C2SP 的 signed-note、tlog-checkpoint、tlog-witness），可以請別的伺服器替它的檢查點連署：伺服器若給不同的人看不同的歷史，見證人只會為其中一條連署，分叉就藏不住。今天線上兩臺節點的見證數都是 0（`/log/key` 的 `witnesses: []`），因為見證人要運營者一臺一臺手寫進 `witnesses.json` 與 `watch.json`，或等兩座城的協調者互相建交。
+
+CClan 把它變成聯邦的預設：**每個節點見證其他每個節點與每個對等節點，並請它們見證自己**，每個節點要求 `witness.quorum` 份連署。做到這一點的關鍵是讓日誌的鑰匙在節點啟動之前就存在。clan vars 生成器 `sibian-log` 用與 `tlog.py` 完全相同的公式生成 `log.json`（秘密）與 `log.vkey`、`witness.vkey`（公開，提交在 `vars/per-machine/<機器>/sibian-log/`）。編譯器讀這些公開值，把每個節點的見證名單編進其他節點的設定；新節點第一次 `clan vars generate` 之後，`cclan up` 會再編譯一次，於是所有節點在切換之前就知道新來的是誰。sibian-os 自己也認這條路：`server/tlog.py` 的 `tlog_open` 寫明部署器可以在第一次開機前寫好鑰匙（「clan 的 vars」），`log.json` 裡還沒有 `opened`、盤上還沒有葉子時照常打開，第一片葉子落盤後才記下 `opened`。Docker 驗證裡，每個節點都用 clan vars 真實生成的 `log.json` 從 Nix 商店啟動 `serve.py`：`/log/key` 正是 vars 裡公開的那把，而且兩個節點在幾秒內互相連署了對方的檢查點（見第 12 節）。
+
+日誌的來源（origin）一旦定下就不能變，變了就是另一條日誌。所以生成器的 `validation` 只綁定 origin，`cclan doctor` 會在規格的 `log_origin` 與 vars 裡的鑰匙不一致時報錯，`cclan status` 會在節點實際的 `/log/key` 與 vars 不一致時報 `mismatch`。
+
+## 7. 搬入既有節點
+
+4Seas 今天跑在 exe.dev 的虛擬機上，日誌的來源是 `sibian-os.exe.xyz/log`，已經有一萬五千多片葉子。搬進 clan 時不能讓它變成一條新日誌：
+
+1. 城邦文件寫 `log_origin = "sibian-os.exe.xyz/log"`、`import = "sibian-os.exe.xyz"`（範例的 `chiangmai.toml` 就是這樣）。
+2. `cclan up chiangmai --install --write` 裝好新機器。
+3. `cclan node import chiangmai --write`：經 ssh 讀舊節點的 `tlog/log.json`，在 Go 裡用同一套公式算出 vkey 並核對 origin，把三個值放進 clan vars；停下新節點的 `serve.py`，經 tar over ssh 搬 `hub-data`，再啟動。
+4. 把網域指向新機器（`cclan dns`），`cclan gen --write && cclan up --write`：其他節點從此見證的就是這條舊日誌。
+
+## 8. 對應到 clan 的原語
 
 | CClan 概念 | clan 機制 |
 | --- | --- |
-| 聯邦 | `meta.name` = 聯邦名稱，`meta.domain` = `infra_domain`（機器的完整名稱是 `<機器>.<infra_domain>`，sshd 的主機證書也簽給這個名字） |
-| 機器歸屬 | `inventory.machines.<id>`，ID 為 `<城邦>-<機器>`，並帶上 `cclan`、`cclan-city`／`cclan-commons`、`city-<城邦>`、`provider-*`、`region-*` 標籤 |
-| 部署目標 | `deploy.targetHost`，加上 clan-core 的 `internet` 服務；沒有公網地址的機器（例如快閃城市場地裡的小主機）走 `p2p-ssh-iroh` 打洞 |
-| 操作員與管家的 SSH 權限 | clan-core 的 `sshd` 服務：操作員的金鑰放在角色層 settings，管家的金鑰放在 `tags."city-<城邦>".settings`，於是只會下發到該城邦的機器 |
-| 秘密的解密權 | `vars.settings.recipients.default` = 操作員，`recipients.hosts.<機器>` = 操作員加該城邦管家；age 後端原生接受 ssh-ed25519 公鑰作為接收者 |
-| root 密碼 | clan-core 的 `users` 服務，`prompt = false`，隨機生成，用 `clan vars get` 讀取 |
-| 城邦的服務 | `@cclan/pds`、`@cclan/portal`、`@cclan/app` 的實例，名稱為 `<城邦>-<塊>` |
-| 公地的服務 | `@cclan/plc`、`@cclan/portal`、`@cclan/app`，加上 clan-core 的 `borgbackup`、`monitoring`、`wireguard` |
-| 服務的秘密 | 每個服務自帶 clan vars 生成器（`cclan-pds`、`cclan-plc`、`cclan-<實例>`），隨機秘密由腳本生成，外部憑據用 prompt 讓人輸入一次後加密保存 |
-| 資料庫與備份 | `clan.core.postgresql`（建庫建用戶、備份前自動 `pg_dump`、還原時停服務）與 `clan.core.state`（卷目錄），`clan backups create` 統一處理 |
-| 服務發現 | 每個 @cclan 服務經 `mkExports` 輸出 `endpoints.hosts`，clan 的 `pki` 等服務可以直接消費 |
+| 聯邦 | `meta.name`、`meta.domain` = `infra_domain`（機器全名 `<機器>.<infra_domain>`） |
+| 機器 | `inventory.machines.<id>`：公地 `<聯邦>-<機器>`，城邦 `<城>-<機器>`；標籤 `cclan`、`cclan-commons`/`cclan-city`、`city-<城>`、`cclan-node`、`provider-*`、`region-*` |
+| 節點 | 一個 `@cclan/sibian` 實例 `cclan-sibian`，角色 `node`，每臺節點機器一份設定 |
+| 日誌鑰匙 | vars 生成器 `sibian-log`：秘密 `log.json`，公開 `log.vkey`、`witness.vkey` |
+| 伺服器的 AI 鑰匙 | vars 生成器 `sibian-keys`，prompt 一次、加密保存（城邦通常在大使館配自己的） |
+| 下單臺與 registry | `@cclan/portal`：靜態站或目錄頁，發布 `/.well-known/cclan/registry.json`，可把 `/api/*` 轉給訂單後端 |
+| 操作員與管家的 SSH | clan-core `sshd`：操作員在角色層，管家在 `tags."city-<城>"` |
+| 秘密的解密權 | `vars.settings.recipients.hosts.<機器>` = 操作員加該城邦管家 |
+| 部署目標 | `deploy.targetHost`、clan-core `internet`；沒有公網地址的機器走 `p2p-ssh-iroh` |
+| 備份與監控 | clan-core `borgbackup`、`monitoring`，`hub-data` 是 `clan.core.state` |
 
-這張表也說明了 CClan 在 clan 之上真正新增的只有三樣東西：城邦與聯邦的領域模型及其生命週期、按城邦切分的多租戶規則、以及面向社區的操作體驗。其餘全部是 clan 已有的能力。
+CClan 在 clan 之上真正新增的只有三樣：城邦與節點的領域模型及其生命週期、按城邦切分的多租戶規則、以及聯邦範圍的見證拓撲。
 
-## 6. 多租戶與「SSH 金鑰即身份」
+## 9. 多租戶
 
-pico.sh 的理念是你的 SSH 金鑰就是你的身份，CClan 把這一點貫徹到底。一個管家在城邦文件裡只聲明一把 SSH 公鑰，這把鑰匙同時決定兩件事：它被寫進本城邦每台機器的 root `authorized_keys`，也被寫進本城邦每台機器的 age 接收者名單。clan 的 age 後端對每個接收者執行 `age -r`，而 age 原生接受 `ssh-ed25519` 與 `ssh-rsa` 公鑰，所以管家用自己的 `~/.ssh/id_ed25519` 就能解密本城邦的秘密；當本機沒有其他 age 身份時，`cclan up` 會自動以 `AGE_KEYFILE` 指向這把私鑰傳給 clan。需要硬體金鑰的人可以另外填 `age`，此時以 age 接收者為準。
+共享節點是公地的機器，只有操作員能登入與解密；城邦的居民、協調者與這臺機器毫無關係，他們的權限都在簽了名的記錄裡，由 `serve.py` 自己按記錄算。獨立城邦可以有管家：管家的 SSH 公鑰經 per-tag settings 只下發到這座城的機器，同一把鑰匙也是這些機器秘密的 age 接收者，所以 4Seas 的管家拿不到任何共享節點或別的城邦的秘密。`cclan`、`city-`、`node-`、`region-`、`provider-` 這幾個標籤前綴保留給編譯器，城邦文件不能自己貼。
 
-隔離是結構性的。clan 的 age 後端採用金鑰間接：每台機器有自己的 age 金鑰對，機器私鑰被加密給該機器的接收者名單，秘密則加密給機器公鑰。CClan 為每台城邦機器生成獨立的 `recipients.hosts` 條目，內容是操作員加上該城邦的管家，於是 4Seas 的管家拿不到 Lanna 任何機器的私鑰，自然也解不開 Lanna 的任何秘密。SSH 這一側靠的是 clan inventory 的 per-tag settings：只有帶著 `city-4seas` 標籤的機器才會合併到 4Seas 管家的金鑰。為了不讓某個城邦在自己的文件裡給機器貼上別人的標籤來竊取設定，`cclan`、`city-`、`region-`、`provider-` 這幾個前綴是保留的，校驗器會直接拒絕。同理，每台機器只能屬於一個城邦或公地，機器名稱全域唯一，主機名、handle 網域、同一台機器上的端口都做了衝突檢查。
+多租戶還有一條來自 sibian-os 自己的邊界：**一臺伺服器歸一座城**。`home.txt` 寫著它歸哪座城，只有那座城的居民（加上它還空著的待領簽證）能在這臺伺服器上發布園地與代碼網站、佔用短名、取鏈接卡片（`server/city.py` 的 `hosts_home` 與 `lives_home`，`hub.py`、`did.py`、`link.py`、`podplat.py` 都照它把關）；沒寫 `home.txt` 的伺服器誰都不給。記錄、活動、入城與見證不受影響。所以共享節點上，只有 `[nodes.<名稱>] home` 指向的那座城有園地；其他城選了 `garden`，`cclan check` 會逐城提醒，並建議讓它成為節點的 home 或給它獨立節點。這是 sibian-os 多城架構還沒有回答的問題（一臺伺服器怎樣同時替幾座城存園地與短名），CClan 只把它說清楚，不繞過它。
 
-## 7. 身份層與 AT Protocol
+## 10. 為什麼是「編譯器加指揮者」
 
-聯邦的 `[identity]` 描述所有城邦共同加入的 AT Protocol 網絡：DID 方法（Zuzalu 是 `zu`）、PLC 目錄的地址、AppView、檢舉服務以及 relay。這些值被編譯進每個城邦 PDS 的設定，所以一個城邦的 PDS 天生就知道該向哪個目錄註冊身份、該通知哪個 relay 來抓取。
+計劃必須可審查：輸出不含任何與時間有關的內容（快閃城市的階段由 CLI 執行時算，registry 只寫窗口），所以 `cclan gen --write` 之後的 `git diff` 就是 clan 層面的精確變更。城邦文件要讓不寫 Nix 的人也能讀寫：TOML 帶註釋，自帶的解析器記住行號，錯誤總能指到 `cities/tokyo.toml:12`，拼錯的鍵會建議正確的名字。生成物對 clan 完全原生，`clan.nix` 一行匯入，人仍可在下面寫任何 clan 理解的東西（例如讓某個節點跑 sibian-os 的另一個分支：`cclan.sibian.package = inputs.cclan.lib.sibian pkgs inputs.sibian-next`）。
 
-`@cclan/pds` 基於 nixpkgs 的 `services.bluesky-pds`。PDS 的三個秘密（JWT 秘鑰、管理員密碼、secp256k1 輪換私鑰）由 clan vars 生成器產生，輪換私鑰的提取方式與上游安裝腳本相同，是從 DER 編碼中取出 32 字節的純私鑰並轉成十六進位。PDS 主機名（預設 `pol.<城邦網域>`）拿普通證書；每個 handle 子網域（例如 `alice.4seas.xyz`）則由 Caddy 的 on-demand TLS 在首次握手時申請，申請前先問 PDS 的 `/tls-check` 這個 handle 是否真的存在，這也是上游 PDS 官方部署的做法。PDS 的數據目錄登記為 `clan.core.state`，進入每晚的備份。
+`cclan plan` 做精確的影響分析：`@cclan/sibian` 只讀本機的設定，所以只有設定真的變了的機器才需要重新部署。在共享節點上加一座城，只影響那個節點（Caddy 與 founders.txt）和入口頁（registry）；加一個新節點，則會影響所有節點，因為每個節點的見證名單都多了一個，這正是想要的結果。
 
-這裡有一個必須誠實說明的地方：nixpkgs 裡的 PDS 只會簽發 `did:plc`，而 `plc.zuzalu.ink` 會拒絕任何不是 `did:zu` 的識別符。因此 did:zu 聯邦需要一個能簽發 `did:zu` 的 PDS 構建。`@cclan/pds` 在這種情況下會在求值時發出明確的警告，提示把 `services.bluesky-pds.package` 指向對應的構建；替換方式是在 `clan.nix` 裡給那台機器加一行設定，不需要改動 CClan。PLC 目錄本身（`@cclan/plc`）以容器運行 did-method-plc 的伺服器映像，資料庫憑據以 `DB_CREDS_JSON` 的 JSON 形式注入並在啟動時遷移，這正是該伺服器 `service/index.js` 的介面。
+## 11. 運維
 
-聯邦的 registry 是城邦與外界之間的契約。它列出聯邦的身份參數、公地的端點，以及每個城邦的網域、類型、狀態、開放窗口、PDS 地址、handle 網域、是否需要邀請碼和公開的 app。公地的 portal 把它發布在 `/.well-known/cclan/registry.json` 並允許跨域讀取。前端在註冊流程裡從這裡列出可選的城邦，relay 從這裡知道該抓取哪些 PDS。registry 裡刻意沒有「當前階段」這種會隨時間變化的欄位，消費者用開放窗口與狀態自行推導，這樣它和其他產物一樣是確定性的。
+- `cclan status`：每個節點的 `/_node`（跑的是哪份 `serve.py`，與 flake 鎖定的 sibian-os 版本算出的程式碼指紋比對；運行時間、日誌大小、讀到的見證人數與應有的數目）、`/log/key`（是否就是 vars 裡的鑰匙）、`/log/checkpoint?cosigned=1`（最新的檢查點實際有幾份連署：見證人寫進了設定不等於真的在連署，這一項才說明聯邦見證在運轉）、每座城每個網域的 `/hub/_door`（是不是記錄裡的那座城），以及證書剩餘天數。任何一項失敗以 1 退出，可以放進 cron。
+- `cclan audit`：用本機的 sibian-os 檢出跑它自己的 `audit.py`，對每個節點帶上每座已建城邦的 `--tag polis:<城號前 16 位>`：檢查點簽名、整棵 Merkle 樹、每個見證人的連署、與上次審計的一致性、每座城的記錄全在日誌裡。它不信任任何節點，包括 CClan 自己部署的。
+- `cclan doctor`：工具鏈、身份、flake 是否有 `cclan` 與 `sibian-os` 輸入、鎖定的 sibian-os 版本是否在 `rad/main` 上（sibian-os 的規矩：只上線推上 Radicle 的提交）、日誌來源是否漂移。
+- `cclan up` 在本地分支落後上游時拒絕執行：兩個操作員從不同的檢出部署會互相覆蓋，倉庫是唯一要對齊的地方。這是 sibian-os「上線前先看一眼別人」那條規矩的聲明式版本。
+- `cclan sunset`：快閃城市關閉後，統計居民（他們的簽證、紀念章與園地是自己手裡的簽名記錄）、最後一次備份節點、把城邦標為歸檔、重新生成。共享節點上它的網域從 Caddy 拿掉，記錄留在原處；友城的伺服器本來就保有它的鏡像。
 
-## 8. 生命週期
+## 12. 驗證
 
-城邦的階段由聲明與日期共同決定。沒有機器的城邦是 draft；快閃城市在開放日之前是 upcoming，窗口之內是 live，關閉日之後若尚未歸檔就是 sunset；常設城市一旦有機器就是 live；聲明了 `status = "archived"` 的城邦是 archived。時間邊界按城邦自己的時區計算：開放日當地零點開始，關閉日當地午夜結束。
+Go 部分只依賴標準庫，`go test ./...` 覆蓋 TOML 解析、規格校驗（每種錯誤都斷言文件與行號）、提醒、編譯輸出（`examples/zuzalu/cclan/` 與聯邦模板的 `cclan/` 都是 golden 文件）、生命週期與 stage、見證拓撲、計劃的影響分析（包括一座城帶上入口頁），以及每條命令的端到端行為（以記錄器代替 clan 與 ssh、以假的 HTTP 代替網絡，`status` 的連署計數也在其中）。`node import` 的測試用 `logkey.py` 生成的真實 `log.json` 斷言 Go 算出的 vkey 與 `tlog.py` 相同。
 
-階段直接決定 CLI 的行為。`cclan up` 會略過 archived 與 draft 的城邦；對已經關閉的快閃城市，如果被點名部署會直接拒絕，並提示執行 `cclan sunset` 或明確加上 `--force`。`cclan check` 會對進入 sunset 的城邦發出提醒。`cclan sunset <城邦>` 是收尾流程：先統計該城邦 PDS 上的帳號數量，提醒想留在聯邦的公民先把帳號遷移到另一個城邦的 PDS（AT Protocol 的帳號遷移會保留同一個 DID，只改變 PDS 與 handle），然後對每台機器做最後一次 `clan backups create`，把城邦文件裡的狀態改成 archived，再重新生成。歸檔的城邦從 inventory 消失，機器可以在服務商那裡刪除，但它仍留在 registry 裡，聯邦的歷史因此保持可讀。範例中的 `montenegro` 就是第一個 Zuzalu 的歸檔記錄。
+CClan 對 sibian-os 的每個假設都對照 `rad/main` 的原始碼核對過：`log.json` 的欄位與 `opened` 規則、`witnesses.json` 與 `watch.json` 的格式、`/log/key`、`/_node` 與 `code_rev` 的公式、`/hub/_door`、`record.py` 的 `fingerprint` 與 `intact`、hub-data 裡每個運營者文件的含義、`serve.py` 的參數與 `SIBIAN_*` 環境變數、`site.service` 的加固項、iroh 中繼的版本與 SHA-256。組出的每條 `clan` 命令（`vars generate`、`vars get`、`vars set`、`machines init-hardware-config`、`templates apply disk`、`machines install`、`machines update`、`backups create`、`ssh`）也都對照當前 clan-cli 的參數核對過，`installedAt` 確實是 `clan machines install` 寫進 `inventory.json` 的。
 
-## 9. 把 zuzalu.ink 的流程自動化
+`tests/eval.sh` 把範例聯邦交給真實的 clan-core：用 sibian-os 的一個提交作為輸入，跑完所有 vars 生成器，再把每臺機器求值到 `system.build.toplevel`，並印出每臺機器的 root 授權金鑰、`serve.py` 的啟動命令與 Caddy 的虛擬主機。`BUILD=1` 時再走到運行：構建 sibian-os（`npm run build`）與 iroh 中繼，像真機器那樣啟動範例的每個節點（clan vars 生成的 `log.json`、`prepare.py` 寫的 hub-data、Nix 商店裡的 `serve.py`，見證人的地址換成 127.0.0.1），檢查每個節點的 `/log/key` 就是 vars 裡公開的那把，等到每個節點最新的檢查點都有它要求的連署，再用包裡的 `audit.py` 審計每個節點、用 `sibian-cities` 讀它的 hub-data。`tests/docker-eval.sh` 在沒有 Nix 的機器上於 Docker 裡做同一件事，預設測 sibian-os 的 `rad/main`。
 
-現有前端的流程可以拆成兩條。一條是「開城」：有人想在某地辦一個 Zu 城邦，需要網域、伺服器、帳戶系統、活動系統、入口頁，然後由懂行的人一步步搭起來。另一條是「入籍」：居民在前端選擇城邦、註冊帳號、得到 handle。CClan 把兩條都改成了聲明驅動。
+«ARCH-RESULT»
 
-開城流程對應的是倉庫裡的一次 PR。創辦者執行 `cclan city new lanna --domain lanna.zuzalu.ink --popup --opens 2027-01-10 --closes 2027-03-10 --host 192.0.2.44`，CLI 在寫入之前就用新文件校驗整個聯邦（網域、主機名、handle 網域是否與其他城邦衝突），預設把創辦者自己的 SSH 公鑰設為第一位管家；加上 `--write` 才真正寫入。快閃城市可以直接借用聯邦網域的子網域，所以連網域都不必買。PR 的 CI 只需跑 `cclan check`，它在任何問題或產物過期時都以非零碼退出；審查者用 `cclan plan --against origin/main` 看到這個 PR 會給 clan inventory 帶來的全部變化，以及合併後需要重新部署哪些機器。合併後，`cclan up lanna --install --write` 依序執行硬體偵測、磁碟佈局、安裝（由 clan 調用 nixos-anywhere）；之後的每次變更都是 `clan vars generate` 加 `clan machines update`。`cclan dns lanna` 列出每個公開名稱需要的記錄並即時查驗（這是 pico 的 `dns-check` 的對應物），`cclan status` 對每個端點做 HTTPS 探測並報告證書剩餘天數。
+## 13. 已知限制與下一步
 
-對照 CommunityOS 的手工部署，可以看到每一步去了哪裡：手動建立 D1 並 PATCH 綁定，變成了 `postgres = true` 一個欄位，由 `clan.core.postgresql` 建庫並納入備份；散落在本機 `.env` 的秘密，變成了加密後進 git 的 clan vars，隨機值由生成器產生，外部憑據（例如 Telegram bot token、SMTP 密碼）在第一次 `clan vars generate` 時詢問一次；健康檢查清單變成了 `cclan status`；DNS 與 TLS 變成了 `cclan dns` 和 Caddy 的自動證書。
-
-入籍流程則由 registry 與邀請碼驅動。城邦上線後，它的 PDS 自動出現在聯邦 registry 裡，前端無需任何人工配置就能列出它；`invites = "required"` 的城邦由管家執行 `cclan invite <城邦> --count 20 --write` 生成邀請碼，CLI 透過 `clan vars get` 讀出 PDS 管理員密碼（因此只有該城邦的管家與操作員能做到），再呼叫 `com.atproto.server.createInviteCodes`。
-
-## 10. 網關、網路與 DNS
-
-每台 CClan 機器上只有 Caddy 監聽 80 與 443。這是一條刻意的規則：web 類的塊都把自己登記為 Caddy 的虛擬主機，而 clan-core 裡自帶 nginx 的服務（例如 monitoring 的服務端）會被 `@cclan/base` 自動移到 `127.0.0.1:8080`，它的每個虛擬主機名再由 Caddy 反向代理過去，monitoring 的客戶端因此改用 HTTPS 上報。這讓公地只用一台 hub 機器就能同時運行入口頁、PLC 目錄、relay 與監控，而所有名稱都有自動證書。
-
-可達性有三層。有公網地址的機器直接以 `deploy.targetHost` 部署；`p2p-ssh-iroh` 對所有機器開啟，沒有公網地址或位於 NAT 之後的機器（快閃城市場地裡的小主機很常見）也能被 `clan machines update` 觸及，無需端口轉發；可選的 WireGuard mesh 以公地機器為控制器，把所有城邦機器連成私有網絡，啟用後備份流量改走 mesh。`cclan/dns.txt` 列出聯邦需要的全部公開記錄：每個服務主機名、每個 handle 網域的萬用記錄、以及每台機器在 `infra_domain` 下的名稱（sshd 的主機證書與監控上報都用它）。機器的 `host` 是網域名稱而非 IP 時，記錄改為 CNAME，在網域頂點則改為 ALIAS。
-
-## 11. 部署管線與計劃
-
-`cclan up` 的步驟是固定的：若生成的產物過期就先重新生成；帶 `--install` 時，對 clan 從未安裝過的機器依次執行 `clan machines init-hardware-config`、以 `clan templates apply disk ext4-single-disk` 寫入磁碟佈局、`clan machines install`；最後對所有已安裝的機器執行 `clan vars generate` 與 `clan machines update`。是否已安裝以 clan 在 `inventory.json` 裡記錄的 `installedAt` 為準。不帶 `--write` 時只印出這張步驟表；帶上之後每一步執行前都會印出完整命令，任何一步失敗就停下，修好後重跑同一條命令即可，已完成的步驟要嘛被略過，要嘛重做也無害。
-
-`cclan plan` 的價值在於讓人相信它。它在結構層面比較新舊兩份 `clan.json`，列出新增、刪除或變更的機器、實例與秘密範圍，並推導需要重新部署哪些機器。推導刻意做得精確：大多數服務（CClan 自己的五個服務，以及 `users`、`internet`、`p2p-ssh-iroh`、`sshd`）只讀取機器自身的設定，因此只有「這台機器在該實例中看到的角色、角色設定、標籤設定與機器設定」發生變化時，它才被列入；`borgbackup` 與 `monitoring` 的服務端知道所有客戶端，所以成員變動時連帶服務端；WireGuard 這類成員彼此可見的服務，以及任何 CClan 不認識的服務，則保守地把全部成員列入。於是在一個有幾十個城邦的聯邦裡新增一個城邦，計劃只會要求部署那個新城邦的機器與確實受影響的公地機器，而不是整個網絡。
-
-## 12. 運維
-
-日常運維都落在少數幾條命令上。`cclan status` 適合放進 cron，任何端點失敗都以非零碼退出；證書剩餘不足兩週時會被標記。`cclan dns` 在換伺服器或新增 handle 網域後確認記錄生效。備份由 clan 的 borgbackup 服務負責，每台城邦機器每晚把狀態送到公地的金庫，PostgreSQL 在備份前自動 `pg_dump`，還原用 `clan backups restore`。監控由 clan 的 monitoring 服務提供，所有機器都是客戶端。`cclan doctor` 檢查 Nix、clan、git、SSH 金鑰是否屬於某個操作員或管家、age 身份是否可用、以及 flake 是否帶有 `cclan` 輸入、`clan.nix` 是否匯入了生成的文件。`cclan ssh 4seas`、`cclan ssh lanna/venue`、`cclan ssh commons/hub` 透過 clan 開一個 shell。
-
-## 13. 驗證
-
-這套設計的每一層都經過實際驗證，而不只是紙上推演。Go 部分只依賴標準庫，`go test ./...` 覆蓋了 TOML 解析的語義與錯誤、規格校驗（每種錯誤都斷言了文件與行號）、編譯輸出（倉庫裡提交的 `examples/zuzalu/cclan/` 就是 golden 文件，與編譯器不同步時測試失敗）、生命週期的日期邊界、計劃的影響分析，以及每條 CLI 命令的端到端行為（用記錄器代替 clan、用假的 HTTP 傳輸代替網路）。CClan 的 flake 以 `buildGoModule` 在 nixpkgs 的 Go 上構建並在構建時跑完全部測試。
-
-最關鍵的是 `tests/eval.sh`：它把範例聯邦複製到臨時目錄，接上本地的 CClan 與 clan-core，生成一把一次性的 age 金鑰，用真實的 `clan vars generate` 跑完所有生成器（包括 PDS 的輪換私鑰、PLC 與 app 的資料庫憑據、帶 prompt 的外部憑據、sshd 的主機證書、WireGuard 的網段），然後對每一台機器求值到完整的 NixOS 系統 derivation。範例中的四台機器（公地 hub、4Seas 的 pol、Lanna 的 edge 與 venue）全部通過。腳本同時輸出每台機器最終的 root 授權金鑰，多租戶規則因此是在真實的系統配置上被檢驗的，而不只是在生成的 JSON 上：`4seas-pol` 只接受操作員 alice 與 4Seas 的管家 bob，`lanna-edge` 與 `lanna-venue` 只接受 alice 與 Lanna 的管家 carol，公地的 `zuzalu-hub` 只接受 alice。clan 目前聲明了 `--fake-prompts` 但尚未實作，腳本因此透過 clan 自己的測試鉤子自動回答 prompt。
-
-## 14. 已知限制與下一步
-
-did:zu 需要一個能簽發 `did:zu` 的 PDS 構建，CClan 已為此留好替換位置並在求值時提示，但構建本身屬於 Zuzalu 的 PDS 分支，不在本倉庫內。AppView 目前沒有專門的塊，可以先以 `app` 塊的容器形式運行。備份金庫與監控服務端只能放在公地，城邦不能各自擁有；sops 後端可以選用，但管家與操作員的 sops 使用者仍需按 clan 的方式手動加入，CClan 只為 age 後端自動管理接收者。
-
-下一步最值得做的是兩件事。其一是主權城邦：讓一個城邦擁有自己的倉庫與 clan，只匯入聯邦的 registry 與 CClan 的服務，聯邦倉庫則透過 registry 把它列進網絡，這樣城邦就不必把機器交給聯邦的操作員。其二是 pico 式的 SSH 入口：讓不裝 Nix 的城邦創辦者也能 `ssh apply.zuzalu.ink city new lanna --domain ...`，用自己的 SSH 金鑰作為身份，由服務端代為開出 PR，把開城流程的門檻降到一條 ssh 命令。這兩件事都只需要在現有的編譯器與 registry 之上增加入口，不需要改動分層。
+- 範例的城號、建城者與日誌鑰匙是公開資料；機器地址與 tokyo 的身份號是虛構的。
+- 一臺 sibian-os 伺服器歸一座城（第 9 節）：共享節點上只有 `home` 那座城能發布園地與代碼網站、佔用短名，其他城選了 `garden` 也用不了，`cclan check` 會提醒。要讓幾座城真正共用一臺伺服器，需要 sibian-os 自己的多城設計。
+- 城邦選的應用（`plan`、`apps`）目前只進 registry，sibian-os 的伺服器還沒有讀取「預設安裝哪些應用」的介面；建城後由協調者在集市裡安裝。sibian-os 一旦提供（例如一份 `apps.txt`），只需在 `prepare.py` 多寫一個文件。
+- sibian-os 的「只做城的伺服器」（`setup.sh --city-only` 與 `app.txt`：不出頁面、不跑 iroh 中繼、首頁轉去別處）CClan 還沒有建模，每個節點都是全功能節點。
+- `cclan city found` 的 ssh 退路需要機器有公網地址；只經 iroh 觸及的機器請用 `--id`。
+- 還沒有在真實伺服器上 `clan machines install` 過；節點之間的互相連署是在 Docker 裡經 127.0.0.1 驗證的，沒有經過公網、DNS 與 Caddy 的證書。
+- 下一步最值得做的是 pico 式的 SSH 入口：讓 zuzalu.ink 的後端（或主理人自己）以 `ssh apply.zuzalu.ink new < order.json` 提交申請，服務端以 `cclan city new --from -` 寫出文件並開 PR，把 zuzalu.ink 的「部署中」也交給機器推進。

@@ -1,0 +1,15 @@
+{
+  "id": "o_demo1",
+  "name": "Zuzalu Seoul",
+  "sub": "seoul",
+  "about": "Builders and researchers in Seoul, monthly gatherings.",
+  "lang": "ko",
+  "plan": "gathering",
+  "apps": ["garden", "events", "curate", "live", "tape", "archive", "echo", "friends"],
+  "hosting": "shared",
+  "region": "sg",
+  "founder": "",
+  "later": true,
+  "contact": "@zuseoul",
+  "note": "about 40 people"
+}

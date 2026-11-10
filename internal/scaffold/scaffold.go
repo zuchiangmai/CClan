@@ -24,6 +24,9 @@ type InitOptions struct {
 	// Operator and SSH become the first [[operators]] entry.
 	Operator string
 	SSH      string
+	// Sibian is the flake URL of the sibian-os source, e.g.
+	// git+file:///home/me/src/sibian-os.
+	Sibian string
 }
 
 // Template defaults that InitFiles replaces.
@@ -33,7 +36,12 @@ var (
 	reDomain   = regexp.MustCompile(`(?m)^domain = "example.org"$`)
 	reOperator = regexp.MustCompile(`(?m)^name = "me"$`)
 	reSSH      = regexp.MustCompile(`(?m)^ssh = "ssh-ed25519 [^"]*replace-me"$`)
+	reSibian   = regexp.MustCompile(`(?m)^(\s*sibian-os\.url = )"[^"]*";$`)
 )
+
+// SibianSource is where the template's flake finds sibian-os: the project's
+// Radicle repository, served over git by any seed that tracks it.
+const SibianSource = "git+https://seed.radicle.xyz/zWQzPAierrUtH1dAY6GViMaWyCJQ.git"
 
 // InitFiles returns the files of a new federation keyed by relative path.
 // cclan/clan.json is the template's; callers regenerate it from cclan.toml.
@@ -51,6 +59,9 @@ func InitFiles(o InitOptions) (map[string][]byte, error) {
 		if rel == "cclan.toml" {
 			data = personalise(data, o)
 		}
+		if rel == "flake.nix" && o.Sibian != "" {
+			data = reSibian.ReplaceAll(data, []byte("${1}"+strings.ReplaceAll(nixString(o.Sibian), "$", "$$")+";"))
+		}
 		out[rel] = data
 		return nil
 	})
@@ -62,8 +73,12 @@ func personalise(data []byte, o InitOptions) []byte {
 	if o.Name != "" {
 		s = reName.ReplaceAllLiteralString(s, "name = "+Quote(o.Name))
 	}
-	if o.Display != "" {
-		s = reDisplay.ReplaceAllLiteralString(s, "display = "+Quote(o.Display))
+	display := o.Display
+	if display == "" {
+		display = o.Name // the placeholder would end up on the portal and in the registry
+	}
+	if display != "" {
+		s = reDisplay.ReplaceAllLiteralString(s, "display = "+Quote(display))
 	}
 	if o.Domain != "" {
 		s = reDomain.ReplaceAllLiteralString(s, "domain = "+Quote(o.Domain))
@@ -75,6 +90,12 @@ func personalise(data []byte, o InitOptions) []byte {
 		s = reSSH.ReplaceAllLiteralString(s, "ssh = "+Quote(o.SSH))
 	}
 	return []byte(s)
+}
+
+// nixString renders s as a Nix string literal.
+func nixString(s string) string {
+	r := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "${", `\${`)
+	return `"` + r.Replace(s) + `"`
 }
 
 // Quote renders s as a TOML basic string.
@@ -105,52 +126,100 @@ func Quote(s string) string {
 	return b.String()
 }
 
-// CityOptions describe a new city.
+// CityOptions describe a new city: the fields of a zuzalu.ink order, and
+// where it is placed.
 type CityOptions struct {
-	Name       string
-	Display    string
-	Domain     string
-	Kind       string // permanent or popup
-	Opens      string
-	Closes     string
-	Timezone   string
-	Location   string
-	Summary    string
-	Locales    []string
+	Name     string // the subdomain
+	Display  string
+	About    string
+	Lang     string
+	Domain   string // empty: <name>.<federation domain>
+	Aliases  []string
+	Kind     string // permanent or popup
+	Opens    string
+	Closes   string
+	Timezone string
+	Location string
+
+	Plan     string
+	Apps     []string
+	Founders []string
+	Order    string
+	Contact  string
+	Note     string
+
+	Hosting  string // shared or dedicated
+	Node     string // shared: the node
+	Region   string
+	Host     string // dedicated: the machine's address
+	Provider string
+	Disk     string
+
 	Steward    string
 	StewardSSH string
-	Host       string
-	Provider   string
-	Region     string
-	Invites    string
 }
 
-var cityTemplate = template.Must(template.New("city").Funcs(template.FuncMap{"q": Quote}).Parse(
-	`# {{.Name}}: {{if eq .Kind "popup"}}a pop-up city, open {{.Opens}} to {{.Closes}}{{else}}a city-state{{end}}.
+var cityTemplate = template.Must(template.New("city").Funcs(template.FuncMap{"q": Quote, "list": list}).Parse(
+	`# {{.Name}}: {{if eq .Kind "popup"}}a pop-up city, open {{.Opens}} to {{.Closes}}{{else}}a city-state{{end}}{{if eq .Hosting "shared"}} on the shared node {{.Node}}{{else}} with its own node{{end}}.
 #
 # Written by ` + "`cclan city new`" + `. Edit freely, then run ` + "`cclan check`" + ` and
 # ` + "`cclan plan`" + `. Nothing is deployed until ` + "`cclan up {{.Name}} --write`" + `.
 
-version = 1
+version = 2
 
 [city]
 name = {{q .Name}}
 display = {{q .Display}}
+{{- if .About}}
+about = {{q .About}}
+{{- end}}
+lang = {{q .Lang}}
+{{- if .Domain}}
 domain = {{q .Domain}}
+{{- end}}
+{{- if .Aliases}}
+aliases = {{list .Aliases}}
+{{- end}}
 kind = {{q .Kind}}
 timezone = {{q .Timezone}}
 {{- if .Location}}
 location = {{q .Location}}
 {{- end}}
-locales = [{{range $i, $l := .Locales}}{{if $i}}, {{end}}{{q $l}}{{end}}]
-{{- if .Summary}}
-summary = {{q .Summary}}
+plan = {{q .Plan}}
+{{- if eq .Plan "custom"}}
+apps = {{list .Apps}}
+{{- end}}
+{{- if .Founders}}
+# Who may found the city on its node: the identity number from Town hall ›
+# Identity. Once ` + "`cclan city found`" + ` records the city number, they come off
+# founders.txt again.
+founders = {{list .Founders}}
+{{- else}}
+# founders = ["<64 hex: Town hall › Identity of the organizer>"]   # cclan city founder {{.Name}} <id>
+{{- end}}
+{{- if .Order}}
+order = {{q .Order}}
+{{- end}}
+{{- if .Contact}}
+contact = {{q .Contact}}   # operators only, never in the registry
+{{- end}}
+{{- if .Note}}
+note = {{q .Note}}
 {{- end}}
 {{- if eq .Kind "popup"}}
 
 [city.window]
 opens = {{q .Opens}}
 closes = {{q .Closes}}
+{{- end}}
+
+[hosting]
+mode = {{q .Hosting}}
+{{- if eq .Hosting "shared"}}
+node = {{q .Node}}
+{{- end}}
+{{- if .Region}}
+region = {{q .Region}}
 {{- end}}
 {{- if .StewardSSH}}
 
@@ -160,9 +229,10 @@ closes = {{q .Closes}}
 name = {{q .Steward}}
 ssh = {{q .StewardSSH}}
 {{- end}}
+{{- if eq .Hosting "dedicated"}}
+{{- if .Host}}
 
-{{if .Host -}}
-[machines.pol]
+[machines.node]
 host = {{q .Host}}
 {{- if .Provider}}
 provider = {{q .Provider}}
@@ -170,29 +240,33 @@ provider = {{q .Provider}}
 {{- if .Region}}
 region = {{q .Region}}
 {{- end}}
+{{- if .Disk}}
+disk = {{q .Disk}}
+{{- else}}
 # disk = "/dev/disk/by-id/..."   # needed once, by ` + "`cclan up --install`" + `
+{{- end}}
+{{- else}}
 
-# Citizens live on https://pol.{{.Domain}}, handles under .{{.Domain}}.
-[blocks.pds]
-invites = {{q .Invites}}
-
-# https://{{.Domain}}: a page rendered from [city]. Set root = "sites/{{.Name}}"
-# for your own files, or redirect = "https://..." for a site hosted elsewhere.
-[blocks.portal]
-{{- else -}}
-# The city's server. Without a host, clan reaches it over iroh, but public
-# blocks need a machine with a public host.
+# The city's own server. Until it is declared the order waits as approved.
 #
-# [machines.pol]
+# [machines.node]
 # host = "203.0.113.10"
 # disk = "/dev/disk/by-id/..."
-#
-# [blocks.pds]                   # https://pol.{{.Domain}}
-# invites = {{q .Invites}}
-#
-# [blocks.portal]                # https://{{.Domain}}
+{{- end}}
+
+# serve.py on the machine above, answering on the city's domain. The log
+# origin defaults to <domain>/log and never changes once the node runs.
+[node]
 {{- end}}
 `))
+
+func list(items []string) string {
+	var parts []string
+	for _, s := range items {
+		parts = append(parts, Quote(s))
+	}
+	return "[" + strings.Join(parts, ", ") + "]"
+}
 
 // City renders a new city file.
 func City(o CityOptions) ([]byte, error) {
@@ -205,11 +279,14 @@ func City(o CityOptions) ([]byte, error) {
 	if o.Timezone == "" {
 		o.Timezone = "UTC"
 	}
-	if len(o.Locales) == 0 {
-		o.Locales = []string{"en"}
+	if o.Lang == "" {
+		o.Lang = "en"
 	}
-	if o.Invites == "" {
-		o.Invites = "required"
+	if o.Hosting == "" {
+		o.Hosting = "shared"
+	}
+	if o.Plan == "" {
+		o.Plan = "gathering"
 	}
 	var buf bytes.Buffer
 	if err := cityTemplate.Execute(&buf, o); err != nil {

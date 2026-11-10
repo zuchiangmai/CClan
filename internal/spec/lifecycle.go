@@ -5,18 +5,53 @@ import (
 	"time"
 )
 
-// Phase is where a city is in its life. Permanent cities are live once they
-// have machines; pop-up cities follow their window and must be sunset (backed
-// up and archived) after they close.
+// Phase is where a city is in time. Permanent cities are live once they
+// have a node to live on; pop-up cities follow their window and must be
+// sunset (backed up and archived) after they close.
 type Phase string
 
 const (
-	PhaseDraft    Phase = "draft"    // declared, no machines yet
+	PhaseDraft    Phase = "draft"    // ordered, no node to deploy to yet
 	PhaseUpcoming Phase = "upcoming" // pop-up before its window opens
 	PhaseLive     Phase = "live"     // permanent, or inside the window
 	PhaseSunset   Phase = "sunset"   // pop-up past its window, not yet archived
-	PhaseArchived Phase = "archived" // removed from the inventory, data kept in backups
+	PhaseArchived Phase = "archived" // off its node's domains, data kept in backups
 )
+
+// Stage is how far an order has come, in the words of zuzalu.ink's
+// progress page (/o/<id>): the operator deploys, the founder founds.
+type Stage string
+
+const (
+	StageDraft     Stage = "approved"  // in the repo, waiting for a machine
+	StageDeploying Stage = "deploying" // placed on a node clan has not installed yet
+	StageReady     Stage = "ready"     // the node runs; waiting for the founder to found the city
+	StageLive      Stage = "live"      // founded: the city number is recorded
+	StageArchived  Stage = "archived"
+)
+
+// Deployable reports whether the city has somewhere to run: a shared node,
+// or a dedicated node on a declared machine.
+func (c *City) Deployable() bool {
+	return c.Node != nil && c.Node.Host() != nil
+}
+
+// Stage computes the order's stage. installed tells whether clan has
+// installed a machine (inventory.json's installedAt), so the stage depends
+// on the repository only and the registry stays deterministic.
+func (c *City) Stage(installed func(id string) bool) Stage {
+	switch {
+	case c.Status == StatusArchived:
+		return StageArchived
+	case !c.Deployable():
+		return StageDraft
+	case !installed(c.Node.Host().ID):
+		return StageDeploying
+	case c.ID == "":
+		return StageReady
+	}
+	return StageLive
+}
 
 func (c *City) location() *time.Location {
 	if loc, err := time.LoadLocation(c.Timezone); err == nil {
@@ -43,7 +78,7 @@ func (c *City) Phase(now time.Time) Phase {
 	if c.Status == StatusArchived {
 		return PhaseArchived
 	}
-	if len(c.Machines) == 0 {
+	if !c.Deployable() {
 		return PhaseDraft
 	}
 	if start, end, ok := c.windowBounds(); ok {
