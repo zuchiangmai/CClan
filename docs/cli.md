@@ -43,7 +43,7 @@
 ## 一個完整的例子
 
 ```bash
-cclan init zuzalu --domain zuzalu.ink --sibian git+file://$HOME/src/sibian-os --write
+cclan init zuzalu --domain zuzalu.ink --sibian git+file://$HOME/src/pol --write
 ```
 
 ```bash

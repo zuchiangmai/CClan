@@ -81,7 +81,7 @@
 
 ### [peers.\<名稱\>]
 
-不在本倉庫管理的 sibian 節點。`cclan peer add <url> --write` 從它的 `/log/key` 寫出這三個鍵，並印出對方運營者要加進 `tlog/watch.json` 的幾行。
+不在本倉庫管理的 pol 節點。`cclan peer add <url> --write` 從它的 `/log/key` 寫出這三個鍵，並印出對方運營者要加進 `tlog/watch.json` 的幾行。
 
 | 鍵 | 類型 | 說明 |
 | --- | --- | --- |

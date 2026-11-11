@@ -23,12 +23,14 @@ CClan（Community Clan）讓許多城邦（社區）以聲明式的方式自動�
 | 節點 | 一個 pol 伺服器：`serve.py`、頁面、iroh 中繼、Caddy、`hub-data` |
 | 共享節點 | `cclan.toml` 裡的 `[nodes.<名稱>]`，在公地機器上，承載多個城邦；自己的網域是「門口」（`base.txt`） |
 | 獨立節點 | 城邦文件裡的 `[node]`，在城邦自己的機器上；網域歸這座城（`home.txt`） |
-| 對等節點 | `[peers.<名稱>]`：不在本倉庫管理、但互相見證的 sibian 節點（例如還跑在 exe.dev 上的那幾臺） |
+| 對等節點 | `[peers.<名稱>]`：不在本倉庫管理、但互相見證的 pol 節點（例如還跑在 exe.dev 上的那幾臺） |
 | 城邦 | 一張申請：名稱、子網域、應用、託管方式、建城的人；常設或快閃 |
 | 城號 | 城邦建立後的指紋（`polis/found` 記錄的 SHA-256），`cclan city found` 記下它 |
 | 身份號 | 一個人的 64 位十六進位身份，寫進 `founders.txt` 才能在節點上建城 |
 | 操作員 | 能登入所有機器、解密所有秘密的人（託管方） |
 | 管家 | 只能登入本城邦機器、只能解密本城邦秘密的人（獨立城邦才有） |
+
+**用詞。** pol 取自 polis。這個詞在古希臘語（πόλις）裡原指高處的城堡，後來才指一城的公民共同體；英語 city 的演變正好相反，從一群人變成一個地方。CClan 的文檔沿用 pol 的用法：城邦是公民共同體（一張申請、一個 `cities/<名稱>.toml`），節點與網域才是它落腳的地方。命令與設定裡的 `city` 指前者。
 
 ## 3. 分層
 
@@ -78,7 +80,7 @@ zuzalu.ink 的五個狀態一一對應到倉庫裡可以算出來的事實，所
 
 `@cclan/sibian` 把 `setup.sh` 與 `install.sh` 做的事寫成 NixOS 配置：
 
-- **程式碼**：pol 是聯邦 flake 的一個輸入（預設指向它的 Radicle 倉庫，也可以 `git+file://` 指向本機檢出）。`nix/sibian/package.nix` 用 `buildNpmPackage` 跑 `npm run build`，npm 依賴由 `fetchNpmDeps` 照 `package-lock.json` 下載，包括 rollup 與 esbuild 的 Linux 原生二進位（`importNpmLock` 會略過這些平台可選包，實際構建時 Vite 因此失敗，所以不用它）；依賴的雜湊寫在 `cclan.toml` 的 `[sibian] npm_deps_hash`，pol 換了依賴時構建會失敗並印出新的雜湊，抄回去即可。產物的布局與節點上的一樣：`serve.py` 與 `server/` 並列、頁面在 `site/`，`scripts/node/` 留在倉庫裡的位置（`audit.py` 從上兩層引入 `server/`）。`nix flake update pol` 就是讓所有節點在下次 `cclan up` 換到新版本；回滾是 NixOS 的上一代，而不是 `cp -al` 的手工備份。
+- **程式碼**：pol 是聯邦 flake 的一個輸入（預設指向 `github:zuchiangmai/pol`，也可以 `git+file://` 指向本機檢出）。`nix/sibian/package.nix` 用 `buildNpmPackage` 跑 `npm run build`，npm 依賴由 `fetchNpmDeps` 照 `package-lock.json` 下載，包括 rollup 與 esbuild 的 Linux 原生二進位（`importNpmLock` 會略過這些平台可選包，實際構建時 Vite 因此失敗，所以不用它）；依賴的雜湊寫在 `cclan.toml` 的 `[sibian] npm_deps_hash`，pol 換了依賴時構建會失敗並印出新的雜湊，抄回去即可。產物的布局與節點上的一樣：`serve.py` 與 `server/` 並列、頁面在 `site/`，`scripts/node/` 留在倉庫裡的位置（`audit.py` 從上兩層引入 `server/`）。`nix flake update pol` 就是讓所有節點在下次 `cclan up` 換到新版本；回滾是 NixOS 的上一代，而不是 `cp -al` 的手工備份。
 - **服務**：`sibian.service` 是 `Type=notify`（`serve.py` 讀完盤才發 `READY=1`），沿用 `site.service` 的全部加固項；`SIBIAN_SITE` 指向商店裡的頁面，`--keep /var/lib/sibian/hub-data`。iroh 中繼的版本從 pol 的 `wasm/near/Cargo.toml` 讀出，下載官方靜態發布並核對 `install.sh` 寫死的同一組 SHA-256。Caddy 是唯一監聽 80/443 的程式，為節點網域、每座城的網域與別名各開一個虛擬主機，預設行為正是 `serve.py` 需要的（WebSocket 原樣轉、長輪詢不設超時）。
 - **hub-data 的運營者文件**：啟動前 `prepare.py` 從配置寫出 `base.txt`、`home.txt`、`founders.txt`、`reserved.txt`、`blocked.txt`、`ai.txt`、`stt.txt`、`pages.txt`、`tlog/witnesses.json`、`tlog/watch.json` 與伺服器自己的 API 鑰匙，規格裡沒有的就刪掉。記錄、網站、錄音、城的鑰匙與日誌的葉子一概不碰，它們屬於簽了名的人。唯一不覆蓋的是 `tlog/log.json`：只在還沒有時從 clan vars 放一份進去。
 - **備份**：`hub-data` 登記為 `clan.core.state.sibian`，每晚經 borgbackup 送到公地的金庫。
@@ -86,7 +88,7 @@ zuzalu.ink 的五個狀態一一對應到倉庫裡可以算出來的事實，所
 
 ## 6. 日誌鏈與聯邦見證
 
-每臺 sibian 節點有一條透明日誌（`server/tlog.py`，照 RFC 6962 與 C2SP 的 signed-note、tlog-checkpoint、tlog-witness），可以請別的伺服器替它的檢查點連署：伺服器若給不同的人看不同的歷史，見證人只會為其中一條連署，分叉就藏不住。今天線上兩臺節點的見證數都是 0（`/log/key` 的 `witnesses: []`），因為見證人要運營者一臺一臺手寫進 `witnesses.json` 與 `watch.json`，或等兩座城的協調者互相建交。
+每臺 pol 節點有一條透明日誌（`server/tlog.py`，照 RFC 6962 與 C2SP 的 signed-note、tlog-checkpoint、tlog-witness），可以請別的伺服器替它的檢查點連署：伺服器若給不同的人看不同的歷史，見證人只會為其中一條連署，分叉就藏不住。今天線上兩臺節點的見證數都是 0（`/log/key` 的 `witnesses: []`），因為見證人要運營者一臺一臺手寫進 `witnesses.json` 與 `watch.json`，或等兩座城的協調者互相建交。
 
 CClan 把它變成聯邦的預設：**每個節點見證其他每個節點與每個對等節點，並請它們見證自己**，每個節點要求 `witness.quorum` 份連署。做到這一點的關鍵是讓日誌的鑰匙在節點啟動之前就存在。clan vars 生成器 `sibian-log` 用與 `tlog.py` 完全相同的公式生成 `log.json`（秘密）與 `log.vkey`、`witness.vkey`（公開，提交在 `vars/per-machine/<機器>/sibian-log/`）。編譯器讀這些公開值，把每個節點的見證名單編進其他節點的設定；新節點第一次 `clan vars generate` 之後，`cclan up` 會再編譯一次，於是所有節點在切換之前就知道新來的是誰。pol 自己也認這條路：`server/tlog.py` 的 `tlog_open` 寫明部署器可以在第一次開機前寫好鑰匙（「clan 的 vars」），`log.json` 裡還沒有 `opened`、盤上還沒有葉子時照常打開，第一片葉子落盤後才記下 `opened`。Docker 驗證裡，每個節點都用 clan vars 真實生成的 `log.json` 從 Nix 商店啟動 `serve.py`：`/log/key` 正是 vars 裡公開的那把，而且兩個節點在幾秒內互相連署了對方的檢查點（見第 12 節）。
 
@@ -134,7 +136,7 @@ CClan 在 clan 之上真正新增的只有三樣：城邦與節點的領域模�
 
 - `cclan status`：每個節點的 `/_node`（跑的是哪份 `serve.py`，與 flake 鎖定的 pol 版本算出的程式碼指紋比對；運行時間、日誌大小、讀到的見證人數與應有的數目）、`/log/key`（是否就是 vars 裡的鑰匙）、`/log/checkpoint?cosigned=1`（最新的檢查點實際有幾份連署：見證人寫進了設定不等於真的在連署，這一項才說明聯邦見證在運轉）、每座城每個網域的 `/hub/_door`（是不是記錄裡的那座城），以及證書剩餘天數。任何一項失敗以 1 退出，可以放進 cron。
 - `cclan audit`：用本機的 pol 檢出跑它自己的 `audit.py`，對每個節點帶上每座已建城邦的 `--tag polis:<城號前 16 位>`：檢查點簽名、整棵 Merkle 樹、每個見證人的連署、與上次審計的一致性、每座城的記錄全在日誌裡。它不信任任何節點，包括 CClan 自己部署的。
-- `cclan doctor`：工具鏈、身份、flake 是否有 `cclan` 與 `pol` 輸入、鎖定的 pol 版本是否在 `rad/main` 上（pol 的規矩：只上線推上 Radicle 的提交）、日誌來源是否漂移。
+- `cclan doctor`：工具鏈、身份、flake 是否有 `cclan` 與 `pol` 輸入、鎖定的 pol 版本是否在 `rad/main` 上（pol 的規矩：只上線推上 `rad/main` 的提交）、日誌來源是否漂移。
 - `cclan up` 在本地分支落後上游時拒絕執行：兩個操作員從不同的檢出部署會互相覆蓋，倉庫是唯一要對齊的地方。這是 pol「上線前先看一眼別人」那條規矩的聲明式版本。
 - `cclan sunset`：快閃城市關閉後，統計居民（他們的簽證、紀念章與園地是自己手裡的簽名記錄）、最後一次備份節點、把城邦標為歸檔、重新生成。共享節點上它的網域從 Caddy 拿掉，記錄留在原處；友城的伺服器本來就保有它的鏡像。
 
