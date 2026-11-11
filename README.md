@@ -1,6 +1,6 @@
 # CClan
 
-CClan（Community Clan）讓許多城邦（社區）以聲明式的方式自動部署到許多伺服器上。每座城邦是一個 [pol](https://github.com/zuchiangmai/pol)（城邦）站點，例如 [pol.4seas.xyz](https://pol.4seas.xyz)；每張 [zuzalu.ink](https://zuzalu.ink) 的建城申請是倉庫裡的一個文件 `cities/<子網域>.toml`；聯邦的公地與共享節點寫在 `cclan.toml`。`cclan` 把這些聲明編譯成 [clan](https://clan.lol/) 原生的 inventory，安裝系統、生成秘密、更新機器、備份與聯網全部交給 clan。
+CClan（Community Clan）讓許多城邦（社區）以聲明式的方式自動部署到許多伺服器上。每座城邦是一個 [pol](https://github.com/zuchiangmai/pol)（城邦）站點，例如 [zuchiangmai.com](https://zuchiangmai.com)；每張 [zuzalu.ink](https://zuzalu.ink) 的建城申請是倉庫裡的一個文件 `cities/<子網域>.toml`；聯邦的公地與共享節點寫在 `cclan.toml`。`cclan` 把這些聲明編譯成 [clan](https://clan.lol/) 原生的 inventory，安裝系統、生成秘密、更新機器、備份與聯網全部交給 clan。
 
 ```
 cclan@zuzalu: ~ $ cclan
