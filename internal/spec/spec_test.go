@@ -18,7 +18,7 @@ func TestLoadExample(t *testing.T) {
 		t.Fatalf("example should be valid:\n%v", err)
 	}
 	fed := repo.Federation
-	if fed.Name != "zuzalu" || fed.InfraDomain != "infra.zuzalu.ink" || fed.Sibian.Input != "sibian-os" || fed.Witness.Quorum != 1 {
+	if fed.Name != "zuzalu" || fed.InfraDomain != "infra.zuzalu.ink" || fed.Sibian.Input != "pol" || fed.Witness.Quorum != 1 {
 		t.Fatalf("federation = %+v", fed)
 	}
 	if got := fed.Operators[0].Recipient(); !strings.HasPrefix(got, "ssh-ed25519 AAAA") || strings.HasSuffix(got, "@example") {
@@ -292,13 +292,13 @@ func TestValidation(t *testing.T) {
 			name:   "old pds block",
 			fed:    okFed,
 			cities: map[string]string{"abc": shared + "[blocks.pds]\n"},
-			want:   "cities/abc.toml:5: blocks.pds is gone in spec version 2: cities run sibian-os nodes, see docs/spec.md",
+			want:   "cities/abc.toml:5: blocks.pds is gone in spec version 2: cities run pol nodes, see docs/spec.md",
 		},
 		{
 			name:   "version 1",
 			fed:    strings.Replace(okFed, "version = 2", "version = 1", 1),
 			cities: nil,
-			want:   "cclan.toml:1: spec version 1 described AT Protocol PDS cities; version 2 deploys sibian-os nodes, see docs/spec.md to migrate",
+			want:   "cclan.toml:1: spec version 1 described AT Protocol PDS cities; version 2 deploys pol nodes, see docs/spec.md to migrate",
 		},
 		{
 			name:   "file name mismatch",

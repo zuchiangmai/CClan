@@ -30,15 +30,15 @@
 
 ## 編譯與部署
 
-`cclan check` 校驗所有聲明並確認 `cclan/` 是最新的，有問題時以「位置、問題」的表列出並以 1 退出；提醒（不影響退出碼）包括進入 sunset 的快閃城市、還沒有日誌鑰匙的節點，以及 sibian-os 會在節點上拒絕的事，例如共享節點上不是節點 `home` 的城發布不了園地。適合放在每個 PR 的 CI 裡。`cclan gen` 重新生成 `cclan/` 下的三個文件。`cclan plan [城...]` 顯示聲明相對於磁碟上的 `cclan/clan.json`（或 `--against <git 版本>`）會讓 clan 的 inventory 發生什麼變化、需要重新部署哪些機器；選一座共享城邦時，它所在的節點也算在內。`--diff` 另外印出行級差異。
+`cclan check` 校驗所有聲明並確認 `cclan/` 是最新的，有問題時以「位置、問題」的表列出並以 1 退出；提醒（不影響退出碼）包括進入 sunset 的快閃城市、還沒有日誌鑰匙的節點，以及 pol 會在節點上拒絕的事，例如共享節點上不是節點 `home` 的城發布不了園地。適合放在每個 PR 的 CI 裡。`cclan gen` 重新生成 `cclan/` 下的三個文件。`cclan plan [城...]` 顯示聲明相對於磁碟上的 `cclan/clan.json`（或 `--against <git 版本>`）會讓 clan 的 inventory 發生什麼變化、需要重新部署哪些機器；選一座共享城邦時，它所在的節點也算在內。`--diff` 另外印出行級差異。
 
 `cclan up [城...]` 依序：重新生成；帶 `--install` 時為尚未安裝的機器偵測硬體、寫入磁碟佈局並安裝；`clan vars generate`；再生成一次（新節點的日誌鑰匙交給其他節點）；`clan machines update`。選一座城就部署它所在的節點，以及入口頁所在的機器：registry 寫著每座城的 stage，zuzalu.ink 的進度頁讀它（入口頁的機器只更新、不會因此被安裝）。`commons` 代表公地的機器。剛從零安裝的機器，安裝時才生成日誌鑰匙並記下 `installedAt`，等它重啟上線後再跑一次 `cclan up --write`，新的 stage 才會發布、其他節點才會見證它；`up` 會在計劃裡提醒這一點。已歸檔與沒有節點的城邦會被略過，已經關閉的快閃城市需要 `--force`；本地分支落後上游時也需要 `--force`。結尾列出每座城的地址，還在等建城的城邦附上交接步驟。
 
 ## 運維
 
-`cclan status [城...]` 問每個節點的 `/_node`、`/log/key` 與 `/log/checkpoint?cosigned=1`、每座城每個網域的 `/hub/_door`、入口頁的 registry 與每個 app 的健康路徑，報告程式碼指紋是否與鎖定的 sibian-os 版本相同、節點讀到了幾個見證人（`witnesses 2/2`）、最新的檢查點實際有幾份連署（`cosigned 1/1`，少於 quorum 時是 warn）、日誌是否就是 clan vars 裡的那條、城號是否相符、證書剩餘天數；任何一項 fail 或 mismatch 時以 1 退出。`cclan audit [節點...]` 以本機的 sibian-os 檢出跑 `audit.py`，對每座已建城邦帶上 `--tag polis:<城號前 16 位>`。`cclan dns [城...]` 列出每個公開名稱需要的記錄並即時查驗，`--zone` 改為輸出 zone 文件。`cclan registry` 印出入口頁發布的 registry。
+`cclan status [城...]` 問每個節點的 `/_node`、`/log/key` 與 `/log/checkpoint?cosigned=1`、每座城每個網域的 `/hub/_door`、入口頁的 registry 與每個 app 的健康路徑，報告程式碼指紋是否與鎖定的 pol 版本相同、節點讀到了幾個見證人（`witnesses 2/2`）、最新的檢查點實際有幾份連署（`cosigned 1/1`，少於 quorum 時是 warn）、日誌是否就是 clan vars 裡的那條、城號是否相符、證書剩餘天數；任何一項 fail 或 mismatch 時以 1 退出。`cclan audit [節點...]` 以本機的 pol 檢出跑 `audit.py`，對每座已建城邦帶上 `--tag polis:<城號前 16 位>`。`cclan dns [城...]` 列出每個公開名稱需要的記錄並即時查驗，`--zone` 改為輸出 zone 文件。`cclan registry` 印出入口頁發布的 registry。
 
-`cclan sunset <城>` 為關閉後的快閃城市收尾：統計居民、最後一次備份它所在的節點、標為已歸檔、重新生成，最後提示要部署什麼（共享城邦是 `cclan up commons --write`，獨立城邦是 `cclan up --write`：其他節點不再見證它的日誌）。`cclan doctor` 檢查工具鏈、你的身份、倉庫的完整性、sibian-os 的鎖定版本是否在 `rad/main` 上、日誌來源是否漂移。`cclan ssh <城>[/<機器>]` 經 clan 打開一個 shell：共享城邦打開它所在的節點，`commons/hub` 打開公地的機器。`cclan version` 顯示版本。
+`cclan sunset <城>` 為關閉後的快閃城市收尾：統計居民、最後一次備份它所在的節點、標為已歸檔、重新生成，最後提示要部署什麼（共享城邦是 `cclan up commons --write`，獨立城邦是 `cclan up --write`：其他節點不再見證它的日誌）。`cclan doctor` 檢查工具鏈、你的身份、倉庫的完整性、pol 的鎖定版本是否在 `rad/main` 上、日誌來源是否漂移。`cclan ssh <城>[/<機器>]` 經 clan 打開一個 shell：共享城邦打開它所在的節點，`commons/hub` 打開公地的機器。`cclan version` 顯示版本。
 
 ## 一個完整的例子
 
@@ -87,7 +87,7 @@ cclan status tokyo && cclan audit sg1
 | 變數 | 說明 |
 | --- | --- |
 | `CCLAN_CLAN` | clan 可執行文件的路徑，預設是 PATH 裡的 `clan` |
-| `CCLAN_SIBIAN` | sibian-os 檢出的路徑，優先於 `sibian.checkout` |
+| `CCLAN_SIBIAN` | pol 檢出的路徑，優先於 `sibian.checkout` |
 | `CCLAN_PYTHON` | `cclan audit` 用的 Python（需要 cryptography），預設 `python3` |
 | `NO_COLOR`、`CLICOLOR_FORCE` | 關閉或強制顏色 |
 | `AGE_KEY`、`AGE_KEYFILE` | clan 的 age 身份；都未設定、常見位置也沒有身份文件時，cclan 把 `~/.ssh/id_ed25519` 作為 `AGE_KEYFILE` 傳給 clan |

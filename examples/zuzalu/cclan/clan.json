@@ -176,7 +176,7 @@
                     "pol.4seas.xyz",
                     "zuchiangmai.com"
                   ],
-                  "input": "sibian-os",
+                  "input": "pol",
                   "npmDepsHash": "sha256-nn6LvppfELL5Ox8HHy1LczMBSeDsl12ib7enVel7VlM=",
                   "origin": "sibian-os.exe.xyz/log",
                   "quorum": 1,
@@ -240,7 +240,7 @@
                     "sg1.zuzalu.ink",
                     "tokyo.zuzalu.ink"
                   ],
-                  "input": "sibian-os",
+                  "input": "pol",
                   "npmDepsHash": "sha256-nn6LvppfELL5Ox8HHy1LczMBSeDsl12ib7enVel7VlM=",
                   "origin": "sg1.zuzalu.ink/log",
                   "quorum": 1,
@@ -361,7 +361,7 @@
                         "status": "active"
                       }
                     ],
-                    "summary": "Community-owned city-states on sibian-os, one subdomain each.",
+                    "summary": "Community-owned city-states on pol, one subdomain each.",
                     "title": "Zuzalu"
                   },
                   "registry": {
@@ -493,7 +493,7 @@
                       "display": "Zuzalu",
                       "domain": "zuzalu.ink",
                       "name": "zuzalu",
-                      "summary": "Community-owned city-states on sibian-os, one subdomain each."
+                      "summary": "Community-owned city-states on pol, one subdomain each."
                     },
                     "nodes": [
                       {
@@ -607,7 +607,7 @@
     }
   },
   "meta": {
-    "description": "Community-owned city-states on sibian-os, one subdomain each.",
+    "description": "Community-owned city-states on pol, one subdomain each.",
     "domain": "infra.zuzalu.ink",
     "name": "zuzalu"
   },

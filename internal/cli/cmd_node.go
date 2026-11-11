@@ -14,9 +14,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/kurtpan666/cclan/internal/clan"
-	"github.com/kurtpan666/cclan/internal/compile"
-	"github.com/kurtpan666/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/clan"
+	"github.com/zuchiangmai/cclan/internal/compile"
+	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
 var nodeCmd = &command{

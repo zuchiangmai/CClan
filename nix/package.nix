@@ -20,12 +20,12 @@ buildGoModule (finalAttrs: {
   ldflags = [
     "-s"
     "-w"
-    "-X github.com/kurtpan666/cclan/internal/cli.Version=${finalAttrs.version}"
+    "-X github.com/zuchiangmai/cclan/internal/cli.Version=${finalAttrs.version}"
   ];
 
   meta = {
     description = "Declarative deployment for a federation of city-states, on top of clan";
-    homepage = "https://github.com/kurtpan666/cclan";
+    homepage = "https://github.com/zuchiangmai/cclan";
     license = lib.licenses.mit;
     mainProgram = "cclan";
   };

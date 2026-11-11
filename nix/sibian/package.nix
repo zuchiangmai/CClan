@@ -1,4 +1,4 @@
-# sibian-os from a source checkout (a flake input of the federation).
+# pol from a source checkout (a flake input of the federation).
 #
 # The layout follows what scripts/node/setup.sh puts on a node, minus the
 # home directory: serve.py with server/ next to it (serve.py imports the
@@ -10,7 +10,7 @@
 # npm dependencies are fetched from package-lock.json by fetchNpmDeps,
 # platform packages included (rollup and esbuild need their linux binaries;
 # importNpmLock leaves optional packages out). Their hash is
-# `[sibian] npm_deps_hash` in cclan.toml: when sibian-os changes its
+# `[sibian] npm_deps_hash` in cclan.toml: when pol changes its
 # dependencies, the build fails and prints the new one.
 {
   lib,
@@ -32,7 +32,7 @@ let
   irohVersion = if irohMatch == null then "1.3.0" else builtins.head irohMatch;
 in
 buildNpmPackage {
-  pname = "sibian-os";
+  pname = "pol";
   version = src.shortRev or src.dirtyShortRev or "unstable";
   inherit src;
 
@@ -43,6 +43,11 @@ buildNpmPackage {
   # on a builder without a sandbox it can pick the musl binary for a glibc
   # node. The target's libc is known, so say it.
   npm_config_libc = if stdenv.hostPlatform.isMusl then "musl" else "glibc";
+
+  # The lockfile pins every package but not the peer react that a nested
+  # use-sync-external-store asks for; without this npm goes to the network
+  # for it and fails offline (ENOTCACHED).
+  npmFlags = [ "--legacy-peer-deps" ];
 
   # `npm run build` is `vite build`, into dist/.
   npmBuildScript = "build";

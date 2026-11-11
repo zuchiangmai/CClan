@@ -12,7 +12,7 @@
 # then `cclan gen`, as `cclan up` would, so the nodes learn each other's keys.
 #
 # Environment:
-#   SIBIAN     sibian-os checkout the nodes are built from (default: ~/src/sibian-os)
+#   SIBIAN     pol checkout the nodes are built from (default: ~/src/sibian-os)
 #   CLAN       clan executable (default: clan on PATH)
 #   CCLAN      cclan executable (default: built from this repository with nix)
 #   NIX_FLAGS  extra flags for `nix flake lock`, e.g. --override-input
@@ -20,7 +20,7 @@
 #   EVAL_SYSTEM evaluate every machine for this platform instead of its own,
 #              e.g. aarch64-linux on an ARM builder without x86_64 emulation
 #   BUILD      non-empty: also build the nodes and start them (see below)
-#   NPM_MIRROR with BUILD, fetch sibian-os's npm dependencies from this
+#   NPM_MIRROR with BUILD, fetch pol's npm dependencies from this
 #              registry mirror (a URL with a path, such as
 #              https://mirrors.cloud.tencent.com/npm); the result is the same
 set -euo pipefail
@@ -33,9 +33,9 @@ trap 'rm -rf "$work"' EXIT
 
 cp -r "$src"/. "$work"/
 cp "$repo/internal/scaffold/federation/flake.nix" "$work/flake.nix"
-sed -i "s|github:kurtpan666/cclan|path:$repo|" "$work/flake.nix"
+sed -i "s|github:zuchiangmai/CClan|path:$repo|" "$work/flake.nix"
 sibian=${SIBIAN:-$HOME/src/sibian-os}
-sed -i "s|^\(\s*sibian-os\.url = \)\"[^\"]*\";|\1\"git+file://$sibian\";|" "$work/flake.nix"
+sed -i "s|^\(\s*pol\.url = \)\"[^\"]*\";|\1\"git+file://$sibian\";|" "$work/flake.nix"
 # The example ships public log keys without their secrets; let clan make a
 # fresh pair, as it would for a new node.
 rm -rf "$work/vars"
@@ -118,7 +118,7 @@ nix eval --json "path:$work#nixosConfigurations" --apply '
   }) cs'
 
 # BUILD=1 goes further: builds what the first node's two systemd units run
-# (sibian-os with `npm run build`, the pinned iroh relay), then starts every
+# (pol with `npm run build`, the pinned iroh relay), then starts every
 # node of the federation from the store the way a machine would: the secret
 # log.json clan vars generated, hub-data written by prepare.py from the
 # node's generated settings, serve.py from the store. It checks that each
@@ -131,7 +131,7 @@ if [ -n "${BUILD:-}" ]; then
   first=${nodes%% *}
   cfg="path:$work#nixosConfigurations.$first.config"
   if [ -n "${NPM_MIRROR:-}" ]; then
-    # sibian-os's npm dependencies from a mirror. The cache keys stay the
+    # pol's npm dependencies from a mirror. The cache keys stay the
     # lockfile's registry.npmjs.org URLs and every tarball is checked against
     # its integrity, so the output, and its npm_deps_hash, are the same.
     echo "fetching npm dependencies from $NPM_MIRROR" >&2

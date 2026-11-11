@@ -7,9 +7,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/kurtpan666/cclan/internal/clan"
-	"github.com/kurtpan666/cclan/internal/probe"
-	"github.com/kurtpan666/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/clan"
+	"github.com/zuchiangmai/cclan/internal/probe"
+	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
 var sunsetCmd = &command{

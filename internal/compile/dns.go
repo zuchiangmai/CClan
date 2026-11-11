@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/kurtpan666/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
 // Record is one DNS record the federation needs.

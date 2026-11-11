@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kurtpan666/cclan/internal/toml"
+	"github.com/zuchiangmai/cclan/internal/toml"
 )
 
 // FederationFile is the file that marks the root of a federation repo.
@@ -235,7 +235,7 @@ func parseFederation(file string, data []byte, probs *Problems) *Federation {
 	if sb == nil {
 		sb = r.empty("sibian")
 	}
-	fed.Sibian = Sibian{Input: sb.str("input", "sibian-os"), Checkout: sb.str("checkout", ""), NpmHash: sb.str("npm_deps_hash", "")}
+	fed.Sibian = Sibian{Input: sb.str("input", "pol"), Checkout: sb.str("checkout", ""), NpmHash: sb.str("npm_deps_hash", "")}
 	if h := fed.Sibian.NpmHash; h != "" && !reSRI.MatchString(h) {
 		sb.addf("npm_deps_hash", "sibian.npm_deps_hash (%s) must be an SRI hash, sha256-...=", h)
 	}
@@ -537,7 +537,7 @@ func checkVersion(root *obj) {
 	switch v := root.integer("version", Version); v {
 	case Version:
 	case 1:
-		root.addf("version", "spec version 1 described AT Protocol PDS cities; version 2 deploys sibian-os nodes, see docs/spec.md to migrate")
+		root.addf("version", "spec version 1 described AT Protocol PDS cities; version 2 deploys pol nodes, see docs/spec.md to migrate")
 	default:
 		root.addf("version", "spec version %d is not supported by this cclan (wants %d)", v, Version)
 	}
@@ -618,7 +618,7 @@ func readOwner(t *obj, o *Owner, prefix string) {
 	}
 	for _, gone := range []string{"pds", "plc"} {
 		if x := b.child(gone); x != nil {
-			x.addf("", "blocks.%s is gone in spec version 2: cities run sibian-os nodes, see docs/spec.md", gone)
+			x.addf("", "blocks.%s is gone in spec version 2: cities run pol nodes, see docs/spec.md", gone)
 			x.done()
 		}
 	}

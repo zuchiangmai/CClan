@@ -4,7 +4,7 @@
 
 ## 從版本 1 遷移
 
-版本 1 把城邦描述成 AT Protocol 的 PDS（`[identity]`、`[blocks.pds]`、`[blocks.plc]`、城邦的 `[blocks.portal]`）。版本 2 的城邦住在 sibian-os 節點上：刪掉這些表，`summary` 改名 `about`，`locales` 改成一個 `lang`，再為城邦加上 `[hosting]`。`cclan check` 會逐一指出要改的地方。
+版本 1 把城邦描述成 AT Protocol 的 PDS（`[identity]`、`[blocks.pds]`、`[blocks.plc]`、城邦的 `[blocks.portal]`）。版本 2 的城邦住在 pol 節點上：刪掉這些表，`summary` 改名 `about`，`locales` 改成一個 `lang`，再為城邦加上 `[hosting]`。`cclan check` 會逐一指出要改的地方。
 
 ## cclan.toml
 
@@ -25,9 +25,9 @@
 
 | 鍵 | 類型 | 預設 | 說明 |
 | --- | --- | --- | --- |
-| `input` | 字串 | `sibian-os` | 聯邦 flake 裡提供 sibian-os 原始碼的輸入名稱 |
-| `npm_deps_hash` | SRI 雜湊 | 空 | sibian-os 的 npm 依賴雜湊（`fetchNpmDeps`）；沒寫時第一次構建會失敗並印出正確的值。sibian-os 改了 `package-lock.json` 就要更新 |
-| `checkout` | 路徑 | 空 | 本機的 sibian-os 檢出（可用 `~`，相對路徑相對於倉庫）；`cclan status` 用它算出應有的程式碼指紋，`cclan audit` 跑其中的 `audit.py`。也可以用環境變數 `CCLAN_SIBIAN` |
+| `input` | 字串 | `pol` | 聯邦 flake 裡提供 pol 原始碼的輸入名稱 |
+| `npm_deps_hash` | SRI 雜湊 | 空 | pol 的 npm 依賴雜湊（`fetchNpmDeps`）；沒寫時第一次構建會失敗並印出正確的值。pol 改了 `package-lock.json` 就要更新 |
+| `checkout` | 路徑 | 空 | 本機的 pol 檢出（可用 `~`，相對路徑相對於倉庫）；`cclan status` 用它算出應有的程式碼指紋，`cclan audit` 跑其中的 `audit.py`。也可以用環境變數 `CCLAN_SIBIAN` |
 
 ### [witness]
 
@@ -76,7 +76,7 @@
 | `domain` | 網域 | `<名稱>.<聯邦網域>` | 節點自己的網域，是門口（`base.txt`） |
 | `region` | 字串 | 空 | zuzalu.ink 的機房代號；`cclan city new --region` 按它放置 |
 | `capacity` | 整數 | 0（不限） | 最多放幾座城 |
-| `home` | 城邦名稱 | 空 | 這臺伺服器歸哪座城：建城後城號寫進 `home.txt`，沒有城的人打開節點網域就落在這座城。sibian-os 只讓這座城的居民在這臺伺服器上發布園地與代碼網站、佔用短名（`server/city.py` 的 `hosts_home`），同一節點上的其他城沒有這三樣，`cclan check` 會逐城提醒 |
+| `home` | 城邦名稱 | 空 | 這臺伺服器歸哪座城：建城後城號寫進 `home.txt`，沒有城的人打開節點網域就落在這座城。pol 只讓這座城的居民在這臺伺服器上發布園地與代碼網站、佔用短名（`server/city.py` 的 `hosts_home`），同一節點上的其他城沒有這三樣，`cclan check` 會逐城提醒 |
 | 共同的鍵 | | | 見下文「節點的共同鍵」 |
 
 ### [peers.\<名稱\>]
@@ -117,7 +117,7 @@
 
 可選應用（zuzalu.ink 的 `catalog.js`）：`garden` 園地、`events` 活動、`curate` 策展、`live` 現場、`tape` 錄製、`archive` 檔案館、`echo` 回聲、`sola` Social Layer、`friends` 友人、`local` 在地傳輸、`aide` 助手。自帶：身份、護照、大使館、市政廳、日誌、集市。規劃中：`pay`、`booking`。
 
-住在共享節點上、又不是節點 `home` 的城，選了 `garden` 也發布不了園地：一臺 sibian-os 伺服器只替它所歸的那座城存園地。`cclan check` 對這樣的城給出提醒（不算錯誤）；要園地，就讓它成為節點的 `home`，或給它獨立節點。
+住在共享節點上、又不是節點 `home` 的城，選了 `garden` 也發布不了園地：一臺 pol 伺服器只替它所歸的那座城存園地。`cclan check` 對這樣的城給出提醒（不算錯誤）；要園地，就讓它成為節點的 `home`，或給它獨立節點。
 
 ### [city.window]
 
@@ -205,4 +205,4 @@
 
 ## 錯誤與提醒
 
-`cclan check` 把發現的事分兩種。**錯誤**讓聲明無效：表格裡每一行是「文件:行號、問題」，以 1 退出，任何會改變東西的命令也拒絕執行。**提醒**不擋部署，但主理人或操作員該在城開張前知道：進入 sunset 的快閃城市、還沒有日誌鑰匙的新節點，以及 sibian-os 會在節點上拒絕的事（例如上面說的共享節點上的園地）。提醒印在標準錯誤上，以 `warn:` 開頭；`cclan check --json` 把它們分別放在 `sunset`、`pending` 與 `warnings` 欄位裡。
+`cclan check` 把發現的事分兩種。**錯誤**讓聲明無效：表格裡每一行是「文件:行號、問題」，以 1 退出，任何會改變東西的命令也拒絕執行。**提醒**不擋部署，但主理人或操作員該在城開張前知道：進入 sunset 的快閃城市、還沒有日誌鑰匙的新節點，以及 pol 會在節點上拒絕的事（例如上面說的共享節點上的園地）。提醒印在標準錯誤上，以 `warn:` 開頭；`cclan check --json` 把它們分別放在 `sunset`、`pending` 與 `warnings` 欄位裡。

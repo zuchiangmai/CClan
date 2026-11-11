@@ -19,10 +19,10 @@ summary = ""
 reserved = ["www", "api", "app", "new", "o", "admin", "infra", "mail"]
 
 # Where the nodes' code comes from. npm_deps_hash is the fetchNpmDeps hash
-# of sibian-os's package-lock.json: leave it out, build once, and copy the
+# of pol's package-lock.json: leave it out, build once, and copy the
 # hash the error prints.
 [sibian]
-input = "sibian-os"
+input = "pol"
 # npm_deps_hash = "sha256-..."
 
 # Every node cosigns every other node's log; each asks for this many.

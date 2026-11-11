@@ -8,9 +8,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/kurtpan666/cclan/internal/compile"
-	"github.com/kurtpan666/cclan/internal/scaffold"
-	"github.com/kurtpan666/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/compile"
+	"github.com/zuchiangmai/cclan/internal/scaffold"
+	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
 // selection is what a command operates on: the commons and/or some cities.

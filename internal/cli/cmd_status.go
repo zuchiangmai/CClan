@@ -15,17 +15,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kurtpan666/cclan/internal/clan"
-	"github.com/kurtpan666/cclan/internal/compile"
-	"github.com/kurtpan666/cclan/internal/probe"
-	"github.com/kurtpan666/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/clan"
+	"github.com/zuchiangmai/cclan/internal/compile"
+	"github.com/zuchiangmai/cclan/internal/probe"
+	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
 var statusCmd = &command{
 	name:    "status",
 	args:    "[city...]",
 	summary: "Asks every node, city and endpoint how it is, over HTTPS",
-	about: "Nodes answer /_node: which serve.py runs (compared with the sibian-os revision the\n" +
+	about: "Nodes answer /_node: which serve.py runs (compared with the pol revision the\n" +
 		"flake pins, when sibian.checkout is set), how long it has been up, how big its log\n" +
 		"is and how many witnesses it has; /log/key, whether its log is the one clan vars\n" +
 		"hold; /log/checkpoint, how many of them really cosigned its latest checkpoint.\n" +
@@ -119,7 +119,7 @@ func runStatus(c *Ctx, _ *flag.FlagSet, args []string) error {
 	} else {
 		u := c.UI
 		if want != "" {
-			u.Println(u.Dim(fmt.Sprintf("sibian-os %s, serve.py code %s", short(rev), want)))
+			u.Println(u.Dim(fmt.Sprintf("pol %s, serve.py code %s", short(rev), want)))
 			u.Println()
 		}
 		var table [][]string
@@ -296,7 +296,7 @@ func short(id string) string {
 	return id
 }
 
-// sibianCheckout is the local sibian-os checkout: sibian.checkout in
+// sibianCheckout is the local pol checkout: sibian.checkout in
 // cclan.toml (relative to the repo, ~ allowed) or $CCLAN_SIBIAN.
 func sibianCheckout(c *Ctx, repo *spec.Repo) string {
 	p := os.Getenv("CCLAN_SIBIAN")
@@ -314,7 +314,7 @@ func sibianCheckout(c *Ctx, repo *spec.Repo) string {
 	return p
 }
 
-// pinnedRev is the sibian-os revision flake.lock pins, or "".
+// pinnedRev is the pol revision flake.lock pins, or "".
 func pinnedRev(repo *spec.Repo) string {
 	data, err := os.ReadFile(filepath.Join(repo.Root, "flake.lock"))
 	if err != nil {
@@ -383,7 +383,7 @@ var auditCmd = &command{
 	name:    "audit",
 	args:    "[node...]",
 	summary: "Verifies from here that no node lost or changed a record (sibian audit.py)",
-	about: "Runs sibian-os's scripts/node/audit.py from your checkout against every node and\n" +
+	about: "Runs pol's scripts/node/audit.py from your checkout against every node and\n" +
 		"peer, with --tag polis:<city> for each founded city: the checkpoint signature, the\n" +
 		"whole Merkle tree, every witness's cosignature, consistency with the last audit,\n" +
 		"and that each city's records are all in the log. It trusts no node, cclan included.\n" +
@@ -396,7 +396,7 @@ var auditCmd = &command{
 		}
 		co := sibianCheckout(c, repo)
 		if co == "" {
-			return fmt.Errorf("set sibian.checkout in cclan.toml (or $CCLAN_SIBIAN) to a sibian-os checkout")
+			return fmt.Errorf("set sibian.checkout in cclan.toml (or $CCLAN_SIBIAN) to a pol checkout")
 		}
 		python := os.Getenv("CCLAN_PYTHON")
 		if python == "" {

@@ -1,5 +1,5 @@
 {
-  description = "CClan: declarative deployment of sibian-os city-states across many servers, built on clan";
+  description = "CClan: declarative deployment of pol city-states across many servers, built on clan";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -45,15 +45,15 @@
         "@cclan/app" = ./nix/services/app.nix;
       };
 
-      # The sibian-os build a node runs, from any checkout of it:
-      #   cclan.lib.sibian pkgs inputs.sibian-os "sha256-..."
+      # The pol build a node runs, from any checkout of it:
+      #   cclan.lib.sibian pkgs inputs.pol "sha256-..."
       lib.sibian =
         pkgs: src: npmDepsHash:
         pkgs.callPackage ./nix/sibian/package.nix { inherit src npmDepsHash; };
 
       templates.default = {
         path = ./internal/scaffold/federation;
-        description = "A CClan federation: cclan.toml, cities/, clan.nix, sibian-os as an input";
+        description = "A CClan federation: cclan.toml, cities/, clan.nix, pol as an input";
       };
 
       checks = forAll (pkgs: {

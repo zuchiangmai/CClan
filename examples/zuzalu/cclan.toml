@@ -19,7 +19,7 @@ display = "Zuzalu"
 domain = "zuzalu.ink"
 # Machines are named <machine>.<infra_domain> (clan meta.domain).
 infra_domain = "infra.zuzalu.ink"
-summary = "Community-owned city-states on sibian-os, one subdomain each."
+summary = "Community-owned city-states on pol, one subdomain each."
 acme_email = "ops@zuzalu.ink"
 # zuzalu.ink's /api/check answers "reserved" for these; every node also
 # keeps them out of its short-name registry (reserved.txt).
@@ -28,9 +28,9 @@ reserved = ["www", "api", "app", "new", "o", "admin", "infra", "mail", "zuzalu",
 # Where the nodes' code comes from: the flake input, and a local checkout for
 # `cclan status` (which serve.py is running) and `cclan audit`.
 [sibian]
-input = "sibian-os"
+input = "pol"
 checkout = "~/src/sibian-os"
-# fetchNpmDeps hash of sibian-os's package-lock.json; when sibian-os changes
+# fetchNpmDeps hash of pol's package-lock.json; when pol changes
 # its dependencies, the build fails and prints the new one.
 npm_deps_hash = "sha256-nn6LvppfELL5Ox8HHy1LczMBSeDsl12ib7enVel7VlM="
 

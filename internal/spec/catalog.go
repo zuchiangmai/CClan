@@ -3,7 +3,7 @@ package spec
 import "sort"
 
 // The app catalog of zuzalu.ink (catalog.js), which follows the app
-// manifests of sibian-os (src/apps/*/manifest.js). An order picks a preset
+// manifests of pol (src/apps/*/manifest.js). An order picks a preset
 // and may add or drop optional apps; base apps come with every city and
 // planned ones cannot be chosen yet.
 

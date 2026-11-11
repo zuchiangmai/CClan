@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/kurtpan666/cclan/internal/clan"
-	"github.com/kurtpan666/cclan/internal/compile"
-	"github.com/kurtpan666/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/clan"
+	"github.com/zuchiangmai/cclan/internal/compile"
+	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
 var doctorCmd = &command{
@@ -228,17 +228,17 @@ func readRepoFile(root, rel string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 }
 
-// doctorSibian checks what the nodes run: the flake has the sibian-os input
-// and pins it, the pinned revision is one sibian-os itself has published
+// doctorSibian checks what the nodes run: the flake has the pol input
+// and pins it, the pinned revision is one pol itself has published
 // (its rule: only commits on rad/main go live), and no node's log origin
 // drifted from the keys clan vars hold for it (a new origin is a new log).
 func doctorSibian(c *Ctx, repo *spec.Repo, add func(name, status, detail string)) {
 	input := repo.Federation.Sibian.Input
 	flake, _ := os.ReadFile(filepath.Join(repo.Root, "flake.nix"))
 	if strings.Contains(string(flake), input+".url") {
-		add("sibian-os", "ok", "flake input "+input)
+		add("pol", "ok", "flake input "+input)
 	} else {
-		add("sibian-os", "fail", "flake.nix has no `"+input+"` input, the nodes have nothing to run")
+		add("pol", "fail", "flake.nix has no `"+input+"` input, the nodes have nothing to run")
 	}
 	rev := pinnedRev(repo)
 	if rev == "" {
@@ -257,7 +257,7 @@ func doctorSibian(c *Ctx, repo *spec.Repo, add func(name, status, detail string)
 		case git("rev-parse", "-q", "--verify", "rad/main") != nil:
 			add("sibian rev", "ok", "in "+co)
 		case git("merge-base", "--is-ancestor", rev, "rad/main") != nil:
-			add("sibian rev", "fail", rev[:12]+" is not on rad/main: sibian-os only goes live from commits pushed to Radicle")
+			add("sibian rev", "fail", rev[:12]+" is not on rad/main: pol only goes live from commits pushed to Radicle")
 		default:
 			add("sibian rev", "ok", "on rad/main")
 		}

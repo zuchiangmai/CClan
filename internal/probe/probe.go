@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kurtpan666/cclan/internal/compile"
-	"github.com/kurtpan666/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/compile"
+	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
 // Endpoint is one public URL the federation serves.

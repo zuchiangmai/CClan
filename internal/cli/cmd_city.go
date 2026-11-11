@@ -12,10 +12,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/kurtpan666/cclan/internal/clan"
-	"github.com/kurtpan666/cclan/internal/compile"
-	"github.com/kurtpan666/cclan/internal/scaffold"
-	"github.com/kurtpan666/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/clan"
+	"github.com/zuchiangmai/cclan/internal/compile"
+	"github.com/zuchiangmai/cclan/internal/scaffold"
+	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
 var initCmd = &command{
@@ -24,7 +24,7 @@ var initCmd = &command{
 	summary: "Scaffolds a federation repo: flake.nix, clan.nix, cclan.toml",
 	about: "Writes the federation template into dir (default: the current directory) with your\n" +
 		"ssh key as the first operator, then compiles cclan/clan.json from it. The flake\n" +
-		"takes sibian-os as an input; --sibian points it at your checkout or mirror.",
+		"takes pol as an input; --sibian points it at your checkout or mirror.",
 	example: []string{
 		"cclan init zuzalu --name zuzalu --domain zuzalu.ink --write",
 		"cclan init zuzalu --domain zuzalu.ink --sibian git+file:///home/me/src/sibian-os --write",
@@ -36,7 +36,7 @@ var initCmd = &command{
 		fs.String("display", "", "display name")
 		fs.String("operator", "", "your name as an operator (default: $USER)")
 		fs.String("ssh", "", "your ssh public key or a path to it (default: ~/.ssh/id_ed25519.pub)")
-		fs.String("sibian", "", "flake URL of the sibian-os source (default: its Radicle repository)")
+		fs.String("sibian", "", "flake URL of the pol source (default: its Radicle repository)")
 	},
 	run: runInit,
 }

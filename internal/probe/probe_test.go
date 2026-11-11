@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kurtpan666/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
 func TestCheck(t *testing.T) {

@@ -558,9 +558,9 @@ func validURL(s string) bool {
 
 // Warnings are facts about a valid federation that do not stop a deploy
 // but that the operator and the founder should know before the city opens:
-// things sibian-os will refuse on the node the city lives on.
+// things pol will refuse on the node the city lives on.
 //
-// A sibian-os server belongs to one city, the one its home.txt names: only
+// A pol server belongs to one city, the one its home.txt names: only
 // that city's residents publish gardens and code sites there or take a
 // short name (server/city.py, hosts_home). A shared node serves several
 // cities, so every city on it but the node's home loses those.

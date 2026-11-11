@@ -9,11 +9,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/kurtpan666/cclan/internal/clan"
-	"github.com/kurtpan666/cclan/internal/compile"
-	"github.com/kurtpan666/cclan/internal/diff"
-	"github.com/kurtpan666/cclan/internal/spec"
-	"github.com/kurtpan666/cclan/internal/ui"
+	"github.com/zuchiangmai/cclan/internal/clan"
+	"github.com/zuchiangmai/cclan/internal/compile"
+	"github.com/zuchiangmai/cclan/internal/diff"
+	"github.com/zuchiangmai/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/ui"
 )
 
 var checkCmd = &command{

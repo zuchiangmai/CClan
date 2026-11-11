@@ -1,8 +1,8 @@
-# @cclan/sibian: a sibian-os node, the server a city lives on.
+# @cclan/sibian: a pol node, the server a city lives on.
 #
 # What scripts/node/setup.sh and install.sh do imperatively on Debian, as
 # NixOS configuration: serve.py with its pages (from the federation's
-# sibian-os flake input), the iroh relay it forwards /relay to, Caddy in
+# pol flake input), the iroh relay it forwards /relay to, Caddy in
 # front of both, the systemd hardening of site.service, and hub-data under
 # /var/lib/sibian with the operator files serve.py reads:
 #
@@ -19,7 +19,7 @@
 {
   _class = "clan.service";
   manifest.name = "@cclan/sibian";
-  manifest.description = "A sibian-os node: serve.py, its pages, the iroh relay and Caddy, with hub-data kept by clan";
+  manifest.description = "A pol node: serve.py, its pages, the iroh relay and Caddy, with hub-data kept by clan";
   manifest.categories = [ "Social" ];
   manifest.readme = builtins.readFile ./README.md;
   manifest.exports.out = [ "endpoints" ];
@@ -39,13 +39,13 @@
         options = {
           input = mkOption {
             type = types.str;
-            default = "sibian-os";
-            description = "Flake input of the federation that holds the sibian-os source.";
+            default = "pol";
+            description = "Flake input of the federation that holds the pol source.";
           };
           npmDepsHash = mkOption {
             type = types.str;
             default = "";
-            description = "Hash of sibian-os's npm dependencies, `[sibian] npm_deps_hash` in cclan.toml.";
+            description = "Hash of pol's npm dependencies, `[sibian] npm_deps_hash` in cclan.toml.";
           };
           domain = mkOption {
             type = types.str;
@@ -191,9 +191,9 @@
                     // lib.optionalAttrs (settings.npmDepsHash != "") { inherit (settings) npmDepsHash; }
                   )
                 else
-                  throw "@cclan/sibian: add the sibian-os source as flake input `${settings.input}` (see the federation's flake.nix), or set cclan.sibian.package";
-              defaultText = lib.literalMD "sibian-os built from the federation's `${settings.input}` flake input";
-              description = "The sibian-os build this node runs.";
+                  throw "@cclan/sibian: add the pol source as flake input `${settings.input}` (see the federation's flake.nix), or set cclan.sibian.package";
+              defaultText = lib.literalMD "pol built from the federation's `${settings.input}` flake input";
+              description = "The pol build this node runs.";
             };
 
             config = {

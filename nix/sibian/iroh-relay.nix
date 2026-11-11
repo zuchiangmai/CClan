@@ -36,7 +36,7 @@ stdenvNoCC.mkDerivation {
     install -Dm755 "$(find . -type f -name iroh-relay | head -1)" $out/bin/iroh-relay
   '';
   meta = {
-    description = "iroh relay server, the static release sibian-os pins";
+    description = "iroh relay server, the static release pol pins";
     homepage = "https://github.com/n0-computer/iroh";
     license = with lib.licenses; [
       mit

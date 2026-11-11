@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kurtpan666/cclan/internal/clan"
-	"github.com/kurtpan666/cclan/internal/spec"
-	"github.com/kurtpan666/cclan/internal/ui"
+	"github.com/zuchiangmai/cclan/internal/clan"
+	"github.com/zuchiangmai/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/ui"
 )
 
 // Version is set at build time.
@@ -293,7 +293,7 @@ func home(c *Ctx) {
 	u.Println()
 	u.Println(u.Bold("DESCRIPTION"))
 	u.Println("  Many city-states, one repository. Each city is a zuzalu.ink order in")
-	u.Println("  cities/<name>.toml; it lives on a sibian-os node, shared or its own.")
+	u.Println("  cities/<name>.toml; it lives on a pol node, shared or its own.")
 	u.Println("  cclan compiles the federation into clan, and clan does the deploying.")
 	u.Println()
 	u.Println(u.Bold("ORDER A CITY"))

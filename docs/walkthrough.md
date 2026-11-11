@@ -5,7 +5,7 @@
 ## 1. 全景
 
 ```
- 主理人                     CClan 倉庫（git）                    clan                  節點（sibian-os）
+ 主理人                     CClan 倉庫（git）                    clan                  節點（pol）
  ──────                     ─────────────────                    ────                  ────────────────
  zuzalu.ink 向導 ──申請──▶  cities/seoul.toml
                              cclan check / plan     （PR 審查）
@@ -74,7 +74,7 @@ warn: (seoul) has garden, but the shared node sg1 has no home city: only a node'
 
 `sub` 成了文件名與子網域，`name` 成了顯示名。申請選了新加坡機房的共享託管，CClan 就在 `region = "sg"` 且還有空位的節點裡挑城邦最少的一個，並把結果明確寫進文件。編譯器從不在背後替城邦選節點，所以一座城住在哪裡永遠看得見。寫入之前，CLI 先用新文件校驗了整個聯邦：子網域規則、保留名、網域衝突、應用目錄、身份號格式。
 
-最後一行是提醒，不是錯誤。sibian-os 的一臺伺服器歸一座城（它的 `home.txt`），只有那座城的居民能在上面發布園地、佔用短名；sg1 沒有 `home`，所以 seoul 選的 `garden` 在這臺上用不了。要園地，就讓 seoul 成為 sg1 的 `home`（一個節點只能有一座），或給它一臺自己的節點。其他應用、入城、活動、見證都不受影響。詳見 [architecture.md](architecture.md) 第 9 節。
+最後一行是提醒，不是錯誤。pol 的一臺伺服器歸一座城（它的 `home.txt`），只有那座城的居民能在上面發布園地、佔用短名；sg1 沒有 `home`，所以 seoul 選的 `garden` 在這臺上用不了。要園地，就讓 seoul 成為 sg1 的 `home`（一個節點只能有一座），或給它一臺自己的節點。其他應用、入城、活動、見證都不受影響。詳見 [architecture.md](architecture.md) 第 9 節。
 
 生成的文件：
 
@@ -318,11 +318,9 @@ stage 完全由倉庫的內容算出，不依賴時間，也不需要誰手工�
 
 ## 4. 節點之間的見證
 
-每臺 sibian-os 節點有一條透明日誌，可以請別的伺服器替它的檢查點連署：一臺伺服器若給不同的人看不同的歷史，見證人只會為其中一條連署，分叉就藏不住。線上兩臺節點目前的 `/log/key` 都是 `"witnesses": []`。
+每臺 pol 節點有一條透明日誌，可以請別的伺服器替它的檢查點連署：一臺伺服器若給不同的人看不同的歷史，見證人只會為其中一條連署，分叉就藏不住。線上兩臺節點目前的 `/log/key` 都是 `"witnesses": []`。
 
-CClan 讓聯邦裡每個節點自動見證其他每個節點與每個對等節點。做法是讓日誌鑰匙在節點啟動之前就存在：clan vars 生成器 `sibian-log` 按 `server/tlog.py` 的公式生成鑰匙，公開的 vkey 提交在 `vars/per-machine/<機器>/sibian-log/`，編譯器把它們寫進其他節點的見證名單（上面第 4 步的 `witnesses`）。sibian-os 自己也認這條路：`tlog_open` 寫明部署器可以在第一次開機前寫好鑰匙，`log.json` 沒有 `opened` 就照常打開。
-
-«DOCKER-WITNESS»
+CClan 讓聯邦裡每個節點自動見證其他每個節點與每個對等節點。做法是讓日誌鑰匙在節點啟動之前就存在：clan vars 生成器 `sibian-log` 按 `server/tlog.py` 的公式生成鑰匙，公開的 vkey 提交在 `vars/per-machine/<機器>/sibian-log/`，編譯器把它們寫進其他節點的見證名單（上面第 4 步的 `witnesses`）。pol 自己也認這條路：`tlog_open` 寫明部署器可以在第一次開機前寫好鑰匙，`log.json` 沒有 `opened` 就照常打開。
 
 部署之後，`cclan status` 對每個節點報兩個數：`witnesses 2/2` 是節點讀到了幾個見證人，`cosigned 1/1` 是它最新的檢查點上實際有幾份連署。前者說明設定到了，後者才說明見證在運轉。
 
@@ -348,18 +346,28 @@ import = "sibian-os.exe.xyz"
 
 | 命令 | 看什麼 |
 | --- | --- |
-| `cclan status` | 每個節點的 `/_node`：跑的程式碼是否就是 flake 鎖定的 sibian-os 版本（指紋由 CClan 從 git 算出，公式與 `server/node.py` 的 `code_rev` 相同），讀到了幾個見證人，`/log/key` 是否就是 vars 裡的鑰匙，`/log/checkpoint?cosigned=1` 上實際有幾份連署；每座城每個網域的 `/hub/_door` 是不是記錄裡的那座城；證書剩餘天數 |
-| `cclan audit` | 用你本機的 sibian-os 檢出跑它自己的 `audit.py`，對每座已建城邦帶 `--tag polis:<城號前 16 位>`，不信任任何節點 |
-| `cclan doctor` | 工具鏈、身份、flake 是否有 `cclan` 與 `sibian-os` 輸入、鎖定的 sibian-os 版本是否在 `rad/main` 上、日誌來源有沒有漂移 |
+| `cclan status` | 每個節點的 `/_node`：跑的程式碼是否就是 flake 鎖定的 pol 版本（指紋由 CClan 從 git 算出，公式與 `server/node.py` 的 `code_rev` 相同），讀到了幾個見證人，`/log/key` 是否就是 vars 裡的鑰匙，`/log/checkpoint?cosigned=1` 上實際有幾份連署；每座城每個網域的 `/hub/_door` 是不是記錄裡的那座城；證書剩餘天數 |
+| `cclan audit` | 用你本機的 pol 檢出跑它自己的 `audit.py`，對每座已建城邦帶 `--tag polis:<城號前 16 位>`，不信任任何節點 |
+| `cclan doctor` | 工具鏈、身份、flake 是否有 `cclan` 與 `pol` 輸入、鎖定的 pol 版本是否在 `rad/main` 上、日誌來源有沒有漂移 |
 | `cclan sunset` | 快閃城市關閉後：統計居民、最後備份、歸檔、把網域從節點拿掉 |
 
 ## 7. 驗證了什麼
 
-«DOCKER-TABLE»
+| 層 | 怎麼驗的 | 結果 |
+| --- | --- | --- |
+| CLI 與編譯器 | `go test ./...`、`gofmt`、`go vet`、範例的 `cclan check` | 通過 |
+| clan 命令 | 組出的每條 `clan` 命令對照當前 clan-cli 的參數 | 一致 |
+| pol 的假設 | 對照 pol `rad/main` 的 `tlog.py`、`node.py`、`city.py`、`record.py`、`install.sh` | 一致 |
+| Nix 求值 | `tests/docker-eval.sh`：真實 clan-core、範例的三臺機器、真實生成 vars | 三臺都求值到完整的 NixOS 系統 |
+
+構建與運行（`BUILD=1`：構建 pol、啟動每個節點、驗證互相連署）在這一輪的 Docker 驗證裡沒有跑完：npm 依賴的下載經代理極慢，改用鏡像取到後，構建在 npm 安裝階段因 peer 依賴要連網而失敗；`nix/sibian/package.nix` 已加上 `--legacy-peer-deps`，尚未重跑確認。
 
 ## 8. 還沒有驗證的
 
-«DOCKER-GAPS»
+- 構建與運行（上面最後一段）還沒有跑通；節點之間互相連署還沒有實際觀察到。
+- 沒有在真實伺服器上 `clan machines install` 過。
+- zuzalu.ink 讀取訂單的介面不在本倉庫裡；目前用申請 JSON 文件代替，接上之後只需把它的輸出交給 `cclan city new --from -`。
+- 城邦選的應用目前只進 registry，pol 還沒有「新城預設安裝哪些應用」的伺服器端設定。
 
 ## 9. 自己跑一遍
 
@@ -372,9 +380,9 @@ cp -r examples/zuzalu /tmp/zuzalu && cd /tmp/zuzalu
 /tmp/cclan plan && /tmp/cclan up seoul && /tmp/cclan city show seoul
 ```
 
-要 Docker。第一次要下載 clan-core、nixpkgs 與 sibian-os 的 npm 依賴，視網絡可能要一小時以上；Nix 商店存在 Docker 卷 `cclan-nix` 裡，之後幾分鐘就跑完：
+要 Docker。第一次要下載 clan-core、nixpkgs 與 pol 的 npm 依賴，視網絡可能要一小時以上；Nix 商店存在 Docker 卷 `cclan-nix` 裡，之後幾分鐘就跑完：
 
 ```bash
-tests/docker-eval.sh                      # sibian-os 的 rad/main
+tests/docker-eval.sh                      # pol 的 rad/main
 SIBIAN_REV=HEAD tests/docker-eval.sh      # 檢出當前所在的分支
 ```

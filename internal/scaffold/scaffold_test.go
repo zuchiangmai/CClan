@@ -8,15 +8,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kurtpan666/cclan/internal/compile"
-	"github.com/kurtpan666/cclan/internal/spec"
-	"github.com/kurtpan666/cclan/internal/toml"
+	"github.com/zuchiangmai/cclan/internal/compile"
+	"github.com/zuchiangmai/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/toml"
 )
 
 var update = flag.Bool("update", false, "rewrite the template's generated files")
 
 // The template ships a cclan/ that matches its cclan.toml, so a federation
-// made with `nix flake init -t github:kurtpan666/cclan` evaluates at once.
+// made with `nix flake init -t github:zuchiangmai/CClan` evaluates at once.
 func TestTemplateGeneratedFiles(t *testing.T) {
 	repo, err := spec.Load("federation")
 	if err != nil {
@@ -108,7 +108,7 @@ func TestInitSibian(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(files["flake.nix"]), `    sibian-os.url = "git+file:///home/me/src/sibian-os";`) {
+	if !strings.Contains(string(files["flake.nix"]), `    pol.url = "git+file:///home/me/src/sibian-os";`) {
 		t.Fatalf("flake.nix:\n%s", files["flake.nix"])
 	}
 }

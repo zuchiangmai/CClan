@@ -3,7 +3,7 @@ package compile
 import (
 	"sort"
 
-	"github.com/kurtpan666/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
 // Registry is the public directory of the federation, served by the

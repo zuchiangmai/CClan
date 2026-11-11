@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kurtpan666/cclan/internal/clan"
-	"github.com/kurtpan666/cclan/internal/ui"
+	"github.com/zuchiangmai/cclan/internal/clan"
+	"github.com/zuchiangmai/cclan/internal/ui"
 )
 
 const testKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDqU/30+TJiydSPzhelWbbqRx3Kawfs866c9xv4q7lTQ bob@example"
@@ -440,7 +440,7 @@ func TestInit(t *testing.T) {
 	}
 	mustContain(t, string(data), `name = "fed"`, `display = "fed"`, `domain = "zu.example"`, `name = "bob"`, testKey)
 	flake, _ := os.ReadFile(filepath.Join(root, "flake.nix"))
-	mustContain(t, string(flake), `sibian-os.url = "git+file:///src/sibian-os";`)
+	mustContain(t, string(flake), `pol.url = "git+file:///src/sibian-os";`)
 	e.dir = root
 	if out, errOut, code := e.run("check"); code != 0 {
 		t.Fatalf("check after init: %s %s", out, errOut)
@@ -454,7 +454,7 @@ func TestDoctor(t *testing.T) {
 	e := newEnv(t)
 	e.runner.Outputs["nix --version"] = "nix (Nix) 2.34.6\n"
 	out, _, _ := e.run("doctor")
-	mustContain(t, out, "Check", "specs", "nix (Nix) 2.34.6", "flake.nix has no `sibian-os` input", "flake.lock does not pin")
+	mustContain(t, out, "Check", "specs", "nix (Nix) 2.34.6", "flake.nix has no `pol` input", "flake.lock does not pin")
 }
 
 func TestDNSZone(t *testing.T) {

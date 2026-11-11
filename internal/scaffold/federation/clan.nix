@@ -6,7 +6,7 @@
 {
   imports = [ (builtins.fromJSON (builtins.readFile ./cclan/clan.json)) ];
 
-  # NixOS configuration for one machine, e.g. a node on a sibian-os branch:
+  # NixOS configuration for one machine, e.g. a node on a pol branch:
   #
   # machines."zuzalu-sg1" = { inputs, pkgs, ... }: {
   #   cclan.sibian.package = inputs.cclan.lib.sibian pkgs inputs.sibian-next "sha256-...";

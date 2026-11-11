@@ -88,7 +88,7 @@
               <p>${esc (get "summary")}</p>
               ${lib.optionalString ((page.cities or [ ]) != [ ]) "<h2>cities</h2><ul>${lib.concatMapStrings city page.cities}</ul>"}
               <p><a href="/.well-known/cclan/registry.json">registry.json</a></p>
-              <footer>sibian-os nodes, deployed with cclan on clan</footer>
+              <footer>pol nodes, deployed with cclan on clan</footer>
               </html>
             '';
             files =

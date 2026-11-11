@@ -1,5 +1,5 @@
 // Package scaffold writes new federations and new cities. The federation
-// template is the same directory `nix flake init -t github:kurtpan666/cclan`
+// template is the same directory `nix flake init -t github:zuchiangmai/CClan`
 // copies, embedded here so both paths produce identical repos.
 package scaffold
 
@@ -24,7 +24,7 @@ type InitOptions struct {
 	// Operator and SSH become the first [[operators]] entry.
 	Operator string
 	SSH      string
-	// Sibian is the flake URL of the sibian-os source, e.g.
+	// Sibian is the flake URL of the pol source, e.g.
 	// git+file:///home/me/src/sibian-os.
 	Sibian string
 }
@@ -36,12 +36,12 @@ var (
 	reDomain   = regexp.MustCompile(`(?m)^domain = "example.org"$`)
 	reOperator = regexp.MustCompile(`(?m)^name = "me"$`)
 	reSSH      = regexp.MustCompile(`(?m)^ssh = "ssh-ed25519 [^"]*replace-me"$`)
-	reSibian   = regexp.MustCompile(`(?m)^(\s*sibian-os\.url = )"[^"]*";$`)
+	reSibian   = regexp.MustCompile(`(?m)^(\s*pol\.url = )"[^"]*";$`)
 )
 
-// SibianSource is where the template's flake finds sibian-os: the project's
+// SibianSource is where the template's flake finds pol: the project's
 // Radicle repository, served over git by any seed that tracks it.
-const SibianSource = "git+https://seed.radicle.xyz/zWQzPAierrUtH1dAY6GViMaWyCJQ.git"
+const SibianSource = "github:zuchiangmai/pol"
 
 // InitFiles returns the files of a new federation keyed by relative path.
 // cclan/clan.json is the template's; callers regenerate it from cclan.toml.

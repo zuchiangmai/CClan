@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"github.com/kurtpan666/cclan/internal/cli"
+	"github.com/zuchiangmai/cclan/internal/cli"
 )
 
 func main() {

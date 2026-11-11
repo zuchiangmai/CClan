@@ -1,3 +1,3 @@
-module github.com/kurtpan666/cclan
+module github.com/zuchiangmai/cclan
 
 go 1.24

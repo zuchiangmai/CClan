@@ -21,7 +21,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/kurtpan666/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
 // Paths of the generated files, relative to the repo root.

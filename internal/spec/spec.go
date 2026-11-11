@@ -3,7 +3,7 @@
 //
 // A city is what an organizer orders on zuzalu.ink: a name, a subdomain, a
 // set of apps, a hosting choice and the identity that may found it. Cities
-// live on sibian-os nodes (serve.py): a shared node hosts several cities,
+// live on pol nodes (serve.py): a shared node hosts several cities,
 // each on its own domain, and a dedicated node belongs to one city. Nodes run
 // on machines, and machines belong to the commons or to a city.
 //
@@ -130,9 +130,9 @@ type Federation struct {
 // Lines remembers where keys were written, for problems found after parsing.
 type Lines map[string]int
 
-// Sibian says where the sibian-os code comes from.
+// Sibian says where the pol code comes from.
 type Sibian struct {
-	Input    string // flake input of the federation that holds the sibian-os checkout
+	Input    string // flake input of the federation that holds the pol checkout
 	Checkout string // a local checkout, for `cclan status` (code) and `cclan audit`
 	NpmHash  string // fetchNpmDeps hash of its package-lock.json
 }
@@ -305,7 +305,7 @@ type App struct {
 	Line     int
 }
 
-// Node is one sibian-os server: serve.py with its hub-data directory, the
+// Node is one pol server: serve.py with its hub-data directory, the
 // iroh relay and a Caddy front. A shared node is declared in cclan.toml as
 // [nodes.<name>] on a commons machine and serves several cities, each on
 // its own domain, with the node's own domain as the door (base.txt). A

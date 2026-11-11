@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kurtpan666/cclan/internal/spec"
+	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
 var update = flag.Bool("update", false, "rewrite the generated files of the example")
