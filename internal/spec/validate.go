@@ -2,6 +2,7 @@ package spec
 
 import (
 	"fmt"
+	"hash/fnv"
 	"net"
 	"net/url"
 	"os"
@@ -26,13 +27,33 @@ var (
 	rePGScheme = regexp.MustCompile(`^postgres(ql)?(\+[a-z0-9]+)?$`)
 	reSRI      = regexp.MustCompile(`^sha256-[A-Za-z0-9+/]{43}=$`)
 	reInput    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*$`)
-	reIdentity = regexp.MustCompile(`^[0-9a-f]{64}$`) // identity and city numbers
-	reAccount  = regexp.MustCompile(`^[0-9a-f]{16}$`) // account: the first 16 hex of an identity
-	reOrigin   = regexp.MustCompile(`^[a-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9._/-]+$`)
-	reVkey     = regexp.MustCompile(`^[^+\s]+\+[0-9a-f]{8}\+[A-Za-z0-9+/]+={0,2}$`)
+	reDIDZu    = regexp.MustCompile(`^did:(zu|plc):[a-z2-7]{24}$`) // did:zu is a fork of did:plc (zu specs/did-zu.md)
+	reDIDWeb   = regexp.MustCompile(`^did:web:[a-z0-9.-]+(%3[aA][0-9]+)?(:[A-Za-z0-9._-]+)*$`)
 	reRegion   = regexp.MustCompile(`^[a-z0-9-]+$`)
-	reSSHDest  = regexp.MustCompile(`^([a-z_][a-z0-9_-]*@)?[A-Za-z0-9.:-]+$`)
 )
+
+// DefaultDirectory is the did:zu directory cities register with.
+const DefaultDirectory = "https://plc.zuzalu.ink"
+
+// Ports of a city's pol host on its machine, all on 127.0.0.1 behind Caddy.
+// Each city gets a stable port from its name, so adding a city never moves
+// another; hosting.port overrides it when two names collide on a machine.
+const (
+	PortBase    = 20000
+	PortSpan    = 9000
+	RelayOffset = 10000 // the city's iroh relay: Port + RelayOffset
+	AskPort     = 19999 // Caddy asks here before it gets a certificate for a handle
+)
+
+// DefaultPort is the port a city's pol host takes unless hosting.port says otherwise.
+func DefaultPort(name string) int {
+	h := fnv.New32a()
+	h.Write([]byte(name))
+	return PortBase + int(h.Sum32()%PortSpan)
+}
+
+// ValidDID reports whether s is a did:zu (or the did:plc it forks) or a did:web.
+func ValidDID(s string) bool { return reDIDZu.MatchString(s) || reDIDWeb.MatchString(s) }
 
 // reservedNames cannot be used for cities: they are clan's built-in tags or
 // would make machine names ambiguous.
@@ -60,16 +81,6 @@ func ReservedNames(fed *Federation) []string {
 // or one city could claim another city's per-tag settings.
 var reservedTagPrefixes = []string{"cclan", "city-", "node-", "region-", "provider-"}
 
-// ServerKeys are the API keys a node may hold for every city (server/keys.py);
-// cities normally bring their own through the Embassy instead.
-var ServerKeys = map[string]string{"deepseek": "deepseek.key", "openrouter": "openrouter.key", "soniox": "soniox.key"}
-
-// Ports a node takes on its machine: serve.py and the iroh relay.
-const (
-	NodePort = 8000
-	IrohPort = 3340
-)
-
 // ValidDomain reports whether s is a lowercase DNS name with at least two labels.
 func ValidDomain(s string) bool { return len(s) <= 253 && reDomain.MatchString(s) }
 
@@ -79,12 +90,6 @@ func ValidName(s string) bool { return len(s) <= 40 && reName.MatchString(s) }
 // ValidSub is zuzalu.ink's rule for a city's subdomain: 3 to 30 characters,
 // lowercase letters, digits and single dashes, no dash at either end.
 func ValidSub(s string) bool { return reSub.MatchString(s) && !strings.Contains(s, "--") }
-
-// ValidIdentity reports whether s is a 64-hex identity or city number.
-func ValidIdentity(s string) bool { return reIdentity.MatchString(s) }
-
-// ValidVkey reports whether s looks like a signed-note verifier key.
-func ValidVkey(s string) bool { return reVkey.MatchString(s) }
 
 func validate(repo *Repo, probs *Problems) {
 	fed := repo.Federation
@@ -148,14 +153,12 @@ func validate(repo *Repo, probs *Problems) {
 		checkMachines(o, ids, probs)
 	}
 	nodeOn := map[string]string{}
-	origins := map[string]string{}
 	for _, n := range repo.Nodes() {
-		checkNode(repo, n, hosts, ports, nodeOn, origins, probs)
+		checkNode(repo, n, ports, nodeOn, probs)
 	}
 	for _, o := range owners {
 		checkBlocks(repo, o, hosts, ports, probs)
 	}
-	checkPeers(fed, origins, probs)
 }
 
 func checkPeople(file, what string, people []Person, store string, probs *Problems) {
@@ -237,7 +240,7 @@ func usePort(ports map[string]map[int]string, probs *Problems, f string, line in
 		return
 	}
 	if ports[machine] == nil {
-		ports[machine] = map[int]string{22: "ssh", 80: "the gateway", 443: "the gateway"}
+		ports[machine] = map[int]string{22: "ssh", 80: "the gateway", 443: "the gateway", 2019: "Caddy's admin API", AskPort: "the handles' certificate check"}
 	}
 	if other, ok := ports[machine][port]; ok {
 		probs.add(f, line, "%s: port %d on machine %s is already used by %s", what, port, machine, other)
@@ -268,7 +271,7 @@ func ownMachine(o *Owner, probs *Problems, line int, what, name string) bool {
 	return true
 }
 
-func checkNode(repo *Repo, n *Node, hosts map[string]string, ports map[string]map[int]string, nodeOn, origins map[string]string, probs *Problems) {
+func checkNode(repo *Repo, n *Node, ports map[string]map[int]string, nodeOn map[string]string, probs *Problems) {
 	f := n.File
 	what := "nodes." + n.Name
 	if !n.Shared() {
@@ -282,91 +285,32 @@ func checkNode(repo *Repo, n *Node, hosts map[string]string, ports map[string]ma
 	}
 	m := n.Host()
 	if other, ok := nodeOn[m.ID]; ok {
-		probs.add(f, n.Line, "%s runs on %s, which already runs node (%s); one node per machine", what, m.ID, other)
+		probs.add(f, n.Line, "%s runs on %s, which already is node (%s); one node per machine, it may hold many cities", what, m.ID, other)
 	}
 	nodeOn[m.ID] = n.Name
-	if m.Host == "" {
-		probs.add(f, n.Line, "%s serves %s, but machine (%s) has no public host", what, n.Domain, n.Machine)
+	cities := repo.CitiesOn(n)
+	if m.Host == "" && len(cities) > 0 {
+		probs.add(f, n.Line, "%s serves cities, but machine (%s) has no public host", what, n.Machine)
 	}
-	usePort(ports, probs, f, n.Line, m.ID, NodePort, what+" (serve.py)")
-	usePort(ports, probs, f, n.Line, m.ID, IrohPort, what+" (iroh relay)")
 	if n.Shared() {
-		switch {
-		case !ValidDomain(n.Domain):
-			probs.add(f, n.Line, "%s.domain (%s) is not a valid domain", what, n.Domain)
-		default:
-			if other, ok := hosts[n.Domain]; ok {
-				probs.add(f, n.Line, "%s.domain (%s) is already served by %s", what, n.Domain, other)
-			}
-			hosts[n.Domain] = "node (" + n.Name + ")"
-		}
-		cities := repo.CitiesOn(n)
 		if n.Capacity > 0 && len(cities) > n.Capacity {
 			probs.add(f, n.Line, "%s holds %d cities but its capacity is %d", what, len(cities), n.Capacity)
 		}
 		if n.Capacity < 0 {
 			probs.add(f, n.Line, "%s.capacity (%d) cannot be negative", what, n.Capacity)
 		}
-		if n.Home != "" {
-			if c := repo.City(n.Home); c == nil || c.Node != n {
-				probs.add(f, n.Line, "%s.home (%s) is not a city on this node", what, n.Home)
-			}
-		}
-	}
-	switch {
-	case !reOrigin.MatchString(n.Origin):
-		probs.add(f, n.Line, "%s.log_origin (%s) must look like <domain>/log", what, n.Origin)
-	default:
-		if other, ok := origins[n.Origin]; ok {
-			probs.add(f, n.Line, "%s: log origin %s is already the log of %s; every node keeps its own log", what, n.Origin, other)
-		}
-		origins[n.Origin] = "node (" + n.Name + ")"
 	}
 	if n.Region != "" && !reRegion.MatchString(n.Region) {
 		probs.add(f, n.Line, "%s.region (%s) must be lowercase letters, digits and dashes", what, n.Region)
 	}
-	for _, list := range []struct {
-		key string
-		ids []string
-	}{{"ai", n.AI}, {"stt", n.STT}} {
-		for _, id := range list.ids {
-			if id != "*" && !reIdentity.MatchString(id) && !reAccount.MatchString(id) {
-				probs.add(f, n.Line, "%s.%s: (%s) must be *, an identity number (64 hex) or an account (16 hex)", what, list.key, id)
-			}
+	for _, c := range cities {
+		line := c.Lines["port"]
+		if c.Port < 1024 || c.Port+RelayOffset > 65535 {
+			probs.add(c.File, line, "hosting.port (%d) must be between 1024 and %d (the relay takes port + %d)", c.Port, 65535-RelayOffset, RelayOffset)
+			continue
 		}
-	}
-	for _, k := range n.Keys {
-		if _, ok := ServerKeys[k]; !ok {
-			probs.add(f, n.Line, "%s.keys: (%s) must be deepseek, openrouter or soniox", what, k)
-		}
-	}
-	if len(n.AI) > 0 && !has(n.Keys, "deepseek") && !has(n.Keys, "openrouter") {
-		probs.add(f, n.Line, "%s.ai lets people use the node's AI key, add \"deepseek\" to %s.keys", what, what)
-	}
-	if len(n.STT) > 0 && !has(n.Keys, "soniox") {
-		probs.add(f, n.Line, "%s.stt lets people use the node's transcription key, add \"soniox\" to %s.keys", what, what)
-	}
-	if n.Pages != "" {
-		u, err := url.Parse(n.Pages)
-		if err != nil || u.Scheme != "https" || u.Host == "" || u.Path != "" {
-			probs.add(f, n.Line, "%s.pages (%s) must be an https:// origin", what, n.Pages)
-		} else {
-			if other, ok := hosts[u.Host]; ok {
-				probs.add(f, n.Line, "%s.pages (%s) is already served by %s", what, u.Host, other)
-			}
-			hosts[u.Host] = "node (" + n.Name + ") pages"
-		}
-	}
-	for _, k := range sortedKeys(n.Env) {
-		if !strings.HasPrefix(k, "SIBIAN_") || !reEnv.MatchString(k) {
-			probs.add(f, n.Line, "%s.env: (%s) must be a SIBIAN_* setting of serve.py", what, k)
-		}
-		if k == "SIBIAN_SITE" || k == "SIBIAN_LOG_ORIGIN" || k == "SIBIAN_IROH_RELAY" {
-			probs.add(f, n.Line, "%s.env: (%s) is set by cclan", what, k)
-		}
-	}
-	if n.Import != "" && !reSSHDest.MatchString(n.Import) {
-		probs.add(f, n.Line, "%s.import (%s) must be an ssh destination like user@host", what, n.Import)
+		usePort(ports, probs, c.File, line, m.ID, c.Port, "city ("+c.Name+") pol host")
+		usePort(ports, probs, c.File, line, m.ID, c.RelayPort(), "city ("+c.Name+") iroh relay")
 	}
 }
 
@@ -527,57 +471,19 @@ func checkBlocks(repo *Repo, o *Owner, hosts map[string]string, ports map[string
 	}
 }
 
-func checkPeers(fed *Federation, origins map[string]string, probs *Problems) {
-	f := fed.File
-	for _, p := range fed.Peers {
-		what := "peers." + p.Name
-		if !ValidName(p.Name) {
-			probs.add(f, p.Line, "peer name (%s) must be lowercase letters, digits and dashes", p.Name)
-		}
-		if u, err := url.Parse(p.URL); err != nil || u.Scheme != "https" || u.Host == "" {
-			probs.add(f, p.Line, "%s.url (%s) must be the node's https:// address", what, p.URL)
-		}
-		if !ValidVkey(p.Log) {
-			probs.add(f, p.Line, "%s.log is not a log vkey; `cclan peer add %s` copies it from /log/key", what, p.URL)
-		} else {
-			if other, ok := origins[p.Origin()]; ok {
-				probs.add(f, p.Line, "%s: log origin %s is already the log of %s", what, p.Origin(), other)
-			}
-			origins[p.Origin()] = "peer (" + p.Name + ")"
-		}
-		if !ValidVkey(p.Witness) {
-			probs.add(f, p.Line, "%s.witness is not a witness vkey; `cclan peer add %s` copies it from /log/key", what, p.URL)
-		}
-	}
-}
-
 func validURL(s string) bool {
 	u, err := url.Parse(s)
 	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != ""
 }
 
 // Warnings are facts about a valid federation that do not stop a deploy
-// but that the operator and the founder should know before the city opens:
-// things pol will refuse on the node the city lives on.
-//
-// A pol server belongs to one city, the one its home.txt names: only
-// that city's residents publish gardens and code sites there or take a
-// short name (server/city.py, hosts_home). A shared node serves several
-// cities, so every city on it but the node's home loses those.
+// but that the operator and the organizer should know before the city
+// opens.
 func (r *Repo) Warnings() Problems {
 	var out Problems
 	for _, c := range r.Active() {
-		n := c.Node
-		if c.Hosting != HostShared || n == nil || n.Home == c.Name || !has(c.Apps, "garden") {
-			continue
-		}
-		const why = "only a node's home city publishes gardens and takes short names there (home.txt)"
-		if n.Home == "" {
-			out.add(c.File, c.Lines["apps"], "(%s) has garden, but the shared node %s has no home city: %s; set nodes.%s.home, or give %s a node of its own",
-				c.Name, n.Name, why, n.Name, c.Name)
-		} else {
-			out.add(c.File, c.Lines["apps"], "(%s) has garden, but the shared node %s belongs to %s: %s; give %s a node of its own",
-				c.Name, n.Name, n.Home, why, c.Name)
+		if len(c.Coordinators) == 0 {
+			out.add(c.File, c.Lines["city"], "(%s) has no coordinators: the city starts with nobody who can admit residents or change its card; add city.coordinators (a did:zu)", c.Name)
 		}
 	}
 	return out

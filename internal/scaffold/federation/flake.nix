@@ -6,10 +6,10 @@
     nixpkgs.follows = "clan-core/nixpkgs";
     cclan.url = "github:zuchiangmai/CClan";
     cclan.inputs.nixpkgs.follows = "nixpkgs";
-    # The pol source every node runs. Pin it like any input:
-    # `nix flake update pol` moves every node to the new revision on
+    # The pol V0.3 source every city runs. Pin it like any input:
+    # `nix flake update pol` moves every city to the new revision on
     # the next `cclan up`. A local checkout works too:
-    #   pol.url = "git+file:///home/me/src/sibian-os";
+    #   pol.url = "git+file:///home/me/src/pol";
     pol.url = "github:zuchiangmai/pol";
     pol.flake = false;
   };
@@ -24,7 +24,7 @@
     }@inputs:
     let
       # The @cclan/* services resolve through the `cclan` input above;
-      # @cclan/sibian finds the pol source through `inputs`.
+      # @cclan/pol finds the pol source through `inputs`.
       clan = clan-core.lib.clan {
         inherit self;
         imports = [ ./clan.nix ];

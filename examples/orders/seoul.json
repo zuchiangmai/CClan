@@ -8,7 +8,7 @@
   "apps": ["garden", "events", "curate", "live", "tape", "archive", "echo", "friends"],
   "hosting": "shared",
   "region": "sg",
-  "founder": "",
+  "coordinator": "",
   "later": true,
   "contact": "@zuseoul",
   "note": "about 40 people"

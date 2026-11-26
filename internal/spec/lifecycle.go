@@ -19,14 +19,15 @@ const (
 )
 
 // Stage is how far an order has come, in the words of zuzalu.ink's
-// progress page (/o/<id>): the operator deploys, the founder founds.
+// progress page (/o/<id>): the operator deploys, the host makes the city's
+// DID on first start, and `cclan city found` records it.
 type Stage string
 
 const (
 	StageDraft     Stage = "approved"  // in the repo, waiting for a machine
 	StageDeploying Stage = "deploying" // placed on a node clan has not installed yet
-	StageReady     Stage = "ready"     // the node runs; waiting for the founder to found the city
-	StageLive      Stage = "live"      // founded: the city number is recorded
+	StageReady     Stage = "ready"     // the machine is installed; the city's DID is not recorded yet
+	StageLive      Stage = "live"      // founded: the city's DID is recorded
 	StageArchived  Stage = "archived"
 )
 
@@ -47,7 +48,7 @@ func (c *City) Stage(installed func(id string) bool) Stage {
 		return StageDraft
 	case !installed(c.Node.Host().ID):
 		return StageDeploying
-	case c.ID == "":
+	case !c.Founded():
 		return StageReady
 	}
 	return StageLive

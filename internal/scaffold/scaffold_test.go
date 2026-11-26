@@ -84,6 +84,17 @@ func TestCity(t *testing.T) {
 	if h := doc.Root["hosting"].(map[string]any); h["mode"] != "shared" || h["node"] != "sg1" {
 		t.Fatalf("hosting = %#v", h)
 	}
+	if city["admit"] != "manual" || city["coordinators"] != nil || city["services"] != nil {
+		t.Fatalf("defaults = %#v", city)
+	}
+	data, _ = City(CityOptions{Name: "open", Node: "sg1", Admit: "open", Handles: true, Services: []string{"ai"}, Coordinators: []string{"did:zu:ewvi7nxzyoun6zhxrhs64oiz"}})
+	if doc, err = toml.Parse("open.toml", data); err != nil {
+		t.Fatalf("%v\n%s", err, data)
+	}
+	city = doc.Root["city"].(map[string]any)
+	if city["admit"] != "open" || city["handles"] != true || len(city["services"].([]any)) != 1 || len(city["coordinators"].([]any)) != 1 {
+		t.Fatalf("city = %#v", city)
+	}
 	// A dedicated city with a host gets a machine and a node.
 	data, _ = City(CityOptions{Name: "own", Hosting: "dedicated", Host: "192.0.2.5", Steward: "carol", StewardSSH: "ssh-ed25519 AAAA carol"})
 	doc, err = toml.Parse("own.toml", data)
@@ -103,13 +114,17 @@ func TestCity(t *testing.T) {
 	}
 }
 
-func TestInitSibian(t *testing.T) {
-	files, err := InitFiles(InitOptions{Name: "zu", Domain: "zu.example", Sibian: "git+file:///home/me/src/sibian-os"})
+func TestInitPol(t *testing.T) {
+	files, err := InitFiles(InitOptions{Name: "zu", Domain: "zu.example", Pol: "git+file:///home/me/src/pol", Directory: "https://devplc.zuzalu.ink"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(files["flake.nix"]), `    pol.url = "git+file:///home/me/src/sibian-os";`) {
+	if !strings.Contains(string(files["flake.nix"]), `    pol.url = "git+file:///home/me/src/pol";`) {
 		t.Fatalf("flake.nix:\n%s", files["flake.nix"])
+	}
+	fed, err := spec.ParseFederation("cclan.toml", files["cclan.toml"])
+	if err != nil || fed.Pol.Directory != "https://devplc.zuzalu.ink" {
+		t.Fatalf("directory = %+v, %v", fed.Pol, err)
 	}
 }
 

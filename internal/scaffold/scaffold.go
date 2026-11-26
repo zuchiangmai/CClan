@@ -24,9 +24,12 @@ type InitOptions struct {
 	// Operator and SSH become the first [[operators]] entry.
 	Operator string
 	SSH      string
-	// Sibian is the flake URL of the pol source, e.g.
-	// git+file:///home/me/src/sibian-os.
-	Sibian string
+	// Pol is the flake URL of the pol V0.3 source, e.g.
+	// git+file:///home/me/src/pol.
+	Pol string
+	// Directory is the did:zu directory cities register with (default
+	// https://plc.zuzalu.ink).
+	Directory string
 }
 
 // Template defaults that InitFiles replaces.
@@ -36,12 +39,12 @@ var (
 	reDomain   = regexp.MustCompile(`(?m)^domain = "example.org"$`)
 	reOperator = regexp.MustCompile(`(?m)^name = "me"$`)
 	reSSH      = regexp.MustCompile(`(?m)^ssh = "ssh-ed25519 [^"]*replace-me"$`)
-	reSibian   = regexp.MustCompile(`(?m)^(\s*pol\.url = )"[^"]*";$`)
+	rePol      = regexp.MustCompile(`(?m)^(\s*pol\.url = )"[^"]*";$`)
+	reDir      = regexp.MustCompile(`(?m)^directory = "https://plc.zuzalu.ink"$`)
 )
 
-// SibianSource is where the template's flake finds pol: the project's
-// Radicle repository, served over git by any seed that tracks it.
-const SibianSource = "github:zuchiangmai/pol"
+// PolSource is where the template's flake finds pol V0.3.
+const PolSource = "github:zuchiangmai/pol"
 
 // InitFiles returns the files of a new federation keyed by relative path.
 // cclan/clan.json is the template's; callers regenerate it from cclan.toml.
@@ -59,8 +62,8 @@ func InitFiles(o InitOptions) (map[string][]byte, error) {
 		if rel == "cclan.toml" {
 			data = personalise(data, o)
 		}
-		if rel == "flake.nix" && o.Sibian != "" {
-			data = reSibian.ReplaceAll(data, []byte("${1}"+strings.ReplaceAll(nixString(o.Sibian), "$", "$$")+";"))
+		if rel == "flake.nix" && o.Pol != "" {
+			data = rePol.ReplaceAll(data, []byte("${1}"+strings.ReplaceAll(nixString(o.Pol), "$", "$$")+";"))
 		}
 		out[rel] = data
 		return nil
@@ -88,6 +91,9 @@ func personalise(data []byte, o InitOptions) []byte {
 	}
 	if o.SSH != "" {
 		s = reSSH.ReplaceAllLiteralString(s, "ssh = "+Quote(o.SSH))
+	}
+	if o.Directory != "" {
+		s = reDir.ReplaceAllLiteralString(s, "directory = "+Quote(o.Directory))
 	}
 	return []byte(s)
 }
@@ -141,12 +147,15 @@ type CityOptions struct {
 	Timezone string
 	Location string
 
-	Plan     string
-	Apps     []string
-	Founders []string
-	Order    string
-	Contact  string
-	Note     string
+	Plan         string
+	Apps         []string
+	Services     []string // nil: derived from the apps
+	Coordinators []string
+	Admit        string
+	Handles      bool
+	Order        string
+	Contact      string
+	Note         string
 
 	Hosting  string // shared or dedicated
 	Node     string // shared: the node
@@ -165,7 +174,7 @@ var cityTemplate = template.Must(template.New("city").Funcs(template.FuncMap{"q"
 # Written by ` + "`cclan city new`" + `. Edit freely, then run ` + "`cclan check`" + ` and
 # ` + "`cclan plan`" + `. Nothing is deployed until ` + "`cclan up {{.Name}} --write`" + `.
 
-version = 2
+version = 3
 
 [city]
 name = {{q .Name}}
@@ -189,13 +198,22 @@ plan = {{q .Plan}}
 {{- if eq .Plan "custom"}}
 apps = {{list .Apps}}
 {{- end}}
-{{- if .Founders}}
-# Who may found the city on its node: the identity number from Town hall ›
-# Identity. Once ` + "`cclan city found`" + ` records the city number, they come off
-# founders.txt again.
-founders = {{list .Founders}}
+{{- if .Services}}
+# Host services, each with the API keys clan vars asks for once.
+services = {{list .Services}}
+{{- end}}
+# manual: coordinators admit who asks to join; open: everyone is admitted.
+admit = {{q .Admit}}
+{{- if .Handles}}
+# Every resident name is also <name>.<domain>: needs *.<domain> in DNS.
+handles = true
+{{- end}}
+{{- if .Coordinators}}
+# The city appoints these as coordinators when its host first starts: the
+# did:zu under Settings › Identity of the organizer.
+coordinators = {{list .Coordinators}}
 {{- else}}
-# founders = ["<64 hex: Town hall › Identity of the organizer>"]   # cclan city founder {{.Name}} <id>
+# coordinators = ["did:zu:..."]   # cclan city coordinator {{.Name}} <did>
 {{- end}}
 {{- if .Order}}
 order = {{q .Order}}
@@ -254,8 +272,7 @@ disk = {{q .Disk}}
 # disk = "/dev/disk/by-id/..."
 {{- end}}
 
-# serve.py on the machine above, answering on the city's domain. The log
-# origin defaults to <domain>/log and never changes once the node runs.
+# The city's pol host runs on the machine above, on the city's domain.
 [node]
 {{- end}}
 `))
@@ -287,6 +304,9 @@ func City(o CityOptions) ([]byte, error) {
 	}
 	if o.Plan == "" {
 		o.Plan = "gathering"
+	}
+	if o.Admit == "" {
+		o.Admit = "manual"
 	}
 	var buf bytes.Buffer
 	if err := cityTemplate.Execute(&buf, o); err != nil {

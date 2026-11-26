@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "federation": {
     "name": "zuzalu",
     "display": "Zuzalu",
@@ -31,39 +31,25 @@
     "tokyo"
   ],
   "portal": "https://zuzalu.ink",
+  "directory": "https://plc.zuzalu.ink",
   "nodes": [
     {
       "name": "chiangmai",
-      "url": "https://zuchiangmai.com",
       "hosting": "dedicated",
       "region": "th",
       "cities": [
         "chiangmai"
-      ],
-      "origin": "sibian-os.exe.xyz/log",
-      "log": "sibian-os.exe.xyz/log+23943add+AUMdJfrs5G2XxTAeh5Ndz2QR/6r+kSuYxJF9pARbuN6j",
-      "witness": "sibian-os.exe.xyz/witness+f984f0d7+BLaiSXt8S/MuAqSOYv4ybypt85RPZ7UCAqh0pd4QhoDl"
+      ]
     },
     {
       "name": "sg1",
-      "url": "https://sg1.zuzalu.ink",
       "hosting": "shared",
       "region": "sg",
+      "capacity": 20,
       "cities": [
         "lanna",
         "tokyo"
-      ],
-      "origin": "sg1.zuzalu.ink/log",
-      "log": "sg1.zuzalu.ink/log+88f3d296+Afhi4TXm3R4gIZzgyBAQP6QyChgrk0agy3G0HYrr3C4K",
-      "witness": "sg1.zuzalu.ink/witness+100097b4+BJeqIHdI2iG0N8YnrTXKPtn6WISWWthD3cJf98BR9Xwq"
-    }
-  ],
-  "peers": [
-    {
-      "name": "localfirst",
-      "url": "https://localfirst-city.exe.xyz",
-      "log": "localfirst-city.exe.xyz/log+ac8e34f3+AUPvLXYw5uR4wkIoRhO6HqXtd+JzpasK867RnCIKM4Mv",
-      "witness": "localfirst-city.exe.xyz/witness+203c1c89+BFwgYeSDCOPZQwFIhOV4FH2ZRFtbntbzGu7T51uosomx"
+      ]
     }
   ],
   "cities": [
@@ -74,7 +60,6 @@
       "lang": "zh-CN",
       "url": "https://zuchiangmai.com",
       "aliases": [
-        "pol.4seas.xyz",
         "chiangmai.zuzalu.ink"
       ],
       "kind": "permanent",
@@ -98,11 +83,9 @@
         "aide"
       ],
       "status": "active",
-      "stage": "live",
-      "founders": [
-        "733dcf9059c773ea9c902704980e1727d2dee7fe996ea7ad73d468c7bd99f7de"
-      ],
-      "id": "a53344a58e416ba9439fb91f91b3e548f76f837b2e890c38fff35958273626c3"
+      "stage": "ready",
+      "admit": "manual",
+      "handles": true
     },
     {
       "name": "lanna",
@@ -133,7 +116,8 @@
       ],
       "order": "o_9q1mz",
       "status": "active",
-      "stage": "ready"
+      "stage": "ready",
+      "admit": "open"
     },
     {
       "name": "montenegro",
@@ -157,7 +141,8 @@
         "friends"
       ],
       "status": "archived",
-      "stage": "archived"
+      "stage": "archived",
+      "admit": "manual"
     },
     {
       "name": "tokyo",
@@ -185,9 +170,7 @@
       "order": "o_7f3k2",
       "status": "active",
       "stage": "ready",
-      "founders": [
-        "5f2b8c0d9e1a4b3c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e"
-      ]
+      "admit": "manual"
     }
   ]
 }

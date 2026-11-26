@@ -1,8 +1,8 @@
 # montenegro: Zuzalu 2023, archived.
 #
-# Its domain is off the node; the residents keep their visas and stamps.
+# Its domain is off the node; its data stays in the backups.
 
-version = 2
+version = 3
 
 [city]
 name = "montenegro"

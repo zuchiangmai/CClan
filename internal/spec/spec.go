@@ -1,11 +1,13 @@
 // Package spec is the CClan data model: one federation (cclan.toml) and any
 // number of city-states (cities/<name>.toml).
 //
-// A city is what an organizer orders on zuzalu.ink: a name, a subdomain, a
-// set of apps, a hosting choice and the identity that may found it. Cities
-// live on pol nodes (serve.py): a shared node hosts several cities,
-// each on its own domain, and a dedicated node belongs to one city. Nodes run
-// on machines, and machines belong to the commons or to a city.
+// A city is what an organizer orders on zuzalu.ink: a name, a domain, a set
+// of apps, a hosting choice and the coordinators (did:zu or did:web) the city
+// appoints when it starts. Every city is one pol V0.3 host process with its
+// own city DID, data directory, port and iroh relay (pol runs one city per
+// host). A node is a machine that runs such hosts: a shared node of the
+// commons runs several cities side by side, a dedicated node belongs to one
+// city. Machines belong to the commons or to a city.
 //
 // The model only describes intent. internal/compile turns it into clan-core
 // inventory, and clan does every deployment step.
@@ -19,7 +21,7 @@ import (
 )
 
 // Version is the spec format version this build understands.
-const Version = 2
+const Version = 3
 
 // Repo is a loaded federation repository.
 type Repo struct {
@@ -114,34 +116,26 @@ type Federation struct {
 	InfraDomain string // clan meta.domain: <machine>.<infra_domain>
 	Summary     string
 	ACMEEmail   string
-	Reserved    []string // names no city may take; also every node's reserved.txt
-	Blocked     []string // identities whose gardens every node closes (blocked.txt)
+	Reserved    []string // names no city may take
 
-	Sibian    Sibian
-	Witness   Witness
+	Pol       Pol
 	Secrets   Secrets
 	Operators []Person
 	Commons   Owner
 	Nodes     []*Node // shared nodes, on commons machines
-	Peers     []*Peer // sibian nodes outside this repository
 	Lines     Lines
 }
 
 // Lines remembers where keys were written, for problems found after parsing.
 type Lines map[string]int
 
-// Sibian says where the pol code comes from.
-type Sibian struct {
-	Input    string // flake input of the federation that holds the pol checkout
-	Checkout string // a local checkout, for `cclan status` (code) and `cclan audit`
-	NpmHash  string // fetchNpmDeps hash of its package-lock.json
-}
-
-// Witness is the federation's transparency-log policy: every node cosigns
-// every other node's checkpoints, and each node asks for Quorum of them.
-type Witness struct {
-	Quorum int
-	Line   int
+// Pol says where the pol V0.3 code comes from and which did:zu directory
+// the cities register with.
+type Pol struct {
+	Input     string // flake input of the federation that holds the pol checkout
+	Checkout  string // a local checkout, for `cclan status` (code)
+	NpmHash   string // fetchNpmDeps hash of its package-lock.json
+	Directory string // did:zu directory (PLC fork), e.g. https://plc.zuzalu.ink
 }
 
 // Secrets selects the clan vars backend.
@@ -243,7 +237,7 @@ func (m *Machine) Target() string {
 	return t
 }
 
-// Blocks are the services an owner runs besides its sibian node. The
+// Blocks are the services an owner runs besides its pol cities. The
 // commons runs the portal (the order site with the registry), the backup
 // vault, monitoring and the mesh; any owner may run container apps.
 type Blocks struct {
@@ -305,28 +299,18 @@ type App struct {
 	Line     int
 }
 
-// Node is one pol server: serve.py with its hub-data directory, the
-// iroh relay and a Caddy front. A shared node is declared in cclan.toml as
-// [nodes.<name>] on a commons machine and serves several cities, each on
-// its own domain, with the node's own domain as the door (base.txt). A
-// dedicated node is a city's [node] table on the city's machine: the city's
-// domain is the node's domain and, once founded, its home (home.txt).
+// Node is a machine that runs pol hosts, one per city placed on it. A
+// shared node is declared in cclan.toml as [nodes.<name>] on a commons
+// machine and runs several cities, each with its own port, data directory
+// and domain; zuzalu.ink orders for its region land there. A dedicated node
+// is a city's [node] table on the city's own machine.
 type Node struct {
 	Name     string // [nodes.<name>], or the city name for a dedicated node
 	City     *City  // the city of a dedicated node; nil for a shared node
 	Owner    *Owner // the commons, or the city
 	Machine  string // the owner's machine that runs the node
-	Domain   string // where the node answers; the log origin is derived from it
-	Origin   string // transparency-log origin, fixed forever once the node starts
 	Region   string // zuzalu.ink's data-center choice; orders for it land here
 	Capacity int    // shared nodes: how many cities placement may put here
-	Home     string // shared nodes: the city whose door the node's domain is
-	AI       []string
-	STT      []string
-	Keys     []string // server-wide API keys asked once: deepseek, openrouter, soniox
-	Pages    string   // https:// origin that serves people's code sites (pages.txt)
-	Env      map[string]string
-	Import   string // ssh destination of an existing node whose hub-data moves here
 	File     string
 	Line     int
 }
@@ -342,36 +326,6 @@ func (n *Node) Host() *Machine {
 	return n.Owner.Machine(n.Machine)
 }
 
-// URL is the node's own address.
-func (n *Node) URL() string { return "https://" + n.Domain }
-
-// LogName is the signed-note name of the node's log, "<origin>".
-func (n *Node) LogName() string { return n.Origin }
-
-// WitnessName is the signed-note name the node cosigns with, C2SP style:
-// the host part of the origin followed by /witness (server/tlog.py).
-func (n *Node) WitnessName() string {
-	host, _, _ := strings.Cut(n.Origin, "/")
-	return host + "/witness"
-}
-
-// Peer is a sibian node outside this repository, e.g. one that still runs
-// on exe.dev. Every node of the federation witnesses it and lists it as a
-// witness, so its operator only has to add the federation's nodes back.
-type Peer struct {
-	Name    string
-	URL     string // https://...
-	Log     string // log vkey, "<origin>+<id>+<key>" from /log/key
-	Witness string // witness vkey from /log/key
-	Line    int
-}
-
-// Origin is the peer's log origin, the name part of its log vkey.
-func (p *Peer) Origin() string {
-	name, _, _ := strings.Cut(p.Log, "+")
-	return name
-}
-
 // City kinds, statuses and hosting modes.
 const (
 	CityPermanent  = "permanent"
@@ -380,10 +334,12 @@ const (
 	StatusArchived = "archived"
 	HostShared     = "shared"
 	HostDedicated  = "dedicated"
+	AdmitManual    = "manual"
+	AdmitOpen      = "open"
 )
 
 // City is a city-state: a permanent community or a pop-up village. Its
-// fields follow the zuzalu.ink order: community, apps, hosting, founder.
+// fields follow the zuzalu.ink order: community, apps, hosting, coordinators.
 type City struct {
 	Owner
 	Display  string
@@ -397,8 +353,12 @@ type City struct {
 	Opens    *Date
 	Closes   *Date
 
-	Founders []string // identity numbers (64 hex) allowed to found the city on its node
-	ID       string   // city number of the founded city, recorded by `cclan city found`
+	Coordinators []string // did:zu or did:web the city appoints when it starts (pol cities.appoint)
+	DID          string   // the city's own DID, recorded by `cclan city found` from /.well-known/pol-city
+	Admit        string   // manual: coordinators admit joins; open: every join is admitted
+	Handles      bool     // every resident name is also <name>.<domain> (pol garden.domain)
+	Services     []string // host services the city turns on: ai, stt, art, link, geo, social, sola
+	Port         int      // the pol host's port on 127.0.0.1; the iroh relay takes Port+RelayOffset
 
 	Plan    string   // zuzalu.ink preset: gathering, village, minimal, custom
 	Apps    []string // optional apps chosen in the order
@@ -419,6 +379,15 @@ func (c *City) URL() string { return "https://" + c.Domain }
 
 // Hosts are every domain that opens the city.
 func (c *City) Hosts() []string { return append([]string{c.Domain}, c.Aliases...) }
+
+// RelayPort is where the city's iroh relay listens on 127.0.0.1.
+func (c *City) RelayPort() int { return c.Port + RelayOffset }
+
+// DataDir is the city's pol data directory on its machine.
+func (c *City) DataDir() string { return "/var/lib/pol/" + c.Name }
+
+// Founded reports whether the city's DID is recorded.
+func (c *City) Founded() bool { return c.DID != "" }
 
 // Date is a calendar date (no time of day).
 type Date struct{ time.Time }

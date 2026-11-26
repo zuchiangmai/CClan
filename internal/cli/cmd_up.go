@@ -170,9 +170,9 @@ func runUp(c *Ctx, fs *flag.FlagSet, args []string) error {
 		}
 	}
 	for _, city := range sel.cities {
-		if steps := nextSteps(city, city.Stage(installedIn(repo.Root))); len(steps) > 0 && city.ID == "" {
+		if steps := nextSteps(city, city.Stage(installedIn(repo.Root))); len(steps) > 0 && !city.Founded() {
 			u.Println()
-			u.Printf("(%s) waits for its founder:\n", city.Name)
+			u.Printf("(%s) next:\n", city.Name)
 			for _, s := range steps {
 				u.Println("  " + s)
 			}
@@ -240,21 +240,18 @@ func deploySteps(repo *spec.Repo, sel selection, states []fileState, install boo
 	}
 	sort.Strings(update)
 	if len(update) > 0 {
-		// New nodes get their log keys from vars generate; generating again
-		// hands those keys to every other node before anything switches.
-		steps = append(steps, cmdStep(clan.VarsGenerate(update)),
-			step{gen: true, regen: true, text: "cclan gen --write", why: "pick up new node log keys"},
-			cmdStep(clan.Update(update)))
+		// vars generate asks once for every new city's API keys (clan vars
+		// prompts, empty allowed) before any machine switches.
+		steps = append(steps, cmdStep(clan.VarsGenerate(update)), cmdStep(clan.Update(update)))
 	}
 	if len(fresh) > 0 {
-		// `clan machines install` generates the machine's vars (a node's log
-		// keys) and records installedAt, which moves its cities to `ready`.
-		// The machines it installs were built before that, so compile again
-		// and redeploy once they are up.
+		// `clan machines install` generates the machine's vars (its cities'
+		// API keys) and records installedAt, which moves its cities to
+		// `ready`; compile again so the registry shows the new stages.
 		if len(update) == 0 {
-			steps = append(steps, step{gen: true, regen: true, text: "cclan gen --write", why: "record the new log keys and stages"})
+			steps = append(steps, step{gen: true, regen: true, text: "cclan gen --write", why: "record the new stages"})
 		}
-		notes = append(notes, fmt.Sprintf("(%s) is installed from scratch: once it has rebooted, run `cclan up --write` again to publish the new stages and let every node cosign the new logs",
+		notes = append(notes, fmt.Sprintf("(%s) is installed from scratch: once it has rebooted, its hosts make their city DIDs; run `cclan city found <city> --write` for each, then `cclan up --write`",
 			strings.Join(fresh, ", ")))
 	}
 	return steps, notes, nil
@@ -264,11 +261,7 @@ func deploySteps(repo *spec.Repo, sel selection, states []fileState, install boo
 // city the address it answers on.
 func endpointsOf(repo *spec.Repo, o *spec.Owner) []string {
 	var out []string
-	if o.Kind == spec.KindCommons {
-		for _, n := range repo.Federation.Nodes {
-			out = append(out, n.URL())
-		}
-	} else if city := repo.City(o.Name); city != nil && city.Node != nil {
+	if city := repo.City(o.Name); o.Kind == spec.KindCity && city != nil && city.Node != nil {
 		out = append(out, city.URL())
 	}
 	b := o.Blocks

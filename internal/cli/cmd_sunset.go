@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/zuchiangmai/cclan/internal/clan"
-	"github.com/zuchiangmai/cclan/internal/probe"
 	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
@@ -16,11 +15,11 @@ var sunsetCmd = &command{
 	name:    "sunset",
 	args:    "{city}",
 	summary: "Backs up and archives a pop-up city after its window closes",
-	about: "Counts the city's residents (their visas, stamps and gardens are signed records\n" +
-		"they keep), takes a final `clan backups create` of the node the city lives on, sets\n" +
-		"status = \"archived\" in the city file and regenerates cclan/. The city's domains\n" +
-		"leave its node's Caddy; on a shared node its records stay where they are. A\n" +
-		"dedicated machine leaves the inventory: delete it once the backup is verified.",
+	about: "Takes a final `clan backups create` of the node the city lives on (its pol data\n" +
+		"and city keys), sets status = \"archived\" in the city file and regenerates cclan/.\n" +
+		"The city's pol host, relay and domains leave its node; residents keep their own\n" +
+		"records on their devices. A dedicated machine leaves the inventory: delete it once\n" +
+		"the backup is verified.",
 	example: []string{"cclan sunset lanna", "cclan sunset lanna --write"},
 	write:   true,
 	flags: func(fs *flag.FlagSet) {
@@ -110,18 +109,9 @@ func runSunset(c *Ctx, fs *flag.FlagSet, args []string) error {
 	u := c.UI
 	u.Header("sunset " + city.Name)
 	u.Println()
-	if city.Node != nil && city.ID != "" {
-		var d struct {
-			Here *struct {
-				Members int `json:"members"`
-			} `json:"here"`
-		}
-		if err := getJSON(c, city.URL()+"/hub/_door", &d); err == nil && d.Here != nil {
-			u.Printf("(%s) %s on %s\n", city.Name, plural(d.Here.Members, "resident", "residents"), city.URL())
-		} else if err != nil {
-			u.Printf("(%s) could not ask the door: %s\n", city.Name, probe.Short(err))
-		}
-		u.Println(u.Dim("visas, stamps and gardens are signed records the residents keep; an allied city's server keeps a mirror of the city's tags"))
+	if city.Node != nil && city.Founded() {
+		u.Printf("(%s) city %s on %s\n", city.Name, city.DID, city.URL())
+		u.Println(u.Dim("residents keep their own records on their devices (pol is local-first); the backup keeps the host's copy and the city keys"))
 		u.Println()
 	}
 	var steps []step
@@ -148,7 +138,7 @@ func runSunset(c *Ctx, fs *flag.FlagSet, args []string) error {
 	case city.Node != nil && city.Node.Shared():
 		steps = append(steps, step{text: "cclan up commons --write", why: "then: take its domains off " + city.Node.Name + ", update the registry", note: true})
 	case city.Node != nil:
-		steps = append(steps, step{text: "cclan up --write", why: "then: the other nodes stop cosigning its log, the registry drops it", note: true})
+		steps = append(steps, step{text: "cclan up commons --write", why: "then: the registry lists it as archived", note: true})
 	}
 	var rows [][]string
 	for i, s := range steps {

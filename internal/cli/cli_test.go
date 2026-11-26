@@ -121,7 +121,10 @@ func TestHome(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "cclan\n=====\n") {
 		t.Fatalf("code %d, out:\n%s", code, out)
 	}
-	mustContain(t, out, "DESCRIPTION", "COMMANDS", "SEE ALSO", "NOTICE:", "city new {name}", "city found {name}", "node import {node}", "peer add {url}", "audit [node...]")
+	mustContain(t, out, "DESCRIPTION", "COMMANDS", "SEE ALSO", "NOTICE:", "city new {name}", "city found {name}", "city coordinator {name} {did}", "node show {node}", "web")
+	if strings.Contains(out, "audit") || strings.Contains(out, "peer add") || strings.Contains(out, "node import") || strings.Contains(out, "Embassy") {
+		t.Fatalf("V0.2 commands are gone:\n%s", out)
+	}
 	if _, errOut, code := e.run("bogus"); code != 2 || !strings.Contains(errOut, `unknown command "bogus"`) {
 		t.Fatalf("bogus: %d %s", code, errOut)
 	}
@@ -136,14 +139,16 @@ func TestCityLsAndShow(t *testing.T) {
 	if code != 0 {
 		t.Fatal(out)
 	}
-	mustContain(t, out, "chiangmai   live      own node", "tokyo       ready     node sg1", "montenegro  archived")
+	mustContain(t, out, "chiangmai   ready     own node", "tokyo       ready     node sg1", "montenegro  archived")
 	out, _, _ = e.run("city", "show", "tokyo")
-	mustContain(t, out, "https://tokyo.zuzalu.ink", "zuzalu-sg1", "@zutokyo",
-		"founder:  Embassy › Found a city", "founder:  Embassy › Council › Foundations › Server › Add https://tokyo.zuzalu.ink",
-		"cclan city found tokyo --write")
-	// tokyo chose garden on a shared node that is no city's home.
-	_, errOut, _ := e.run("city", "show", "tokyo")
-	mustContain(t, errOut, "warn: (tokyo) has garden, but the shared node sg1 has no home city", "set nodes.sg1.home")
+	mustContain(t, out, "https://tokyo.zuzalu.ink", "zuzalu-sg1", "@zutokyo", "/var/lib/pol/tokyo",
+		"did:zu:ewvi7nxzyoun6zhxrhs64oiz", "DEEPSEEK_API_KEY SONIOX_API_KEY  (clan vars prompts)",
+		"cclan city found tokyo --write", "sign in with the coordinator identity")
+	// lanna has nobody to appoint yet.
+	_, errOut, _ := e.run("city", "show", "lanna")
+	mustContain(t, errOut, "warn: (lanna) has no coordinators")
+	out, _, _ = e.run("city", "show", "lanna")
+	mustContain(t, out, "cclan city coordinator lanna <did:zu> --write")
 	out, _, _ = e.run("city", "show", "tokyo", "--json")
 	if strings.Contains(out, "@zutokyo") || !strings.Contains(out, `"stage": "ready"`) {
 		t.Fatalf("json is the registry entry:\n%s", out)
@@ -160,7 +165,7 @@ func TestCheckGenPlan(t *testing.T) {
 		OK       bool     `json:"ok"`
 		Warnings []string `json:"warnings"`
 	}
-	if err := json.Unmarshal([]byte(out), &res); err != nil || !res.OK || len(res.Warnings) != 2 {
+	if err := json.Unmarshal([]byte(out), &res); err != nil || !res.OK || len(res.Warnings) != 1 {
 		t.Fatalf("check --json: %v %s", err, out)
 	}
 	// One more alias for tokyo: Caddy on the shared node changes, and the
@@ -186,7 +191,7 @@ func TestCheckGenPlan(t *testing.T) {
 	}
 	// A city's plan covers its node and the portal, whose registry lists it.
 	out, _, _ = e.run("plan", "tokyo")
-	mustContain(t, out, "cclan-sibian", "zuzalu-portal", "(zuzalu-hub) is updated too", "clan machines update zuzalu-hub zuzalu-sg1")
+	mustContain(t, out, "cclan-pol", "zuzalu-portal", "(zuzalu-hub) is updated too", "clan machines update zuzalu-hub zuzalu-sg1")
 	if out, _, code := e.run("gen", "--write"); code != 0 || !strings.Contains(out, "written") {
 		t.Fatal(out)
 	}
@@ -197,13 +202,18 @@ func TestCheckGenPlan(t *testing.T) {
 
 func TestCityNew(t *testing.T) {
 	e := newEnv(t)
-	out, errOut, code := e.run("city", "new", "berlin", "--name", "Zuzalu Berlin", "--apps", "+sola,-tape", "--founder", strings.Repeat("ab", 32), "--write")
+	out, errOut, code := e.run("city", "new", "berlin", "--name", "Zuzalu Berlin", "--apps", "+sola,-tape",
+		"--coordinator", "did:zu:ewvi7nxzyoun6zhxrhs64oiz", "--admit", "open", "--handles", "--services", "ai,sola", "--write")
 	if code != 0 {
 		t.Fatalf("%s %s", out, errOut)
 	}
 	mustContain(t, out, "placed on sg1", "cities/berlin.toml", "stage ready, on node sg1", "https://berlin.zuzalu.ink")
 	data, _ := os.ReadFile(filepath.Join(e.dir, "cities", "berlin.toml"))
-	mustContain(t, string(data), `plan = "custom"`, `"sola"`, `node = "sg1"`, `founders = ["abab`)
+	mustContain(t, string(data), `plan = "custom"`, `"sola"`, `node = "sg1"`, `coordinators = ["did:zu:ewvi7nxzyoun6zhxrhs64oiz"]`,
+		`admit = "open"`, `handles = true`, `services = ["ai", "sola"]`)
+	if _, errOut, code := e.run("city", "new", "rome", "--coordinator", strings.Repeat("ab", 32)); code != 1 || !strings.Contains(errOut, "is not a did:zu or did:web") {
+		t.Fatalf("V0.2 identity as coordinator: %d %s", code, errOut)
+	}
 	if strings.Contains(string(data), `"tape"`) {
 		t.Fatalf("tape was dropped:\n%s", data)
 	}
@@ -216,7 +226,8 @@ func TestCityNew(t *testing.T) {
 		t.Fatalf("%s %s", out, errOut)
 	}
 	data, _ = os.ReadFile(filepath.Join(e2.dir, "cities", "seoul.toml"))
-	mustContain(t, string(data), `display = "Zuzalu Seoul"`, `lang = "ko"`, `plan = "minimal"`, `order = "o_1"`, `contact = "a@b.c"`, `# founders = [`)
+	mustContain(t, string(data), `display = "Zuzalu Seoul"`, `lang = "ko"`, `plan = "minimal"`, `order = "o_1"`, `contact = "a@b.c"`, `# coordinators = [`,
+		`services = ["link", "geo", "sola"]`)
 
 	// An order that names a plan but no apps gets the plan's apps.
 	order = `{"id":"o_2","name":"Zuzalu Taipei","sub":"taipei","plan":"village","apps":[],"hosting":"shared","region":"sg"}`
@@ -238,7 +249,7 @@ func TestCityNew(t *testing.T) {
 		t.Fatalf("the new cities need a gen: %d %s", code, errOut)
 	}
 	out, _, _ = e.run("node", "show", "zurich")
-	mustContain(t, out, "dedicated to (zurich)", "zu.ch/log", "pending")
+	mustContain(t, out, "dedicated to (zurich)", "zurich", "zu.ch", "manual")
 
 	if _, errOut, code := e.run("city", "new", "x"); code != 1 || !strings.Contains(errOut, "not a valid city name") {
 		t.Fatalf("short name: %d %s", code, errOut)
@@ -257,36 +268,53 @@ func (e *env) runIn(stdin string, args ...string) (string, string, int) {
 	return e.run(args...)
 }
 
-func TestFounderAndFound(t *testing.T) {
+func TestCoordinatorAndFound(t *testing.T) {
 	e := newEnv(t)
-	id := strings.Repeat("cd", 32)
-	out, errOut, code := e.run("city", "founder", "lanna", id, "--write")
+	did := "did:zu:abcdefghijklmnopqrstuvwx"
+	out, errOut, code := e.run("city", "coordinator", "lanna", did, "--write")
 	if code != 0 {
 		t.Fatalf("%s %s", out, errOut)
 	}
 	data, _ := os.ReadFile(filepath.Join(e.dir, "cities", "lanna.toml"))
-	mustContain(t, string(data), `founders = ["`+id+`"]`)
-
-	// The door does not know the city yet; the node lists it over ssh.
-	city := strings.Repeat("ef", 32)
-	e.runner.Outputs["ssh root@203.0.113.20 sibian-cities"] = `{"id":"` + strings.Repeat("11", 32) + `","founder":"` + strings.Repeat("99", 32) + `"}` + "\n" +
-		`{"id":"` + city + `","founder":"` + id + `","name":"Lanna"}` + "\n"
-	out, errOut, code = e.run("city", "found", "lanna", "--write")
-	if code != 0 {
+	mustContain(t, string(data), `coordinators = ["`+did+`"]`)
+	if out, _, _ := e.run("city", "coordinator", "lanna", did); !strings.Contains(out, "already a coordinator") {
+		t.Fatal(out)
+	}
+	if out, errOut, code := e.run("city", "coordinator", "lanna", did, "--remove", "--write"); code != 0 || !strings.Contains(out, "no longer appointed") {
 		t.Fatalf("%s %s", out, errOut)
 	}
-	mustContain(t, out, "city number from ssh root@203.0.113.20 sibian-cities", "city number efefefefefefefef… recorded")
-	data, _ = os.ReadFile(filepath.Join(e.dir, "cities", "lanna.toml"))
-	mustContain(t, string(data), `id = "`+city+`"`)
+	if _, errOut, code := e.run("city", "coordinator", "lanna", strings.Repeat("cd", 32)); code != 1 || !strings.Contains(errOut, "not a did:zu") {
+		t.Fatalf("V0.2 identity: %d %s", code, errOut)
+	}
 
-	// The door answers once the founder set the city's server.
-	door := strings.Repeat("ab", 32)
-	e.http["GET tokyo.zuzalu.ink/hub/_door"] = respond(200, `{"here":{"id":"`+door+`","name":"Zuzalu Tokyo"}}`)
+	// The host answers which city it operates.
+	city := "did:zu:ewvi7nxzyoun6zhxrhs64oiz"
+	e.http["GET tokyo.zuzalu.ink/.well-known/pol-city"] = respond(200, `{"did":"`+city+`","name":"Zuzalu Tokyo","listed":true}`)
 	out, _, code = e.run("city", "found", "tokyo")
 	if code != 0 {
 		t.Fatal(out)
 	}
-	mustContain(t, out, "city number from https://tokyo.zuzalu.ink/hub/_door", `would set id = "`+door+`"`, "NOTICE:")
+	mustContain(t, out, "city DID from https://tokyo.zuzalu.ink/.well-known/pol-city", `would set did = "`+city+`"`, "NOTICE:")
+	e.http["GET tokyo.zuzalu.ink/.well-known/pol-city"] = respond(200, `{"did":"`+city+`","name":"Zuzalu Tokyo","listed":true}`)
+	if out, errOut, code := e.run("city", "found", "tokyo", "--write"); code != 0 {
+		t.Fatalf("%s %s", out, errOut)
+	}
+	data, _ = os.ReadFile(filepath.Join(e.dir, "cities", "tokyo.toml"))
+	mustContain(t, string(data), `did = "`+city+`"`)
+	// From then on the layer no longer lets the host make a city.
+	if _, _, code := e.run("gen", "--write"); code != 0 {
+		t.Fatal("gen")
+	}
+	clanJSON, _ := os.ReadFile(filepath.Join(e.dir, "cclan", "clan.json"))
+	if !strings.Contains(string(clanJSON), `"create": false`) {
+		t.Fatal("a founded city's layer still creates")
+	}
+	out, _, _ = e.run("city", "ls")
+	mustContain(t, out, "tokyo       live")
+	// A city that is not up says so.
+	if _, errOut, code := e.run("city", "found", "lanna"); code != 1 || !strings.Contains(errOut, "or pass --did") {
+		t.Fatalf("lanna: %d %s", code, errOut)
+	}
 }
 
 func TestUp(t *testing.T) {
@@ -304,7 +332,7 @@ func TestUp(t *testing.T) {
 	if strings.Join(e.runner.Ran, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("ran:\n%s", strings.Join(e.runner.Ran, "\n"))
 	}
-	mustContain(t, out, "cclan gen --write", "# => https://tokyo.zuzalu.ink", "(tokyo) waits for its founder")
+	mustContain(t, out, "# => https://tokyo.zuzalu.ink", "(tokyo) next:", "cclan city found tokyo --write")
 
 	// Someone deployed from a newer checkout: stop.
 	e.runner.Outputs["git -C "+e.dir+" rev-list --count 'HEAD..@{u}'"] = "2\n"
@@ -335,15 +363,13 @@ func TestSunset(t *testing.T) {
 	data, _ := os.ReadFile(filepath.Join(e.dir, "cities", "lanna.toml"))
 	mustContain(t, string(data), `status = "archived"`)
 	out, _, _ = e.run("sunset", "chiangmai", "--force")
-	mustContain(t, out, "clan backups create chiangmai-node", "cclan up --write", "stop cosigning its log")
+	mustContain(t, out, "clan backups create chiangmai-node", "cclan up commons --write", "the registry lists it as archived")
 	reg, _ := os.ReadFile(filepath.Join(e.dir, "cclan", "clan.json"))
-	if strings.Contains(string(reg), `"lanna.zuzalu.ink"`) && strings.Contains(string(reg), `"hosts"`) {
-		var doc map[string]any
-		_ = json.Unmarshal(reg, &doc)
-		hosts := obj(doc, "inventory", "instances", "cclan-sibian", "roles", "node", "machines", "zuzalu-sg1", "settings")["hosts"]
-		if strings.Contains(fmt.Sprint(hosts), "lanna") {
-			t.Fatalf("archived city still on the node: %v", hosts)
-		}
+	var doc map[string]any
+	_ = json.Unmarshal(reg, &doc)
+	cities := obj(doc, "inventory", "instances", "cclan-pol", "roles", "node", "machines", "zuzalu-sg1", "settings")["cities"]
+	if strings.Contains(fmt.Sprint(cities), "lanna.zuzalu.ink") {
+		t.Fatalf("archived city still on the node: %v", cities)
 	}
 }
 
@@ -362,74 +388,36 @@ func TestSSH(t *testing.T) {
 
 func TestStatus(t *testing.T) {
 	e := newEnv(t)
-	node := `{"code":"2d6d449dd95897ea","up":3600,"keep":true,"verify":true,"log":{"size":10,"witnesses":2}}`
-	e.http["GET sg1.zuzalu.ink/_node"] = respond(200, node)
-	e.http["GET zuchiangmai.com/_node"] = respond(200, node)
-	e.http["GET zuchiangmai.com/log/key"] = respond(200, `{"vkey":"sibian-os.exe.xyz/log+23943add+AUMdJfrs5G2XxTAeh5Ndz2QR/6r+kSuYxJF9pARbuN6j"}`)
-	e.http["GET localfirst-city.exe.xyz/_node"] = respond(200, node)
-	e.http["GET zuchiangmai.com/hub/_door"] = respond(200, `{"here":null,"home":{"id":"a53344a58e416ba9439fb91f91b3e548f76f837b2e890c38fff35958273626c3"}}`)
-	e.http["GET pol.4seas.xyz/hub/_door"] = respond(200, `{"here":{"id":"a53344a58e416ba9439fb91f91b3e548f76f837b2e890c38fff35958273626c3"}}`)
-	e.http["GET chiangmai.zuzalu.ink/hub/_door"] = respond(200, `{"here":{"id":"`+strings.Repeat("00", 32)+`"}}`)
-	e.http["GET tokyo.zuzalu.ink/hub/_door"] = respond(200, `{"here":null}`)
-	e.http["GET lanna.zuzalu.ink/hub/_door"] = respond(200, `{"here":null}`)
-	e.http["GET zuzalu.ink/.well-known/cclan/registry.json"] = respond(200, `{}`)
-	// sg1's latest checkpoint carries chiangmai's cosignature; chiangmai's none.
-	note := "sg1.zuzalu.ink/log\n10\nAAAA\n\n— sg1.zuzalu.ink/log AbCd\n"
-	e.http["GET sg1.zuzalu.ink/log/checkpoint"] = respond(200, note+"— sibian-os.exe.xyz/witness EfGh\n")
-	e.http["GET zuchiangmai.com/log/checkpoint"] = respond(200, "sibian-os.exe.xyz/log\n10\nAAAA\n\n— sibian-os.exe.xyz/log AbCd\n")
-	out, errOut, code := e.run("status")
-	if code != 1 || !strings.Contains(errOut, "1 of 9 checks failing") {
-		t.Fatalf("status: %d %s %s", code, out, errOut)
-	}
-	mustContain(t, out, "live", "city a53344a58e416ba9", "answers as 0000000000000000, recorded a53344a58e416ba9", "not founded yet",
-		"witnesses 2/2, cosigned 1/1", "witnesses 2/2, cosigned 0/1")
-	if got := cosignatures(note + "— a/witness x\n— a/witness y\n— b/witness z\n"); got != 2 {
-		t.Fatalf("cosignatures = %d, want 2 distinct witnesses", got)
-	}
-}
-
-func TestNodeImport(t *testing.T) {
-	e := newEnv(t)
-	// A log.json written by nix/sibian/logkey.py; its vkeys are what
-	// server/tlog.py derives from it.
-	logJSON := `{"origin": "sibian-os.exe.xyz/log", "key": "vibE6GAvD/VxK8kGXK4zuOcyQtRYEpR4hBJIUeHibEQ=", "witness_key": "4Yd+jG4LTWY8HtUZVBAclMalhKxa1HoalE82j+NMH4c="}`
-	sg1 := `{"origin": "sg1.zuzalu.ink/log", "key": "vibE6GAvD/VxK8kGXK4zuOcyQtRYEpR4hBJIUeHibEQ=", "witness_key": "4Yd+jG4LTWY8HtUZVBAclMalhKxa1HoalE82j+NMH4c="}`
-	k, err := vkeysOf([]byte(sg1))
-	if err != nil {
+	recorded := "did:zu:ewvi7nxzyoun6zhxrhs64oiz"
+	p := filepath.Join(e.dir, "cities", "chiangmai.toml")
+	data, _ := os.ReadFile(p)
+	data = []byte(strings.Replace(string(data), "handles = true", "handles = true\ndid = \""+recorded+"\"", 1))
+	if err := os.WriteFile(p, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if k.log != "sg1.zuzalu.ink/log+10504e96+AcQYNX99XoetdiIw5RRufdiLxTa50r7owq1iD7jQWcKQ" || k.witness != "sg1.zuzalu.ink/witness+b447c261+BMXPMZio3jVVToOnXcr2Pzr/aOZKP7ErDkFI1+MVmCwa" {
-		t.Fatalf("vkeys differ from server/tlog.py: %+v", k)
+	card := func(did string) *http.Response {
+		return respond(200, `{"did":"`+did+`","name":"Zuzalu ChiangMai","listed":true}`)
 	}
-	e.runner.Outputs["ssh sibian-os.exe.xyz 'cat ~/hub-data/tlog/log.json'"] = logJSON
-	out, errOut, code := e.run("node", "import", "chiangmai")
-	if code != 0 {
-		t.Fatalf("%s %s", out, errOut)
+	e.http["GET zuchiangmai.com/.well-known/pol-city"] = card(recorded)
+	e.http["GET chiangmai.zuzalu.ink/.well-known/pol-city"] = card("did:zu:aaaaaaaaaaaaaaaaaaaaaaaa")
+	e.http["GET zuchiangmai.com/.well-known/zu-svc"] = respond(200, "")
+	e.http["GET tokyo.zuzalu.ink/.well-known/pol-city"] = card("did:zu:bbbbbbbbbbbbbbbbbbbbbbbb")
+	e.http["GET tokyo.zuzalu.ink/.well-known/zu-svc"] = respond(200, "")
+	e.http["GET lanna.zuzalu.ink/.well-known/pol-city"] = respond(200, `<html>`)
+	e.http["GET lanna.zuzalu.ink/.well-known/zu-svc"] = respond(502, "")
+	e.http["GET zuzalu.ink/.well-known/cclan/registry.json"] = respond(200, `{}`)
+	out, errOut, code := e.run("status")
+	if code != 1 || !strings.Contains(errOut, "3 of 8 checks failing") {
+		t.Fatalf("status: %d %s %s", code, out, errOut)
 	}
-	mustContain(t, out, "vars set chiangmai-node sibian-log/log.json", "systemctl stop sibian", "tar -C ~/hub-data -cf - .", "NOTICE:")
-	// An old log with another origin cannot be adopted under this one.
-	e.runner.Outputs["ssh sibian-os.exe.xyz 'cat ~/hub-data/tlog/log.json'"] = sg1
-	if _, errOut, code := e.run("node", "import", "chiangmai"); code != 1 || !strings.Contains(errOut, `set log_origin = "sg1.zuzalu.ink/log"`) {
-		t.Fatalf("origin: %d %s", code, errOut)
-	}
-}
-
-func TestPeerAdd(t *testing.T) {
-	e := newEnv(t)
-	e.http["GET p.example/log/key"] = respond(200, `{"origin":"p.example/log","vkey":"p.example/log+0a0b0c0d+AQID","witness":{"vkey":"p.example/witness+01020304+BAUG"}}`)
-	out, errOut, code := e.run("peer", "add", "p.example", "--write")
-	if code != 0 {
-		t.Fatalf("%s %s", out, errOut)
-	}
-	mustContain(t, out, `{"origin": "sg1.zuzalu.ink/log"`, "peer written")
-	data, _ := os.ReadFile(filepath.Join(e.dir, "cclan.toml"))
-	mustContain(t, string(data), "[peers.p-example]", `log = "p.example/log+0a0b0c0d+AQID"`)
+	mustContain(t, out, "live", recorded, "operates did:zu:aaaaaaaaaaaaaaaaaaaaaaaa, recorded "+recorded,
+		"record it: cclan city found tokyo --write", "is not a pol V0.3 host's answer", "Bad Gateway")
 }
 
 func TestInit(t *testing.T) {
 	e := newEnv(t)
 	e.dir = t.TempDir()
-	out, _, code := e.run("init", "fed", "--domain", "zu.example", "--sibian", "git+file:///src/sibian-os", "--write")
+	out, _, code := e.run("init", "fed", "--domain", "zu.example", "--pol", "git+file:///src/pol", "--write")
 	if code != 0 {
 		t.Fatal(out)
 	}
@@ -440,7 +428,7 @@ func TestInit(t *testing.T) {
 	}
 	mustContain(t, string(data), `name = "fed"`, `display = "fed"`, `domain = "zu.example"`, `name = "bob"`, testKey)
 	flake, _ := os.ReadFile(filepath.Join(root, "flake.nix"))
-	mustContain(t, string(flake), `pol.url = "git+file:///src/sibian-os";`)
+	mustContain(t, string(flake), `pol.url = "git+file:///src/pol";`)
 	e.dir = root
 	if out, errOut, code := e.run("check"); code != 0 {
 		t.Fatalf("check after init: %s %s", out, errOut)
@@ -463,7 +451,7 @@ func TestDNSZone(t *testing.T) {
 	if code != 0 {
 		t.Fatal(out)
 	}
-	mustContain(t, out, "zuchiangmai.com.", "pol.4seas.xyz.", "; chiangmai")
+	mustContain(t, out, "zuchiangmai.com.", "chiangmai.zuzalu.ink.", "*.zuchiangmai.com.", "; chiangmai")
 	if strings.Contains(out, "sg1.zuzalu.ink") {
 		t.Fatal("dns chiangmai lists commons records")
 	}

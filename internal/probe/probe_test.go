@@ -59,13 +59,12 @@ func TestEndpoints(t *testing.T) {
 		t.Fatal(err)
 	}
 	all := Endpoints(repo, nil)
-	// 2 nodes, 1 peer, chiangmai with 2 aliases, lanna, tokyo, the portal.
-	if len(all) != 9 {
+	// chiangmai with its alias and services, lanna, tokyo, the portal.
+	if len(all) != 8 {
 		t.Fatalf("endpoints = %d: %v", len(all), all)
 	}
-	// Selecting a city selects the shared node it lives on.
 	only := Endpoints(repo, map[string]bool{"tokyo": true})
-	if len(only) != 2 || only[0].URL != "https://sg1.zuzalu.ink/_node" || only[1].URL != "https://tokyo.zuzalu.ink/hub/_door" {
+	if len(only) != 2 || only[0].URL != "https://tokyo.zuzalu.ink/.well-known/pol-city" || only[1].URL != "https://tokyo.zuzalu.ink/.well-known/zu-svc" {
 		t.Fatalf("tokyo endpoints = %v", only)
 	}
 }

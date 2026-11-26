@@ -72,7 +72,7 @@ var checkCmd = &command{
 			}
 			return u.JSON(map[string]any{
 				"ok": len(stale) == 0, "cities": len(repo.Cities), "machines": machines,
-				"instances": len(a.Instances), "stale": stale, "sunset": sunset, "pending": a.Pending,
+				"instances": len(a.Instances), "stale": stale, "sunset": sunset,
 				"warnings": notes,
 			})
 		}
@@ -83,9 +83,6 @@ var checkCmd = &command{
 		u.Printf("%s  %s: %s, %s, %s, %s\n", u.Status(status), repo.Federation.Name,
 			plural(len(repo.Cities), "city", "cities"), plural(len(repo.Nodes()), "node", "nodes"), plural(machines, "machine", "machines"),
 			plural(len(a.Instances), "clan instance", "clan instances"))
-		for _, name := range a.Pending {
-			u.Warn("(%s) has no log keys yet: `cclan up` generates them, then the other nodes cosign it", name)
-		}
 		for _, name := range sunset {
 			city := repo.City(name)
 			u.Warn("(%s) %s, run `cclan sunset %s --write` to back it up and archive it", name, city.WindowNote(c.Now), name)
@@ -574,7 +571,7 @@ func impacted(module string, oldDoc, newDoc, before, after map[string]any) []str
 
 // localModules only ever read the machine's own settings.
 var localModules = map[string]bool{
-	"@cclan/base": true, "@cclan/sibian": true, "@cclan/portal": true, "@cclan/app": true,
+	"@cclan/base": true, "@cclan/pol": true, "@cclan/portal": true, "@cclan/app": true,
 	"users": true, "internet": true, "p2p-ssh-iroh": true, "sshd": true,
 }
 

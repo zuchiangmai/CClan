@@ -1,5 +1,7 @@
 # 實現流程走查
 
+> **這份走查記錄的是 V0.2（sibian-os）時期的流程**，命令輸出是 2026-11-10 的結果。2026-11-22 起 zuchiangmai.com 跑的是 pol V0.3，cclan 的規格也升到版本 3：節點上不再有 `serve.py`、hub-data、透明日誌與見證，城的身份是主機生成的 did:zu，主理人寫在 `coordinators`，城選的主機服務與 API 鑰匙交給 clan vars，一臺機器上每座城各跑一個 pol 主機。第 1、2、3、7 步的流程仍然一樣；第 4 到 6 步與第 4、5 節已被取代，以 [spec.md](spec.md)、[cli.md](cli.md) 與 [../nix/services/README.md](../nix/services/README.md) 為準。社區主理人現在也可以用 `cclan web` 在瀏覽器裡設計社區。
+
 這份文檔用範例聯邦 `examples/zuzalu/` 走一遍 CClan 目前的完整流程：一張 zuzalu.ink 的建城申請，怎麼變成倉庫裡的一個文件，再變成 clan 要做的事、節點上的配置、主理人手上的交接步驟，最後回到 zuzalu.ink 的進度頁。每段命令輸出都是 2026-11-10 實際執行的結果（CLI 的介面是英文），解釋則放在輸出之後。設計的理由見 [architecture.md](architecture.md)，每個鍵的定義見 [spec.md](spec.md)，每條命令見 [cli.md](cli.md)。
 
 ## 1. 全景

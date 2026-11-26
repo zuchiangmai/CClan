@@ -82,10 +82,33 @@ func dig(t *testing.T, v any, path ...string) any {
 	return v
 }
 
-// node returns the compiled settings of a node's machine.
+// node returns the compiled @cclan/pol settings of a machine.
 func node(t *testing.T, a *Artifacts, machine string) map[string]any {
 	t.Helper()
-	return dig(t, a.Clan, "inventory", "instances", "cclan-sibian", "roles", "node", "machines", machine, "settings").(map[string]any)
+	return dig(t, a.Clan, "inventory", "instances", "cclan-pol", "roles", "node", "machines", machine, "settings").(map[string]any)
+}
+
+// city returns one city entry of a machine's settings.
+func city(t *testing.T, settings map[string]any, name string) map[string]any {
+	t.Helper()
+	for _, c := range settings["cities"].([]any) {
+		if c := c.(map[string]any); c["name"] == name {
+			return c
+		}
+	}
+	t.Fatalf("no city %s in %v", name, settings["cities"])
+	return nil
+}
+
+// patch finds a layer patch by its op and row id.
+func patch(t *testing.T, layer obj, op, id string) obj {
+	t.Helper()
+	for _, p := range layer["patches"].([]any) {
+		if p := p.(obj); p["op"] == op && p["id"] == id {
+			return p
+		}
+	}
+	return nil
 }
 
 func TestTenancy(t *testing.T) {
@@ -116,79 +139,64 @@ func TestTenancy(t *testing.T) {
 	}
 }
 
-func TestNodes(t *testing.T) {
+func TestCities(t *testing.T) {
 	a := compileExample(t)
+	repo, _ := spec.Load(example)
 	sg1 := node(t, a, "zuzalu-sg1")
-	// A shared node is a door: its own domain in base.txt, every city's
-	// domain in Caddy, archived cities off it.
-	if fmt.Sprint(sg1["base"]) != "[sg1.zuzalu.ink]" {
-		t.Fatalf("sg1 base = %v", sg1["base"])
-	}
-	if got := fmt.Sprint(sg1["hosts"]); got != "[lanna.zuzalu.ink sg1.zuzalu.ink tokyo.zuzalu.ink]" {
-		t.Fatalf("sg1 hosts = %s", got)
-	}
-	// Founders stay on founders.txt until their city is founded.
-	if got := fmt.Sprint(sg1["founders"]); !strings.HasPrefix(got, "[5f2b8c0d") {
-		t.Fatalf("sg1 founders = %s", got)
-	}
-	cm := node(t, a, "chiangmai-node")
-	if len(cm["founders"].([]string)) != 0 {
-		t.Fatalf("a founded city's founder is still on founders.txt: %v", cm["founders"])
-	}
-	// A dedicated node belongs to its city: no door, home.txt is the city.
-	if _, ok := cm["base"]; ok {
-		t.Fatal("dedicated node has a base.txt")
-	}
-	if cm["home"] != "a53344a58e416ba9439fb91f91b3e548f76f837b2e890c38fff35958273626c3" {
-		t.Fatalf("chiangmai home = %v", cm["home"])
-	}
-	if cm["origin"] != "sibian-os.exe.xyz/log" {
-		t.Fatalf("an imported node keeps its log origin, got %v", cm["origin"])
-	}
-	// Every node cosigns every other node and the peers, never itself.
-	ws := sg1["witnesses"].([]any)
-	if len(ws) != 2 || sg1["quorum"] != 1 {
-		t.Fatalf("sg1 witnesses = %v quorum %v", ws, sg1["quorum"])
-	}
-	for _, w := range ws {
-		w := w.(map[string]any)
-		if strings.HasPrefix(w["name"].(string), "sg1.") {
-			t.Fatal("sg1 witnesses itself")
-		}
-		if w["name"] == "sibian-os.exe.xyz/witness" && w["url"] != "https://zuchiangmai.com/log/witness" {
-			t.Fatalf("witness url follows the node's domain, got %v", w["url"])
-		}
-	}
-	watch := cm["watch"].([]any)
-	if len(watch) != 2 || watch[0].(map[string]any)["origin"] != "sg1.zuzalu.ink/log" || watch[1].(map[string]any)["origin"] != "localfirst-city.exe.xyz/log" {
-		t.Fatalf("chiangmai watch = %v", watch)
-	}
-	if len(a.Pending) != 0 {
-		t.Fatalf("pending = %v", a.Pending)
-	}
-}
-
-func TestPendingKeys(t *testing.T) {
-	dir := t.TempDir()
-	copyDir(t, example, dir)
-	if err := os.RemoveAll(filepath.Join(dir, "vars")); err != nil {
-		t.Fatal(err)
-	}
-	repo, err := spec.Load(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	a, err := Compile(repo)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if fmt.Sprint(a.Pending) != "[chiangmai sg1]" {
-		t.Fatalf("pending = %v", a.Pending)
-	}
-	// Without keys a node is witnessed by the peers only, and asks one.
-	sg1 := node(t, a, "zuzalu-sg1")
-	if len(sg1["witnesses"].([]any)) != 1 || sg1["quorum"] != 1 {
+	if sg1["directory"] != "https://plc.zuzalu.ink" || sg1["input"] != "pol" {
 		t.Fatalf("sg1 = %v", sg1)
+	}
+	// One machine, several cities, each its own host; archived ones are off it.
+	if got := len(sg1["cities"].([]any)); got != 2 {
+		t.Fatalf("sg1 runs %d cities", got)
+	}
+	tokyo := city(t, sg1, "tokyo")
+	port := spec.DefaultPort("tokyo")
+	if tokyo["port"] != port || tokyo["relayPort"] != port+spec.RelayOffset || fmt.Sprint(tokyo["hosts"]) != "[tokyo.zuzalu.ink]" {
+		t.Fatalf("tokyo = %v", tokyo)
+	}
+	// Only the names of the keys: their values are clan vars prompts.
+	if got := fmt.Sprint(tokyo["keys"]); got != "[DEEPSEEK_API_KEY SONIOX_API_KEY]" {
+		t.Fatalf("tokyo keys = %s", got)
+	}
+	layer := tokyo["layer"].(obj)
+	http := patch(t, layer, "config", "http")["config"].(obj)
+	if http["port"] != port || http["hostname"] != "127.0.0.1" || fmt.Sprint(http["origins"]) != "[https://tokyo.zuzalu.ink]" {
+		t.Fatalf("tokyo http = %v", http)
+	}
+	cities := patch(t, layer, "config", "cities")["config"].(obj)
+	if cities["keyFile"] != "/var/lib/pol/tokyo/city.json" || cities["create"] != true || cities["admit"] != "manual" ||
+		cities["name"] != "Zuzalu Tokyo" || fmt.Sprint(cities["appoint"]) != "[did:zu:ewvi7nxzyoun6zhxrhs64oiz]" {
+		t.Fatalf("tokyo cities = %v", cities)
+	}
+	for _, id := range []string{"near", "ai", "stt", "link", "geo", "sola"} {
+		if p := patch(t, layer, "disabled", id); p == nil || p["disabled"] != false {
+			t.Fatalf("tokyo: %s is not turned on", id)
+		}
+	}
+	if patch(t, layer, "disabled", "art") != nil || patch(t, layer, "disabled", "social") != nil {
+		t.Fatal("tokyo turns on a service it did not ask for")
+	}
+	if g := patch(t, layer, "config", "garden")["config"].(obj); g["domain"] != "" {
+		t.Fatalf("tokyo has no handles, garden = %v", g)
+	}
+	// A dedicated city with handles: garden.domain is the city's domain.
+	cm := city(t, node(t, a, "chiangmai-node"), "chiangmai")
+	if cm["handles"] != true {
+		t.Fatal("chiangmai handles")
+	}
+	if g := patch(t, cm["layer"].(obj), "config", "garden")["config"].(obj); g["domain"] != "zuchiangmai.com" {
+		t.Fatalf("chiangmai garden = %v", g)
+	}
+	// Once the DID is recorded, a missing key file is an error, never a second city.
+	c := repo.City("tokyo")
+	c.DID = "did:zu:ewvi7nxzyoun6zhxrhs64oiz"
+	if Layer(repo.Federation, c)["patches"].([]any)[4].(obj)["config"].(obj)["create"] != false {
+		t.Fatal("a founded city may still be created again")
+	}
+	// No V0.2 instance is left.
+	if _, ok := a.Clan["inventory"].(obj)["instances"].(obj)["cclan-sibian"]; ok {
+		t.Fatal("cclan-sibian is still compiled")
 	}
 }
 
@@ -215,7 +223,7 @@ func copyDir(t *testing.T, from, to string) {
 
 func TestRegistry(t *testing.T) {
 	r := compileExample(t).Registry
-	if r.Version != 2 || r.Portal != "https://zuzalu.ink" {
+	if r.Version != spec.Version || r.Portal != "https://zuzalu.ink" || r.Directory != "https://plc.zuzalu.ink" {
 		t.Fatalf("registry header = %+v", r)
 	}
 	// /api/check answers "taken" for cities and shared nodes, and "reserved".
@@ -229,7 +237,7 @@ func TestRegistry(t *testing.T) {
 			t.Fatalf("tokyo order = %q", c.Order)
 		}
 	}
-	want := map[string]spec.Stage{"chiangmai": spec.StageLive, "tokyo": spec.StageReady, "lanna": spec.StageReady, "montenegro": spec.StageArchived}
+	want := map[string]spec.Stage{"chiangmai": spec.StageReady, "tokyo": spec.StageReady, "lanna": spec.StageReady, "montenegro": spec.StageArchived}
 	if fmt.Sprint(stages) != fmt.Sprint(want) {
 		t.Fatalf("stages = %v", stages)
 	}
@@ -238,8 +246,12 @@ func TestRegistry(t *testing.T) {
 	if bytes.Contains(files[RegistryFile], []byte("@zutokyo")) {
 		t.Fatal("registry leaks a contact")
 	}
-	if len(r.Nodes) != 2 || r.Nodes[1].Log == "" || len(r.Peers) != 1 {
-		t.Fatalf("nodes = %+v peers = %+v", r.Nodes, r.Peers)
+	if len(r.Nodes) != 2 || r.Nodes[1].Name != "sg1" || len(r.Nodes[1].Cities) != 2 {
+		t.Fatalf("nodes = %+v", r.Nodes)
+	}
+	// Coordinators are people: their DIDs stay in the repository too.
+	if bytes.Contains(files[RegistryFile], []byte("ewvi7nxzyoun6zhxrhs64oiz")) {
+		t.Fatal("registry lists a coordinator")
 	}
 }
 
@@ -256,8 +268,14 @@ func TestDNS(t *testing.T) {
 	if r := find("tokyo.zuzalu.ink", "A"); r == nil || r.Value != "203.0.113.20" || r.Owner != "tokyo" {
 		t.Fatalf("a shared city points at its node: %+v", r)
 	}
-	if r := find("pol.4seas.xyz", "A"); r == nil || r.Value != "203.0.113.10" || r.Zone() != "4seas.xyz" {
+	if r := find("chiangmai.zuzalu.ink", "A"); r == nil || r.Value != "203.0.113.10" || r.Zone() != "zuzalu.ink" {
 		t.Fatalf("alias record = %+v", r)
+	}
+	if r := find("*.zuchiangmai.com", "A"); r == nil || r.Value != "203.0.113.10" || r.Zone() != "zuchiangmai.com" {
+		t.Fatalf("handles need a wildcard record: %+v", r)
+	}
+	if find("*.tokyo.zuzalu.ink", "A") != nil {
+		t.Fatal("a city without handles has a wildcard record")
 	}
 	if find("montenegro.zuzalu.ink", "A") != nil {
 		t.Fatal("archived city still has a record")
@@ -283,8 +301,8 @@ name = "ops"
 ssh = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW"
 `)
 	common := "[hosting]\nmode = \"dedicated\"\n[machines.m]\nhost = \"192.0.2.1\"\n[node]\n"
-	write("cities/abc.toml", "version = 2\n[city]\n"+common+"[blocks.app.def-x]\nimage = \"i\"\nmachine = \"m\"\n")
-	write("cities/abc-def.toml", "version = 2\n[city]\n"+strings.Replace(common, "192.0.2.1", "192.0.2.2", 1)+"[blocks.app.x]\nimage = \"i\"\nmachine = \"m\"\n")
+	write("cities/abc.toml", "version = 3\n[city]\n"+common+"[blocks.app.def-x]\nimage = \"i\"\nmachine = \"m\"\n")
+	write("cities/abc-def.toml", "version = 3\n[city]\n"+strings.Replace(common, "192.0.2.1", "192.0.2.2", 1)+"[blocks.app.x]\nimage = \"i\"\nmachine = \"m\"\n")
 	repo, err := spec.Load(dir)
 	if err != nil {
 		t.Fatal(err)

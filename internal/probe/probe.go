@@ -22,7 +22,7 @@ import (
 // Endpoint is one public URL the federation serves.
 type Endpoint struct {
 	Owner string `json:"owner"`
-	Kind  string `json:"kind"` // node, peer, city, portal, app
+	Kind  string `json:"kind"` // city, svc, portal, app
 	Name  string `json:"name"`
 	What  string `json:"what"`
 	URL   string `json:"url"`
@@ -30,23 +30,12 @@ type Endpoint struct {
 
 // Endpoints lists what `cclan status` probes for the selected owners
 // ("commons" and city names); an empty selection means everything deployed.
-// A node answers /_node (what it runs), a city its door (/hub/_door: which
-// city this domain is), the portal its registry.
+// A city's pol host answers /.well-known/pol-city (its DID and name) on its
+// domain and every alias, and /.well-known/zu-svc (the services it offers);
+// the portal answers its registry.
 func Endpoints(repo *spec.Repo, only map[string]bool) []Endpoint {
 	var out []Endpoint
 	want := func(label string) bool { return len(only) == 0 || only[label] }
-	for _, n := range repo.Nodes() {
-		label := n.Owner.Label()
-		if !want(label) && !wantsNode(repo, n, only) {
-			continue
-		}
-		out = append(out, Endpoint{label, "node", n.Name, "node", n.URL() + "/_node"})
-	}
-	if want("commons") {
-		for _, p := range repo.Federation.Peers {
-			out = append(out, Endpoint{"commons", "peer", p.Name, "peer", p.URL + "/_node"})
-		}
-	}
 	for _, c := range repo.Active() {
 		if c.Node == nil || !want(c.Name) {
 			continue
@@ -56,8 +45,9 @@ func Endpoints(repo *spec.Repo, only map[string]bool) []Endpoint {
 			if i > 0 {
 				what = "alias"
 			}
-			out = append(out, Endpoint{c.Name, "city", c.Name, what, "https://" + h + "/hub/_door"})
+			out = append(out, Endpoint{c.Name, "city", c.Name, what, "https://" + h + "/.well-known/pol-city"})
 		}
+		out = append(out, Endpoint{c.Name, "svc", c.Name, "services", c.URL() + "/.well-known/zu-svc"})
 	}
 	owners := []*spec.Owner{&repo.Federation.Commons}
 	for _, c := range repo.Active() {
@@ -81,16 +71,6 @@ func Endpoints(repo *spec.Repo, only map[string]bool) []Endpoint {
 	return out
 }
 
-// wantsNode selects a shared node when one of its cities is selected.
-func wantsNode(repo *spec.Repo, n *spec.Node, only map[string]bool) bool {
-	for _, c := range repo.CitiesOn(n) {
-		if only[c.Name] {
-			return true
-		}
-	}
-	return false
-}
-
 // Result is the outcome of probing one endpoint.
 type Result struct {
 	Endpoint
@@ -99,7 +79,7 @@ type Result struct {
 	Latency   time.Duration `json:"latency_ns,omitempty"`
 	TLSExpiry *time.Time    `json:"tls_expiry,omitempty"`
 	Detail    string        `json:"detail,omitempty"`
-	// Body is the start of the answer, for the JSON endpoints of a node.
+	// Body is the start of the answer, for the JSON endpoints of a city.
 	Body []byte `json:"-"`
 }
 

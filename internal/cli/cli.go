@@ -104,8 +104,8 @@ var root = &command{name: "cclan"}
 
 func init() {
 	root.subs = []*command{
-		helpCmd, initCmd, cityCmd, nodeCmd, peerCmd, checkCmd, planCmd, genCmd, upCmd,
-		statusCmd, auditCmd, dnsCmd, registryCmd, sunsetCmd, doctorCmd, sshCmd, versionCmd,
+		helpCmd, initCmd, cityCmd, nodeCmd, checkCmd, planCmd, genCmd, upCmd,
+		statusCmd, dnsCmd, registryCmd, sunsetCmd, doctorCmd, sshCmd, webCmd, versionCmd,
 	}
 }
 
@@ -292,16 +292,18 @@ func home(c *Ctx) {
 	u.Title("cclan")
 	u.Println()
 	u.Println(u.Bold("DESCRIPTION"))
-	u.Println("  Many city-states, one repository. Each city is a zuzalu.ink order in")
-	u.Println("  cities/<name>.toml; it lives on a pol node, shared or its own.")
-	u.Println("  cclan compiles the federation into clan, and clan does the deploying.")
+	u.Println("  Many communities, one repository. Each community is a zuzalu.ink order in")
+	u.Println("  cities/<name>.toml and runs as its own pol V0.3 city, with its own DID,")
+	u.Println("  domain and data, on a shared machine or its own. cclan compiles the")
+	u.Println("  federation into clan; clan deploys it and keeps its keys in clan vars.")
 	u.Println()
-	u.Println(u.Bold("ORDER A CITY"))
-	u.Example("cclan city new tokyo --name \"Zuzalu Tokyo\" --founder 733dcf... --write", "")
+	u.Println(u.Bold("CREATE A COMMUNITY"))
+	u.Example("cclan web", "design it in the browser, or:")
+	u.Example("cclan city new tokyo --name \"Zuzalu Tokyo\" --coordinator did:zu:... --write", "")
 	u.Example("cclan up tokyo --write", "https://tokyo.zuzalu.ink")
 	u.Println()
-	u.Println("  The founder opens the address, founds the city in the Embassy, and then")
-	u.Example("cclan city found tokyo --write", "city a53344a5... is live")
+	u.Println("  The host makes the city's DID on first start and appoints the coordinator;")
+	u.Example("cclan city found tokyo --write", "city did:zu:... is live")
 	u.Println()
 	u.Println("  > " + u.Paint(ui.Orange, "NOTICE:") + " commands that change something *must* be appended with `--write`.")
 	u.Println()
