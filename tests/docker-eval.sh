@@ -18,6 +18,8 @@
 #                 http://http.docker.internal:3128, which follows the system proxy);
 #                 PROXY= turns it off
 #   BUILD         1 builds pol and starts a city host (default), empty only evaluates
+#   NPM_DEPS_HASH pol's npm dependency hash (see tests/eval.sh); computed in
+#                 the container from the pol revision when empty
 #   NPM_MIRROR    fetch pol's npm dependencies from this registry mirror,
 #                 e.g. https://mirrors.cloud.tencent.com/npm (see tests/eval.sh)
 #   PLATFORM      container platform (default linux/amd64, the example's machines)
@@ -50,7 +52,7 @@ docker run --rm --platform "$platform" \
   -v cclan-nix:/nix \
   -v "$repo":/src/cclan:ro -v "$pol":/src/pol:ro -v "$bin":/src/bin:ro \
   -e http_proxy="$proxy" -e https_proxy="$proxy" -e HTTP_PROXY="$proxy" -e HTTPS_PROXY="$proxy" \
-  -e BUILD="$build" -e POL_REV="$rev" -e NPM_MIRROR="${NPM_MIRROR:-}" \
+  -e BUILD="$build" -e POL_REV="$rev" -e NPM_MIRROR="${NPM_MIRROR:-}" -e NPM_DEPS_HASH="${NPM_DEPS_HASH:-}" \
   alpine:latest sh -euc '
     command -v nix >/dev/null || apk add -q nix git bash coreutils sed findutils curl >/dev/null
     mkdir -p /etc/nix
@@ -69,6 +71,11 @@ CONF
     git clone -q --no-checkout /src/pol /pol
     git -C /pol checkout -q "$POL_REV"
     [ ! -x /src/bin/cclan ] || export CCLAN=/src/bin/cclan
+    if [ "$BUILD" = 1 ] && [ -z "$NPM_DEPS_HASH" ]; then
+      NPM_DEPS_HASH=$(nix run nixpkgs#prefetch-npm-deps -- /pol/package-lock.json 2>/dev/null | tail -1)
+      echo "pol npm_deps_hash = $NPM_DEPS_HASH" >&2
+    fi
+    export NPM_DEPS_HASH
     POL=/pol CLAN_FLAGS=--no-sandbox \
       nix shell "https://git.clan.lol/clan/clan-core/archive/main.tar.gz#clan-cli" -c bash tests/eval.sh
   '

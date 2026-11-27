@@ -39,7 +39,7 @@ buildNpmPackage {
   buildPhase = ''
     runHook preBuild
     npm run build:market
-    npx vite build apps/web --outDir site --emptyOutDir
+    npx vite build apps/web --outDir "$PWD/site" --emptyOutDir
     test -f site/index.html && test -f site/sw.js || { echo "the build has no page or no service worker" >&2; exit 1; }
     runHook postBuild
   '';
