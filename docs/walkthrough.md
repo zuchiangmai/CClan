@@ -40,6 +40,8 @@ warn: cities/lanna.toml:9: (lanna) has no coordinators: the city starts with nob
 
 ## 2. 主理人在瀏覽器裡設計社區：`cclan web`
 
+這一節的截圖都是在範例聯邦裡實際跑 `cclan web` 拍下的，桌面是 1440×900，手機是 iPhone 13 的 390px 寬。照著做的時候，畫面應該和截圖一致；不一致的地方就是值得回報的問題。
+
 ```
 $ cclan web
  cclan  • web
@@ -49,15 +51,58 @@ $ cclan web
 ctrl-c stops it
 ```
 
-打開印出來的網址。頁面左邊是「Design a community」表單，右邊是同一個 cclan 的終端。先在右邊點幾個快捷按鈕（`check`、`city ls`、`node ls`），輸出應該和第 1 節一模一樣，只是有顏色，裡面的品紅色命令可以點擊重跑。然後在左邊填一座新城：名稱填 `Zuzalu Seoul`，子網域填 `seoul`，選一個方案，再從應用裡增減幾個；主機服務只勾 AI 與轉寫，表單下方會提示這兩項需要的鑰匙 `DEEPSEEK_API_KEY` 與 `SONIOX_API_KEY` 會由 clan vars 去問；入城方式選 manual，勾上個人短名，主理人 DID 填 `did:zu:ewvi7nxzyoun6zhxrhs64oiz`（zu 規範裡的範例 DID），託管選 shared、機房 sg。表單底下的命令列會隨著每次修改即時更新，按 Preview 就在右邊的終端以預覽方式執行，印出將要寫的 `cities/seoul.toml`，結尾是 `NOTICE: changes not committed`。這時「Create city file」按鈕是灰的，因為頁面以唯讀方式啟動。
+打開印出來的網址。網址裡 `#t=` 後面是這次啟動才有的令牌，只放在網址的片段裡：瀏覽器不會把片段送進請求網址，頁面改用 `X-CClan-Token` 標頭帶著它。頁面左邊是「Design a community」表單，右邊是同一個 cclan 的終端，右上角標著 `read only`，表示這頁不能寫任何東西。
 
-頁面有幾道門，值得親手試一下。在終端裡輸入 `city new x --write`，會得到 `error: this page is read only; start it with cclan web --allow-write to create cities from it`；輸入 `up seoul --write`，會得到 ``error: `cclan up --write` runs on an operator's terminal: it deploys or archives``，即使加了 `--allow-write` 也一樣，頁面永遠不部署；輸入 `-C / city ls`，會被拒絕，頁面只在啟動它的那個倉庫裡工作。不帶令牌直接呼叫介面會得到 401：
+![cclan web 剛打開：左邊是設計表單，右邊是終端，右上角標著 read only](img/web/01-start.png)
+
+先在右邊點幾個快捷按鈕（`check`、`city ls`、`node ls`），或者直接在底下的提示列打命令。輸出應該和第 1 節一模一樣，只是有顏色；裡面品紅色帶底線的命令可以點擊重跑。兩欄各自捲動，整頁本身不會出現捲軸。
+
+![在終端裡跑 node ls：每臺機器的容量、城數與機房](img/web/02-terminal.png)
+
+然後在左邊填一座新城。名稱填 `Zuzalu Seoul`，子網域填 `seoul`，語言 `ko`、時區 `Asia/Seoul`、地點 `Seoul, KR`，選一個方案，再從應用裡增減幾個。表單最上面的「Community」一段是社區自己的介紹，方案會決定預設帶哪些應用，勾掉或補上都只影響這座城。
+
+![表單的 Community 一段：名稱、網域、介紹、語言與方案](img/web/03-design-community.png)
+
+往下捲是主機服務、居民與託管。主機服務只勾 AI 與轉寫時，表單下方會提示 `clan vars will ask for DEEPSEEK_API_KEY, SONIOX_API_KEY`，意思是這兩把鑰匙之後由 clan vars 在運營者的終端上問一次，網頁從頭到尾不碰鑰匙。入城方式選「Coordinators admit」（也就是 manual），勾上個人短名，頁面會提醒這需要一筆萬用字元 DNS 記錄。主理人 DID 填 `did:zu:ewvi7nxzyoun6zhxrhs64oiz`（zu 規範裡的範例 DID），託管選 Shared node、機房讓它挑最近有空位的，聯絡方式填一個願意給運營者看的帳號。表單底下的品紅色命令列會隨著每次修改即時更新，它就是這張表單會執行的那一條 `cclan city new`，複製到終端裡跑結果完全相同。
+
+![表單的居民與託管兩段：入城方式、個人短名、主理人 DID、託管方式與聯絡方式](img/web/04-design-residents-hosting.png)
+
+按 Preview，右邊的終端就以預覽方式執行那條命令：先說這座城被放在哪臺機器（`placed on sg1: fewest cities`），再印出將要寫的 `cities/seoul.toml` 全文，每一段都附上註解說明它的作用，結尾是 `NOTICE: changes not committed`。這時「Create city file」按鈕是灰的，因為頁面以唯讀方式啟動。
+
+![按 Preview 之後：終端印出將要寫的 cities/seoul.toml，什麼都沒有寫](img/web/05-preview.png)
+
+頁面有幾道門，值得親手試一下。在終端裡輸入 `city new x --write`，會得到 `error: this page is read only; start it with cclan web --allow-write to create cities from it`；輸入 `up seoul --write`，會得到 ``error: `cclan up --write` runs on an operator's terminal: it deploys or archives``，即使加了 `--allow-write` 也一樣，現在這一版的頁面永遠不部署；輸入 `-C / city ls`，會被拒絕，頁面只在啟動它的那個倉庫裡工作。
+
+![三道門：唯讀頁面拒絕寫入、任何頁面都拒絕部署、拒絕換到別的倉庫](img/web/06-read-only-gates.png)
+
+不帶令牌直接呼叫介面會得到 401：
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -d '{"line":"city ls"}' http://127.0.0.1:8484/api/run    # 401
 ```
 
-確認完之後按 ctrl-c，改用 `cclan web --allow-write` 重新啟動，打開新印出的網址（令牌每次都不同），把同一座城再填一次，按「Create city file」，終端會印出 `(seoul) city written to cities/seoul.toml`。手機上也可以試：頁面在 390px 寬時左右兩欄會疊成上下，不會出現橫向捲動。
+確認完之後按 ctrl-c，改用 `cclan web --allow-write` 重新啟動，打開新印出的網址（令牌每次都不同）。右上角的標籤變成 `may write city files`。把同一座城再填一次，按「Create city file」，終端會印出 `(seoul) city written to cities/seoul.toml`，接著列出下一步該由誰做什麼：運營者跑 `cclan city found seoul --write` 記下主機生成的 DID，主理人打開 `https://seoul.zuzalu.ink` 用主理人身份登入。
+
+![可寫的頁面按下 Create city file：檔案已寫入，並列出運營者與主理人的下一步](img/web/07-create.png)
+
+寫好之後在終端裡跑 `city show seoul`，看這座城被解析成什麼：網址、方案帶來的應用、落在哪臺機器、主機與 relay 的連接埠、資料目錄、主機服務與 clan vars 要問的鑰匙名稱、主理人 DID。`city did` 還是 `-`，要等主機第一次啟動、運營者跑過 `city found` 才有。聯絡方式只在這裡給運營者看，不會進註冊表。
+
+![city show seoul：這座城解析後的網址、機器、連接埠、服務與鑰匙名稱](img/web/08-city-show.png)
+
+再跑 `plan seoul` 與 `up seoul`（不加 `--write`）。`plan` 列出 clan inventory 會有哪些變化、哪些生成檔過期；`up` 列出部署時會依序執行的三步（`cclan gen --write`、`clan vars generate`、`clan machines update`），以及 clan vars 將要詢問的每一把鑰匙、屬於哪座城、存在哪臺機器的哪個 generator 下。這張表只有鑰匙的名稱，沒有值。到這裡為止，網頁做得到的就是讓運營者在按下部署之前，把要發生的事看得一清二楚；真正的 `cclan up seoul --write` 留在第 3 節的終端裡做。
+
+![plan seoul 與 up seoul 的預覽：inventory 變化、部署三步與 clan vars 要問的鑰匙](img/web/09-plan-up.png)
+
+最後跑 `node show sg1`，看 Seoul 落在共用機器上之後，那臺機器的容量（`3 of 20 used`）、上面有哪些城，以及每座城各自的網域、主機與 relay 連接埠、服務與入城方式。每座城在機器上是自己的 systemd 單元 `pol-<城>` 與自己的資料目錄 `/var/lib/pol/<城>`。
+
+![node show sg1：同一臺機器上的每座城各自隔開](img/web/10-node-show.png)
+
+手機上也可以試。頁面在 390px 寬時左右兩欄會疊成上下，整頁不會出現橫向捲動；終端裡的表格保持原本的欄位對齊，太寬時只在終端那一塊裡左右滑動，而不是把一列折成好幾行。
+
+<p>
+<img src="img/web/11-phone-form.png" alt="手機上的表單" width="300">
+<img src="img/web/12-phone-terminal.png" alt="手機上的終端，表格在終端內左右滑動" width="300">
+</p>
 
 ## 3. 同一件事用命令列做，並看它會讓 clan 做什麼
 
