@@ -29,10 +29,41 @@ var (
 )
 
 // UI writes human output to Out and diagnostics to Err.
+//
+// In machine mode (`--json`) stdout carries JSON only: human output moves to
+// Err, warnings and errors become one JSON object per line on Err, and
+// JSON() still writes to the original stdout.
 type UI struct {
 	Out   io.Writer
 	Err   io.Writer
 	Color bool
+
+	machine bool
+	stdout  io.Writer
+	wroteJS bool
+}
+
+// Machine switches to machine mode: stdout is kept for JSON documents.
+func (u *UI) Machine() {
+	if u.machine {
+		return
+	}
+	u.machine = true
+	u.Color = false
+	u.stdout = u.Out
+	u.Out = u.Err
+}
+
+// IsMachine reports whether stdout is reserved for JSON.
+func (u *UI) IsMachine() bool { return u.machine }
+
+// WroteJSON reports whether a JSON document went to stdout.
+func (u *UI) WroteJSON() bool { return u.wroteJS }
+
+func (u *UI) diag(level, msg string) {
+	enc := json.NewEncoder(u.Err)
+	enc.SetEscapeHTML(false)
+	_ = enc.Encode(map[string]string{"level": level, "message": msg})
 }
 
 // New returns a UI whose color setting follows the usual conventions:
@@ -132,17 +163,30 @@ func (u *UI) Notice() {
 
 // Warn prints a warning line to Err.
 func (u *UI) Warn(format string, a ...any) {
+	if u.machine {
+		u.diag("warn", fmt.Sprintf(format, a...))
+		return
+	}
 	fmt.Fprintln(u.Err, u.Paint(Orange, "warn:")+" "+fmt.Sprintf(format, a...))
 }
 
 // Error prints an error line to Err.
 func (u *UI) Error(err error) {
+	if u.machine {
+		u.diag("error", err.Error())
+		return
+	}
 	fmt.Fprintln(u.Err, u.Paint(Red, "error:")+" "+err.Error())
 }
 
 // JSON prints v as indented JSON.
 func (u *UI) JSON(v any) error {
-	enc := json.NewEncoder(u.Out)
+	w := u.Out
+	if u.machine {
+		w = u.stdout
+		u.wroteJS = true
+	}
+	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	enc.SetEscapeHTML(false)
 	return enc.Encode(v)

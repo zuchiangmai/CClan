@@ -42,7 +42,7 @@ cp -r examples/zuzalu /tmp/zuzalu && cd /tmp/zuzalu
 /tmp/cclan city show seoul
 ```
 
-`cclan web` 只聽 127.0.0.1，網址裡帶一次性的令牌；預設只能預覽與跑唯讀命令，加上 `--allow-write` 才能從頁面寫出城的文件。頁面左邊是「設計社區」的表單（名稱、網域、方案與應用、主機服務、入城方式、主理人的 did:zu、託管方式），它即時拼出對應的 `cclan city new` 命令；右邊是一個 pico 風格的終端，跑的正是同一個 cclan。`examples/orders/seoul.json` 的欄位就是 zuzalu.ink 向導送出的那些，接上 zuzalu.ink 時把它的 JSON 交給 `cclan city new --from -` 即可。
+`cclan web` 只聽 127.0.0.1，網址裡帶一次性的令牌；預設只能預覽與跑唯讀命令，加上 `--allow-write` 才能從頁面寫出城的文件，加上 `--allow-deploy` 才能在看過計劃後從頁面部署；`--grant tokyo:deploy` 為一座城的主理人發一把只碰得到那座城的令牌。頁面左邊是「設計社區」的表單（名稱、網域、方案與應用、主機服務、入城方式、主理人的 did:zu、託管方式），它即時拼出對應的 `cclan city new` 命令；右邊是一個 pico 風格的終端，跑的正是同一個 cclan。`examples/orders/seoul.json` 的欄位就是 zuzalu.ink 向導送出的那些，接上 zuzalu.ink 時把它的 JSON 交給 `cclan city new --from -` 即可。
 
 ### 建立自己的聯邦（需要 Nix）
 
@@ -73,6 +73,10 @@ cclan city found tokyo --write        # 記下主機生成的城 DID
 
 **權限分三層。** 聯邦的運營者管機器與倉庫；城的主理人（`coordinators` 裡的 did:zu）在城建好時由主機任命，在城裡管成員與應用；居民在城裡用自己的 did:zu 登入。運營者不碰城的記錄，主理人也不需要碰伺服器。
 
+## 給開發者與 agent
+
+cclan 從一開始就假設敲命令的可能是腳本或 agent。`cclan --json` 會描述自己的整棵命令樹，內容包括旗標、會不會寫東西、會連到哪裡、會不會等人，以及退出碼和資料地圖。加上 `--json` 之後，每條命令的 stdout 都恰好是一份 JSON 文件；不加 `--write` 時，命令永遠只預覽、不改任何東西。退出碼 3 表示「需要一個人」，配合 `--no-input` 使用，agent 遇到時就知道該停下，請運營者在終端上親自輸入 API 鑰匙。`--offline` 讓 cclan 完全不碰網路。鑰匙從頭到尾只經過 clan vars，cclan 只知道鑰匙的名稱，城的 did:zu 私鑰則在城自己的機器上生成。細節見 [docs/cli.md](docs/cli.md) 的「給腳本與 agent」一節、[docs/privacy.md](docs/privacy.md)，以及寫給 agent 的 [AGENTS.md](AGENTS.md)。
+
 ## 倉庫結構
 
 | 路徑 | 內容 |
@@ -86,7 +90,8 @@ cclan city found tokyo --write        # 記下主機生成的城 DID
 | `tests/pol-module.nix` | 不需要 clan-core：以樁替代 clan 的選項，只用 nixpkgs 求值 `@cclan/pol` 的 NixOS 模組，輸出單元、用戶、vars 生成器與 Caddy 設定 |
 | `tests/pol-host.sh` | 把一座城編譯出的 layer 交給真的 pol 主機（pol 檢出或 Nix 構建的那份），用 pol 的本機開發目錄起城，檢查建城與兩個 well-known 端點 |
 | `tests/docker-eval.sh` | 在沒有 Nix 的機器上，於 Docker 裡跑 `BUILD=1 tests/eval.sh` |
-| `docs/` | 實現流程走查、架構設計、聲明格式參考、CLI 參考 |
+| `docs/` | 驗證流程走查、架構設計、聲明格式參考、CLI 參考、數據主權與隱私 |
+| `AGENTS.md` | 給在這裡改 cclan、或用 cclan 辦事的 agent |
 
 ## 文檔
 

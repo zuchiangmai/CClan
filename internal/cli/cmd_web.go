@@ -3,10 +3,8 @@ package cli
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/subtle"
 	"embed"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -28,25 +26,35 @@ var webFiles embed.FS
 
 var webCmd = &command{
 	name:    "web",
-	summary: "Opens cclan in the browser: a terminal and a form to design a community",
+	summary: "Opens cclan in the browser: a terminal, a form to design a community, and deploys",
 	about: "Serves a page with the cclan terminal (the same commands, the same output) and a\n" +
 		"form in which an organizer designs a community: name, domain, apps, services,\n" +
 		"who may join, hosting and coordinators. The form writes the `cclan city new`\n" +
 		"command it stands for, runs it as a preview, and with --allow-write creates\n" +
-		"cities/<name>.toml. The page never deploys: `cclan up` stays on an operator's\n" +
-		"terminal, where clan vars asks for the API keys.\n\n" +
-		"It listens on 127.0.0.1 and asks for the token it prints, so only you reach it.\n" +
-		"Only reading commands run (check, plan, city ls/show, node ls/show, registry, dns,\n" +
-		"status, and up or sunset without --write); --allow-write lets `city new`,\n" +
-		"`city coordinator`, `city found` and `gen` write to the repository.",
+		"cities/<name>.toml.\n\n" +
+		"It listens on 127.0.0.1 and asks for a token: the operator's, printed at start,\n" +
+		"and one per --grant, for a city's coordinators. Only reading commands run (check,\n" +
+		"plan, city ls/show, node ls/show, registry, dns, status, and up or sunset without\n" +
+		"--write); --allow-write lets `city new`, `city coordinator`, `city found` and\n" +
+		"`gen` write to the repository. A coordinator's token reaches only commands that\n" +
+		"name their own city.\n\n" +
+		"With --allow-deploy, the operator (and a grant ending in :deploy, for its city)\n" +
+		"may deploy one city from the page: after `up <city>` shows the plan, the Deploy\n" +
+		"button runs `cclan up <city> --write --no-input` in the background, but only if\n" +
+		"the plan is still the one that was shown. API keys never pass through the page:\n" +
+		"while clan vars still has keys to ask for, the deploy stops with exit code 3 and\n" +
+		"the operator runs it once on a terminal. Every write and deploy is logged here.",
 	example: []string{
 		"cclan web",
 		"cclan web --allow-write --listen 127.0.0.1:8484",
+		"cclan web --allow-deploy --grant tokyo:deploy,seoul",
 	},
 	flags: func(fs *flag.FlagSet) {
 		fs.String("listen", "127.0.0.1:8484", "address to listen on")
 		fs.Bool("allow-write", false, "let the page write city files (city new/coordinator/found, gen)")
-		fs.String("token", "", "the token the page must send (default: a random one)")
+		fs.String("token", "", "the operator's token (default: a random one)")
+		fs.Bool("allow-deploy", false, "let the operator, and grants ending in :deploy, deploy one city at a time from the page")
+		fs.String("grant", "", "tokens for coordinators, comma separated: tokyo (its own commands) or tokyo:deploy (and deploy it, with --allow-deploy)")
 	},
 	run: runWeb,
 }
@@ -64,11 +72,17 @@ var (
 )
 
 type webServer struct {
-	root       string
-	token      string
-	allowWrite bool
-	parent     *Ctx
-	mu         sync.Mutex // one command at a time: commands write the repository
+	root        string
+	token       string // the operator's
+	allowWrite  bool
+	allowDeploy bool
+	grants      []*webCaller // coordinators, one token each
+	parent      *Ctx
+	mu          sync.Mutex // one command at a time: commands write the repository
+
+	logMu sync.Mutex // the audit log: requests and the running deploy write it
+	jobMu sync.Mutex
+	jobs  []*webJob // newest last; at most one is running
 }
 
 func runWeb(c *Ctx, fs *flag.FlagSet, args []string) error {
@@ -84,13 +98,19 @@ func runWeb(c *Ctx, fs *flag.FlagSet, args []string) error {
 	}
 	token := fs.Lookup("token").Value.String()
 	if token == "" {
-		b := make([]byte, 16)
-		if _, err := rand.Read(b); err != nil {
-			return err
-		}
-		token = hex.EncodeToString(b)
+		token = randomToken()
 	}
-	s := &webServer{root: root, token: token, allowWrite: fs.Lookup("allow-write").Value.String() == "true", parent: c}
+	s := &webServer{
+		root: root, token: token, parent: c,
+		allowWrite:  fs.Lookup("allow-write").Value.String() == "true",
+		allowDeploy: fs.Lookup("allow-deploy").Value.String() == "true",
+	}
+	if s.grants, err = parseGrants(c, fs.Lookup("grant").Value.String()); err != nil {
+		return err
+	}
+	if s.allowDeploy && c.Offline {
+		return errors.New("--allow-deploy with --offline: a deploy reaches machines")
+	}
 	addr := fs.Lookup("listen").Value.String()
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
@@ -101,15 +121,19 @@ func runWeb(c *Ctx, fs *flag.FlagSet, args []string) error {
 		c.UI.Warn("listening on %s, beyond this machine: anyone with the token can read the federation", ln.Addr())
 	}
 	u := c.UI
-	mode := "read only"
-	if s.allowWrite {
-		mode = "may write city files"
-	}
+	op := s.operator()
 	u.Header("web")
 	u.Println()
-	u.Printf("(%s) %s, %s\n", spec.FederationFile, root, mode)
+	u.Printf("(%s) %s\n", spec.FederationFile, root)
+	u.Println()
+	u.Printf("operator, %s:\n", s.modeOf(op))
 	u.Example("open http://"+ln.Addr().String()+"/#t="+token, "")
-	u.Println(u.Dim("ctrl-c stops it"))
+	for _, g := range s.grants {
+		u.Printf("coordinators of (%s), %s:\n", g.City, s.modeOf(g))
+		u.Example("open http://"+ln.Addr().String()+"/#t="+g.token, "")
+	}
+	u.Println()
+	u.Println(u.Dim("every write and deploy from the page is logged below; ctrl-c stops it"))
 	srv := &http.Server{Handler: s.handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-c.Context.Done()
@@ -133,17 +157,29 @@ func (s *webServer) handler() http.Handler {
 	})
 	mux.HandleFunc("GET /api/info", s.auth(s.info))
 	mux.HandleFunc("POST /api/run", s.auth(s.run))
+	mux.HandleFunc("POST /api/deploy", s.auth(s.deploy))
+	mux.HandleFunc("GET /api/jobs/{id}", s.auth(s.jobLog))
 	return mux
 }
 
-func (s *webServer) auth(next http.HandlerFunc) http.HandlerFunc {
+type webHandler func(w http.ResponseWriter, r *http.Request, who *webCaller)
+
+// auth finds who sent a request by the token it carries. Every token is
+// compared, in constant time, so the answer does not tell which one was near.
+func (s *webServer) auth(next webHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		got := r.Header.Get("X-CClan-Token")
-		if subtle.ConstantTimeCompare([]byte(got), []byte(s.token)) != 1 {
+		got := []byte(r.Header.Get("X-CClan-Token"))
+		var who *webCaller
+		for _, c := range append([]*webCaller{s.operator()}, s.grants...) {
+			if subtle.ConstantTimeCompare(got, []byte(c.token)) == 1 {
+				who = c
+			}
+		}
+		if who == nil || len(got) == 0 {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "open the address `cclan web` printed, with its #t= token"})
 			return
 		}
-		next(w, r)
+		next(w, r, who)
 	}
 }
 
@@ -164,6 +200,10 @@ type webInfo struct {
 	Domain      string              `json:"domain"`
 	Directory   string              `json:"directory"`
 	Write       bool                `json:"write"`
+	Role        string              `json:"role"`
+	City        string              `json:"city,omitempty"`
+	Deploy      bool                `json:"deploy"`
+	Job         *webJobState        `json:"job,omitempty"`
 	Apps        []webApp            `json:"apps"`
 	Presets     map[string][]string `json:"presets"`
 	DefaultPlan string              `json:"defaultPlan"`
@@ -194,12 +234,13 @@ type webNode struct {
 	Cities   int    `json:"cities"`
 }
 
-func (s *webServer) info(w http.ResponseWriter, _ *http.Request) {
+func (s *webServer) info(w http.ResponseWriter, _ *http.Request, who *webCaller) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	repo, err := spec.Load(s.root)
 	out := webInfo{
-		Write: s.allowWrite, Presets: spec.Presets, DefaultPlan: spec.DefaultPlan,
+		Write: s.canWrite(who), Role: who.Role, City: who.City, Deploy: s.canDeploy(who, who.City),
+		Presets: spec.Presets, DefaultPlan: spec.DefaultPlan,
 		AppServices: map[string][]string{}, Apps: []webApp{}, Services: []webService{}, Nodes: []webNode{},
 	}
 	var ps spec.Problems
@@ -237,6 +278,10 @@ func (s *webServer) info(w http.ResponseWriter, _ *http.Request) {
 	for _, n := range fed.Nodes {
 		out.Taken = append(out.Taken, n.Name)
 	}
+	if j := s.lastJob(who); j != nil {
+		st := j.state(0)
+		out.Job = &st
+	}
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -246,49 +291,84 @@ type webRun struct {
 }
 
 type webResult struct {
-	Code int    `json:"code"`
-	Out  string `json:"out"`
+	Code   int       `json:"code"`
+	Out    string    `json:"out"`
+	Deploy *webOffer `json:"deploy,omitempty"`
 }
 
-func (s *webServer) run(w http.ResponseWriter, r *http.Request) {
+func (s *webServer) run(w http.ResponseWriter, r *http.Request, who *webCaller) {
 	var req webRun
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "body is {line, stdin}"})
 		return
 	}
 	args, err := SplitLine(req.Line)
+	var cl webLine
 	if err == nil {
-		err = s.allowed(args)
+		cl, err = s.allowed(who, args)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err == nil && cl.write && s.running() != nil {
+		err = errors.New("a deploy is running; the page writes again once it is done")
 	}
 	if err != nil {
 		writeJSON(w, http.StatusOK, webResult{Code: 2, Out: "\x1b[38;2;237;86;122merror:\x1b[0m " + err.Error() + "\n"})
 		return
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	var buf bytes.Buffer
-	u := ui.New(&buf, &buf)
-	u.Color = true
 	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 	defer cancel()
-	c := &Ctx{
+	var buf bytes.Buffer
+	c := s.ctx(ctx, &buf, req.Stdin)
+	code := run(c, args)
+	res := webResult{Code: code, Out: buf.String()}
+	if cl.write {
+		s.audit(who, "%s => exit %d", strings.Join(args, " "), code)
+	}
+	// A plan for one city is what the Deploy button confirms.
+	if cl.key == "up" && !cl.write && code == 0 && len(cl.pos) == 1 && s.canDeploy(who, cl.pos[0]) {
+		res.Deploy = offerOf(cl.pos[0], c, s.root)
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+// ctx is a fresh context for one command from the page: colored output into
+// buf, the server's repository, and a runner that only reads git.
+func (s *webServer) ctx(ctx context.Context, buf io.Writer, stdin string) *Ctx {
+	u := ui.New(buf, buf)
+	u.Color = true
+	return &Ctx{
 		UI:       u,
-		Stdin:    strings.NewReader(req.Stdin),
+		Stdin:    strings.NewReader(stdin),
 		Dir:      s.root,
 		Now:      time.Now(),
 		HTTP:     s.parent.HTTP,
 		Resolver: s.parent.Resolver,
 		Home:     s.parent.Home,
 		User:     s.parent.User,
+		Offline:  s.parent.Offline,
 		Context:  ctx,
 		Runner:   webRunner{},
 	}
-	code := run(c, args)
-	writeJSON(w, http.StatusOK, webResult{Code: code, Out: buf.String()})
 }
 
-// allowed checks a command line against what the page may run.
-func (s *webServer) allowed(args []string) error {
+// webLine is a command line the page may run: the command, its positional
+// arguments and whether it writes.
+type webLine struct {
+	key   string
+	pos   []string
+	write bool
+}
+
+// coordinatorCmds are what a coordinator's token reaches, each only for
+// their own city (the first argument), except the federation-wide public views.
+var coordinatorCmds = map[string]bool{
+	"help": true, "version": true, "city": true, "city ls": true, "registry": true,
+	"city show": true, "plan": true, "up": true, "status": true, "dns": true, "city coordinator": true,
+}
+
+// allowed checks a command line against what the page may run for who.
+func (s *webServer) allowed(who *webCaller, args []string) (webLine, error) {
 	write := false
 	var words []string
 	for i := 0; i < len(args); i++ {
@@ -298,7 +378,7 @@ func (s *webServer) allowed(args []string) error {
 		case !strings.HasPrefix(a, "-"):
 			words = append(words, a)
 		case name == "C" || name == "dir":
-			return errors.New("the page works in the repository `cclan web` was started in; -C is not available here")
+			return webLine{}, errors.New("the page works in the repository `cclan web` was started in; -C is not available here")
 		case name == "write":
 			write = true
 		case name == "now" && !strings.Contains(a, "="):
@@ -306,7 +386,7 @@ func (s *webServer) allowed(args []string) error {
 		}
 	}
 	if len(words) == 0 {
-		return nil // the home page
+		return webLine{}, nil // the home page
 	}
 	cmd, path := root, []string{}
 	for _, w := range words {
@@ -318,19 +398,39 @@ func (s *webServer) allowed(args []string) error {
 		path = append(path, w)
 	}
 	key := strings.Join(path, " ")
+	line := webLine{key: key, pos: words[len(path):], write: write}
 	if key == "" {
-		return fmt.Errorf("unknown command %q, see `help`", words[0])
+		return line, fmt.Errorf("unknown command %q, see `help`", words[0])
 	}
 	if !webReadable[key] {
-		return fmt.Errorf("`cclan %s` runs on an operator's terminal, not in the browser", key)
+		return line, fmt.Errorf("`cclan %s` runs on an operator's terminal, not in the browser", key)
+	}
+	if who.Role == roleCoordinator {
+		if !coordinatorCmds[key] {
+			return line, fmt.Errorf("`cclan %s` is for operators; this page is for the coordinators of (%s)", key, who.City)
+		}
+		switch key {
+		case "help", "version", "city", "city ls", "registry":
+		case "city coordinator":
+			if len(line.pos) != 2 || line.pos[0] != who.City {
+				return line, fmt.Errorf("this page adds coordinators to (%s) only: city coordinator %s <did>", who.City, who.City)
+			}
+		default:
+			if len(line.pos) != 1 || line.pos[0] != who.City {
+				return line, fmt.Errorf("this page reaches (%s) only: %s %s", who.City, key, who.City)
+			}
+		}
+	}
+	if write && key == "up" && s.canDeploy(who, "") {
+		return line, errors.New("deploy with the Deploy button, after `up <city>` has shown the plan it will run")
 	}
 	if write && !webWritable[key] {
-		return fmt.Errorf("`cclan %s --write` runs on an operator's terminal: it deploys or archives", key)
+		return line, fmt.Errorf("`cclan %s --write` runs on an operator's terminal: it deploys or archives", key)
 	}
-	if write && !s.allowWrite {
-		return errors.New("this page is read only; start it with `cclan web --allow-write` to create cities from it")
+	if write && !s.canWrite(who) {
+		return line, errors.New("this page is read only; start it with `cclan web --allow-write` to create cities from it")
 	}
-	return nil
+	return line, nil
 }
 
 // webRunner lets the page's commands read git and nothing else: no clan, no

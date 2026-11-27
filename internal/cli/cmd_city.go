@@ -120,6 +120,13 @@ func runInit(c *Ctx, fs *flag.FlagSet, args []string) error {
 	}
 	sort.Strings(paths)
 	u := c.UI
+	var full []string
+	for _, p := range paths {
+		full = append(full, filepath.Join(dir, p))
+	}
+	c.Result("federation", name)
+	c.Result("files", full)
+	c.Result("written", c.Write)
 	if !c.Write {
 		u.Printf("(%s) would write:\n", name)
 		for _, p := range paths {
@@ -455,6 +462,14 @@ func runCityNew(c *Ctx, fs *flag.FlagSet, args []string) error {
 		return err
 	}
 	u := c.UI
+	c.Result("city", o.Name)
+	c.Result("file", rel)
+	c.Result("content", string(data))
+	if n := next.City(o.Name); n != nil {
+		c.Result("node", nodeLabel(n))
+		c.Result("url", n.URL())
+	}
+	c.Result("written", c.Write)
 	if !c.Write {
 		u.Printf("(%s) would write %s:\n\n", o.Name, rel)
 		u.Printf("%s", data)
@@ -833,6 +848,9 @@ func runCityFound(c *Ctx, fs *flag.FlagSet, args []string) error {
 		return fmt.Errorf("(%s) is not a DID", did)
 	}
 	if city.DID == did {
+		c.Result("city", city.Name)
+		c.Result("did", did)
+		c.Result("written", false)
 		u.Printf("(%s) already recorded as %s\n", city.Name, did)
 		return nil
 	}
@@ -840,6 +858,8 @@ func runCityFound(c *Ctx, fs *flag.FlagSet, args []string) error {
 		u.Warn("(%s) was recorded as %s, replacing it: the host will refuse to start if its key file holds another city", city.Name, city.DID)
 	}
 	u.Println(u.Dim("city DID from " + how))
+	c.Result("did", did)
+	c.Result("from", how)
 	return editCity(c, repo, city, "did", `"`+did+`"`, "city DID "+did+" recorded")
 }
 
@@ -873,6 +893,10 @@ func editCity(c *Ctx, repo *spec.Repo, city *spec.City, key, value, done string)
 		return fmt.Errorf("(%s) would not be valid:\n%v", city.Name, err)
 	}
 	u := c.UI
+	c.Result("city", city.Name)
+	c.Result("file", city.File)
+	c.Result("set", map[string]string{"key": "city." + key, "value": value})
+	c.Result("written", c.Write)
 	if !c.Write {
 		u.Printf("(%s) would set %s = %s in %s\n", city.Name, key, value, city.File)
 		u.Notice()

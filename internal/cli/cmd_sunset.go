@@ -141,15 +141,23 @@ func runSunset(c *Ctx, fs *flag.FlagSet, args []string) error {
 		steps = append(steps, step{text: "cclan up commons --write", why: "then: the registry lists it as archived", note: true})
 	}
 	var rows [][]string
+	var planned []map[string]string
 	for i, s := range steps {
 		rows = append(rows, []string{fmt.Sprint(i + 1), u.Cmd(s.text), s.why})
+		planned = append(planned, map[string]string{"run": s.text, "why": s.why})
 	}
 	u.Table([]string{"#", "Run", "Why"}, rows)
+	c.Result("city", city.Name)
+	c.Result("steps", planned)
+	c.Result("archived", false)
 	if !c.Write {
 		u.Notice()
 		return nil
 	}
 
+	if err := offlineSteps(c, steps); err != nil {
+		return err
+	}
 	var env []string
 	if repo.Federation.Secrets.Store == "age" {
 		env, _ = clan.AgeIdentityEnv(c.Home)
@@ -178,6 +186,7 @@ func runSunset(c *Ctx, fs *flag.FlagSet, args []string) error {
 	}
 	u.Println()
 	u.Printf("(%s) archived\n", city.Name)
+	c.Result("archived", true)
 	if len(city.Machines) > 0 {
 		u.Printf("delete %s at the provider once the backups are verified, then commit\n", strings.Join(machineIDs(&city.Owner), ", "))
 	}
