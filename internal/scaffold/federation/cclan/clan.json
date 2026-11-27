@@ -1,0 +1,20 @@
+{
+  "inventory": {
+    "instances": {},
+    "machines": {}
+  },
+  "meta": {
+    "domain": "infra.example.org",
+    "name": "my-federation"
+  },
+  "vars": {
+    "settings": {
+      "recipients": {
+        "default": [
+          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW"
+        ]
+      },
+      "secretStore": "age"
+    }
+  }
+}

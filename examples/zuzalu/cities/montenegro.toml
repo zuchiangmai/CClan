@@ -1,0 +1,23 @@
+# montenegro: Zuzalu 2023, archived.
+#
+# Its domain is off the node; its data stays in the backups.
+
+version = 3
+
+[city]
+name = "montenegro"
+display = "Zuzalu Montenegro"
+lang = "en"
+kind = "popup"
+status = "archived"
+timezone = "Europe/Podgorica"
+location = "Tivat, ME"
+plan = "minimal"
+
+[city.window]
+opens = "2023-03-25"
+closes = "2023-05-25"
+
+[hosting]
+mode = "shared"
+node = "sg1"

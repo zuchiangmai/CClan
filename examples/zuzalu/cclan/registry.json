@@ -1,0 +1,176 @@
+{
+  "version": 3,
+  "federation": {
+    "name": "zuzalu",
+    "display": "Zuzalu",
+    "domain": "zuzalu.ink",
+    "summary": "Community-owned city-states on pol, one subdomain each."
+  },
+  "reserved": [
+    "admin",
+    "all",
+    "api",
+    "app",
+    "cclan",
+    "commons",
+    "darwin",
+    "infra",
+    "mail",
+    "new",
+    "nixos",
+    "o",
+    "sibian",
+    "www",
+    "zuzalu"
+  ],
+  "taken": [
+    "chiangmai",
+    "lanna",
+    "montenegro",
+    "sg1",
+    "tokyo"
+  ],
+  "portal": "https://zuzalu.ink",
+  "directory": "https://plc.zuzalu.ink",
+  "nodes": [
+    {
+      "name": "chiangmai",
+      "hosting": "dedicated",
+      "region": "th",
+      "cities": [
+        "chiangmai"
+      ]
+    },
+    {
+      "name": "sg1",
+      "hosting": "shared",
+      "region": "sg",
+      "capacity": 20,
+      "cities": [
+        "lanna",
+        "tokyo"
+      ]
+    }
+  ],
+  "cities": [
+    {
+      "name": "chiangmai",
+      "display": "Zuzalu ChiangMai",
+      "about": "4Seas provides a lasting hub for cypherpunks, digital nomads, and visionaries to connect, build, and experiment, extending Zuzalu's legacy in Chiang Mai.",
+      "lang": "zh-CN",
+      "url": "https://zuchiangmai.com",
+      "aliases": [
+        "chiangmai.zuzalu.ink"
+      ],
+      "kind": "permanent",
+      "timezone": "Asia/Bangkok",
+      "location": "Chiang Mai, TH",
+      "hosting": "dedicated",
+      "node": "chiangmai",
+      "region": "th",
+      "plan": "village",
+      "apps": [
+        "garden",
+        "events",
+        "curate",
+        "live",
+        "tape",
+        "archive",
+        "echo",
+        "sola",
+        "friends",
+        "local",
+        "aide"
+      ],
+      "status": "active",
+      "stage": "ready",
+      "admit": "manual",
+      "handles": true
+    },
+    {
+      "name": "lanna",
+      "display": "Lanna Popup",
+      "about": "Two months of co-living and research in the old city of Chiang Mai.",
+      "lang": "en",
+      "url": "https://lanna.zuzalu.ink",
+      "kind": "popup",
+      "window": {
+        "opens": "2027-01-10",
+        "closes": "2027-03-10"
+      },
+      "timezone": "Asia/Bangkok",
+      "location": "Chiang Mai, TH",
+      "hosting": "shared",
+      "node": "sg1",
+      "region": "sg",
+      "plan": "custom",
+      "apps": [
+        "garden",
+        "events",
+        "curate",
+        "live",
+        "tape",
+        "archive",
+        "friends",
+        "local"
+      ],
+      "order": "o_9q1mz",
+      "status": "active",
+      "stage": "ready",
+      "admit": "open"
+    },
+    {
+      "name": "montenegro",
+      "display": "Zuzalu Montenegro",
+      "lang": "en",
+      "url": "https://montenegro.zuzalu.ink",
+      "kind": "popup",
+      "window": {
+        "opens": "2023-03-25",
+        "closes": "2023-05-25"
+      },
+      "timezone": "Europe/Podgorica",
+      "location": "Tivat, ME",
+      "hosting": "shared",
+      "node": "sg1",
+      "region": "sg",
+      "plan": "minimal",
+      "apps": [
+        "garden",
+        "events",
+        "friends"
+      ],
+      "status": "archived",
+      "stage": "archived",
+      "admit": "manual"
+    },
+    {
+      "name": "tokyo",
+      "display": "Zuzalu Tokyo",
+      "about": "A Zu village in Tokyo: builders, researchers and artists, monthly gatherings.",
+      "lang": "ja",
+      "url": "https://tokyo.zuzalu.ink",
+      "kind": "permanent",
+      "timezone": "Asia/Tokyo",
+      "location": "Tokyo, JP",
+      "hosting": "shared",
+      "node": "sg1",
+      "region": "sg",
+      "plan": "gathering",
+      "apps": [
+        "garden",
+        "events",
+        "curate",
+        "live",
+        "tape",
+        "archive",
+        "echo",
+        "friends"
+      ],
+      "order": "o_7f3k2",
+      "status": "active",
+      "stage": "ready",
+      "admit": "manual"
+    }
+  ]
+}

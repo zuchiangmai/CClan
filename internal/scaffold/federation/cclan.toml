@@ -1,0 +1,50 @@
+# cclan.toml
+#
+# The federation: the commons and the shared nodes every city-state in this
+# repository uses. Each city lives in cities/<name>.toml, one zuzalu.ink
+# order per file. After editing anything, run
+#
+#     cclan check     # is it valid?
+#     cclan plan      # what would change?
+#     cclan up        # deploy, with --write
+
+version = 3
+
+[federation]
+name = "my-federation"
+display = "My Federation"
+domain = "example.org"
+summary = ""
+# Names no city may take as its subdomain.
+reserved = ["www", "api", "app", "new", "o", "admin", "infra", "mail"]
+
+# Where the cities' code comes from (pol V0.3, the `pol` flake input) and
+# the did:zu directory every city registers its DID with. npm_deps_hash is
+# the fetchNpmDeps hash of pol's package-lock.json: leave it out, build
+# once, and copy the hash the error prints.
+[pol]
+input = "pol"
+directory = "https://plc.zuzalu.ink"
+# npm_deps_hash = "sha256-..."
+
+[secrets]
+store = "age"
+
+# Operators reach every machine and can decrypt every secret. The ssh key is
+# also the age recipient unless `age` is set.
+[[operators]]
+name = "me"
+ssh = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFCdwD3+NJpls+Qm127h++F43B4qg7wLkNUH4R1vwCLW replace-me"
+
+# The commons: machines the whole federation shares.
+# [commons.machines.hub]
+# host = "198.51.100.7"
+#
+# [commons.blocks.portal]        # https://<domain>: the order site and registry.json
+# [commons.blocks.backup]        # nightly backups of every city's pol data
+
+# A shared node: one machine, several cities, each its own pol host on
+# <city>.<domain>.
+# [nodes.sg1]
+# machine = "hub"
+# region = "sg"

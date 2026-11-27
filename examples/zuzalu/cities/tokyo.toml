@@ -1,0 +1,24 @@
+# tokyo: a city-state on the shared node sg1, ordered on zuzalu.ink.
+#
+# The node runs; its host makes the city's DID on first start and appoints
+# the coordinator below. `cclan city show tokyo` says what happens next.
+
+version = 3
+
+[city]
+name = "tokyo"
+display = "Zuzalu Tokyo"
+about = "A Zu village in Tokyo: builders, researchers and artists, monthly gatherings."
+lang = "ja"
+kind = "permanent"
+timezone = "Asia/Tokyo"
+location = "Tokyo, JP"
+plan = "gathering"
+coordinators = ["did:zu:ewvi7nxzyoun6zhxrhs64oiz"]
+order = "o_7f3k2"
+contact = "@zutokyo"   # operators only, never in the registry
+
+[hosting]
+mode = "shared"
+node = "sg1"
+region = "sg"

@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cclan web</title>
+<style>
+:root {
+  --bg: #1d1e26;
+  --panel: #282a36;
+  --line: #3a3d4d;
+  --text: #f1efe6;
+  --muted: #9a9cab;
+  --purple: #bd93f9;
+  --green: #04b575;
+  --red: #ed567a;
+  --orange: #ffca80;
+  --fuchsia: #ee6ff8;
+  --field: #20212b;
+  --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.badge { background: var(--purple); color: #282a36; font: 600 13px var(--mono); padding: 2px 8px; }
+.crumb { color: var(--green); font-family: var(--mono); }
+.mode { margin-left: auto; font: 12px var(--mono); color: var(--muted); border: 1px solid var(--line); padding: 2px 8px; }
+.mode.write { color: var(--orange); border-color: var(--orange); }
+main { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; height: calc(100% - 49px); }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; height: auto; } #term { min-height: 70vh; } }
+#design { overflow-y: auto; border-right: 1px solid var(--line); padding: 16px; }
+#design h2 { font-size: 15px; margin: 0 0 4px; }
+#design p.lead { color: var(--muted); margin: 0 0 16px; }
+fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 14px 0 6px; }
+legend { font: 600 12px var(--mono); color: var(--purple); text-transform: uppercase; letter-spacing: .06em; padding-right: 8px; }
+label { display: block; margin: 0 0 10px; }
+label > span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+input[type=text], input[type=date], select, textarea {
+  width: 100%; background: var(--field); color: var(--text); border: 1px solid var(--line);
+  padding: 7px 9px; font: 13px var(--mono); border-radius: 0;
+}
+textarea { min-height: 56px; resize: vertical; font-family: var(--sans); }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hint { color: var(--muted); font-size: 12px; margin: -4px 0 10px; }
+.hint.bad { color: var(--red); }
+.hint.ok { color: var(--green); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); padding: 4px 8px; cursor: pointer; font-size: 13px; user-select: none; }
+.chip input { margin: 0; accent-color: var(--purple); }
+.chip.on { border-color: var(--purple); }
+.chip.off { opacity: .5; cursor: not-allowed; }
+.chip small { color: var(--muted); font-family: var(--mono); }
+.seg { display: flex; border: 1px solid var(--line); margin-bottom: 10px; }
+.seg label { flex: 1; margin: 0; text-align: center; padding: 6px 4px; cursor: pointer; font-size: 13px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: var(--panel); color: var(--purple); }
+.seg label + label { border-left: 1px solid var(--line); }
+.cmdline { background: var(--field); border: 1px solid var(--line); padding: 8px 10px; font: 12px/1.5 var(--mono); color: var(--fuchsia); white-space: pre-wrap; word-break: break-all; margin: 6px 0 10px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; }
+button { background: var(--panel); color: var(--text); border: 1px solid var(--line); padding: 7px 14px; font: 13px var(--mono); cursor: pointer; }
+button.primary { background: var(--purple); color: #282a36; border-color: var(--purple); font-weight: 600; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+#term { display: flex; flex-direction: column; min-width: 0; }
+#quick { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+#quick button { padding: 3px 9px; font-size: 12px; }
+#out { flex: 1; overflow-y: auto; padding: 12px 16px; font: 13px/1.45 var(--mono); white-space: pre-wrap; word-break: break-word; }
+#out .prompt { color: var(--muted); }
+#out .cmd { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+#out .entry { margin-bottom: 14px; }
+form#prompt { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 10px 16px; font: 13px var(--mono); }
+form#prompt span { color: var(--muted); white-space: nowrap; }
+form#prompt input { flex: 1; background: transparent; border: 0; color: var(--text); font: 13px var(--mono); padding: 4px 0; min-width: 0; }
+form#prompt input:focus { outline: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">cclan</span>
+  <span class="crumb" id="crumb">• web</span>
+  <span class="mode" id="mode">read only</span>
+</header>
+<main>
+  <section id="design" aria-labelledby="design-title">
+    <h2 id="design-title">Design a community</h2>
+    <p class="lead">Each community is its own pol city with its own DID, domain and data. This form writes the <code>cclan city new</code> command it stands for; nothing is deployed from here.</p>
+
+    <fieldset>
+      <legend>Community</legend>
+      <label><span>Name shown to residents</span><input type="text" id="display" placeholder="Zuzalu Berlin" autocomplete="off"></label>
+      <label><span>Subdomain</span><input type="text" id="sub" placeholder="berlin" autocomplete="off" spellcheck="false"></label>
+      <div class="hint" id="subhint">3 to 30 lowercase letters, digits and single dashes</div>
+      <label><span>Own domain instead (optional)</span><input type="text" id="domain" placeholder="community.example.org" autocomplete="off" spellcheck="false"></label>
+      <label><span>About, one line</span><textarea id="about" placeholder="Builders and researchers in Berlin, monthly gatherings."></textarea></label>
+      <div class="row">
+        <label><span>Main language</span>
+          <select id="lang">
+            <option value="en">English</option><option value="de">Deutsch</option><option value="hi">हिन्दी</option>
+            <option value="zh-TW">繁體中文</option><option value="zh-CN">简体中文</option><option value="ja">日本語</option>
+            <option value="ko">한국어</option><option value="th">ไทย</option><option value="es">Español</option><option value="fr">Français</option>
+          </select>
+        </label>
+        <label><span>Time zone</span><input type="text" id="tz" value="UTC" spellcheck="false"></label>
+      </div>
+      <label><span>Where (optional)</span><input type="text" id="location" placeholder="Berlin, DE"></label>
+      <div class="seg" role="radiogroup" aria-label="Kind">
+        <label><input type="radio" name="kind" value="permanent" checked>Permanent</label>
+        <label><input type="radio" name="kind" value="popup">Pop-up village</label>
+      </div>
+      <div class="row" id="window" hidden>
+        <label><span>Opens</span><input type="date" id="opens"></label>
+        <label><span>Closes</span><input type="date" id="closes"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Apps</legend>
+      <div class="seg" role="radiogroup" aria-label="Plan" id="plans"></div>
+      <div class="chips" id="apps"></div>
+      <div class="hint" id="basehint"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Host services</legend>
+      <div class="hint">Chosen from the apps unless you change them. API keys are asked once by clan vars on the operator's terminal and stay encrypted; they may be left empty.</div>
+      <div class="chips" id="services"></div>
+      <div class="hint" id="keyhint"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Residents</legend>
+      <div class="seg" role="radiogroup" aria-label="Who may join">
+        <label><input type="radio" name="admit" value="manual" checked>Coordinators admit</label>
+        <label><input type="radio" name="admit" value="open">Everyone who asks</label>
+      </div>
+      <label class="chip" style="display:inline-flex"><input type="checkbox" id="handles"> every name is also <code id="handleex">name.domain</code></label>
+      <div class="hint">Needs a wildcard DNS record, which <code>cclan dns</code> lists.</div>
+      <label><span>Coordinator: your did:zu (Settings, Identity on any pol city)</span><input type="text" id="coord" placeholder="did:zu:..." spellcheck="false" autocomplete="off"></label>
+      <div class="hint" id="coordhint">Leave empty to add it after the city runs, with cclan city coordinator</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Hosting</legend>
+      <div class="seg" role="radiogroup" aria-label="Hosting">
+        <label><input type="radio" name="hosting" value="shared" checked>Shared node</label>
+        <label><input type="radio" name="hosting" value="dedicated">Own server</label>
+      </div>
+      <div id="sharedbox">
+        <label><span>Region</span><select id="node"></select></label>
+      </div>
+      <div id="dedbox" hidden>
+        <div class="row">
+          <label><span>Server address</span><input type="text" id="host" placeholder="203.0.113.10" spellcheck="false"></label>
+          <label><span>Provider</span><input type="text" id="provider" placeholder="hetzner" spellcheck="false"></label>
+        </div>
+      </div>
+      <label><span>Contact for the operators (never published)</span><input type="text" id="contact" placeholder="@telegram or email"></label>
+      <label><span>Note</span><input type="text" id="note" placeholder="about 40 people"></label>
+    </fieldset>
+
+    <div class="cmdline" id="cmdline" aria-live="polite"></div>
+    <div class="actions">
+      <button type="button" id="preview">Preview</button>
+      <button type="button" class="primary" id="create" disabled>Create city file</button>
+    </div>
+  </section>
+
+  <section id="term" aria-label="cclan terminal">
+    <div id="quick"></div>
+    <div id="out" role="log" aria-live="polite"></div>
+    <form id="prompt" autocomplete="off">
+      <span id="ps1">cclan:~$ cclan</span>
+      <label class="sr" for="line">command</label>
+      <input id="line" spellcheck="false" autocapitalize="off" placeholder="city ls">
+    </form>
+  </section>
+</main>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  let token = "";
+  try {
+    const m = location.hash.match(/t=([0-9a-zA-Z_-]+)/);
+    if (m) { token = m[1]; sessionStorage.setItem("cclan-token", token); history.replaceState(null, "", location.pathname); }
+    else token = sessionStorage.getItem("cclan-token") || "";
+  } catch (e) { /* storage may be blocked; the token in the address still works once */ }
+
+  let info = null;
+  const history_ = [];
+  let hpos = 0;
+
+  async function api(path, body) {
+    const res = await fetch(path, {
+      method: body ? "POST" : "GET",
+      headers: Object.assign({ "X-CClan-Token": token }, body ? { "Content-Type": "application/json" } : {}),
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({ error: res.statusText }));
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    return data;
+  }
+
+  // ---- ANSI to HTML: the truecolor codes ui.go writes.
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function ansi(text) {
+    let html = "", fg = null, bg = null, bold = false;
+    const parts = text.split(/\x1b\[([0-9;]*)m/);
+    for (let i = 0; i < parts.length; i++) {
+      if (i % 2 === 1) {
+        const codes = parts[i].split(";").map(Number);
+        for (let j = 0; j < codes.length; j++) {
+          const c = codes[j];
+          if (c === 0 || isNaN(c)) { fg = bg = null; bold = false; }
+          else if (c === 1) bold = true;
+          else if ((c === 38 || c === 48) && codes[j + 1] === 2) {
+            const rgb = codes.slice(j + 2, j + 5);
+            if (c === 38) fg = rgb; else bg = rgb;
+            j += 4;
+          }
+        }
+        continue;
+      }
+      if (!parts[i]) continue;
+      const style = [];
+      if (fg) style.push("color:rgb(" + fg.join(",") + ")");
+      if (bg) style.push("background:rgb(" + bg.join(",") + ")");
+      if (bold) style.push("font-weight:700");
+      const isCmd = fg && fg[0] === 238 && fg[1] === 111 && fg[2] === 248;
+      const content = esc(parts[i]);
+      html += style.length ? '<span' + (isCmd ? ' class="cmd" tabindex="0"' : "") + ' style="' + style.join(";") + '">' + content + "</span>" : content;
+    }
+    return html;
+  }
+
+  function print(line, result) {
+    const div = document.createElement("div");
+    div.className = "entry";
+    div.innerHTML = '<span class="prompt">$ cclan ' + esc(line) + "</span>\n" + ansi(result.out || "");
+    $("out").appendChild(div);
+    $("out").scrollTop = $("out").scrollHeight;
+  }
+
+  async function runLine(line, opts) {
+    try {
+      const r = await api("/api/run", { line: line, stdin: "" });
+      if (!(opts && opts.quiet)) print(line, r);
+      return r;
+    } catch (e) {
+      print(line, { out: "\x1b[38;2;237;86;122merror:\x1b[0m " + e.message + "\n" });
+      return { code: 1, out: "" };
+    }
+  }
+
+  $("prompt").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const line = $("line").value.trim().replace(/^cclan\s+/, "");
+    $("line").value = "";
+    if (line === "clear") { $("out").textContent = ""; return; }
+    history_.push(line); hpos = history_.length;
+    runLine(line).then(refreshInfo);
+  });
+  $("line").addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowUp" && hpos > 0) { hpos--; $("line").value = history_[hpos]; ev.preventDefault(); }
+    if (ev.key === "ArrowDown") { hpos = Math.min(history_.length, hpos + 1); $("line").value = history_[hpos] || ""; ev.preventDefault(); }
+  });
+  $("out").addEventListener("click", (ev) => {
+    const t = ev.target.closest(".cmd");
+    if (!t) return;
+    $("line").value = t.textContent.trim().replace(/^cclan\s+/, "");
+    $("line").focus();
+  });
+
+  for (const q of ["", "city ls", "node ls", "check", "plan", "dns --zone", "registry", "status"]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = q || "help";
+    b.addEventListener("click", () => runLine(q));
+    $("quick").appendChild(b);
+  }
+
+  // ---- The design form.
+  const sel = { apps: new Set(), services: new Set(), servicesTouched: false, plan: "" };
+  const radio = (name) => (document.querySelector('input[name="' + name + '"]:checked') || {}).value;
+  const quote = (s) => /^[A-Za-z0-9._:\/@+,=-]+$/.test(s) ? s : "'" + s.replace(/'/g, "'\\''") + "'";
+
+  function defaultServices() {
+    const want = new Set();
+    for (const a of sel.apps) for (const s of (info.appServices[a] || [])) want.add(s);
+    return info.services.map((s) => s.id).filter((id) => want.has(id));
+  }
+
+  function planOf() {
+    for (const [name, apps] of Object.entries(info.presets)) {
+      if (apps.length === sel.apps.size && apps.every((a) => sel.apps.has(a))) return name;
+    }
+    return "custom";
+  }
+
+  function buildForm() {
+    const plans = $("plans");
+    plans.innerHTML = "";
+    for (const name of [...Object.keys(info.presets).sort(), "custom"]) {
+      const l = document.createElement("label");
+      l.innerHTML = '<input type="radio" name="plan" value="' + name + '">' + name;
+      l.querySelector("input").addEventListener("change", () => {
+        if (name !== "custom") sel.apps = new Set(info.presets[name]);
+        renderApps(); update();
+      });
+      plans.appendChild(l);
+    }
+    sel.apps = new Set(info.presets[info.defaultPlan] || []);
+    renderApps();
+    $("basehint").textContent = "Every city has " + info.apps.filter((a) => a.status === "base").map((a) => a.name).join(", ") + ".";
+    const node = $("node");
+    node.innerHTML = '<option value="">closest with room</option>';
+    for (const n of info.nodes) {
+      const o = document.createElement("option");
+      const room = n.capacity ? " (" + n.cities + "/" + n.capacity + ")" : " (" + n.cities + " cities)";
+      o.value = n.name;
+      o.textContent = (n.region || "any") + ": " + n.name + room;
+      node.appendChild(o);
+    }
+    try { $("tz").value = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) {}
+  }
+
+  function renderApps() {
+    const box = $("apps");
+    box.innerHTML = "";
+    for (const a of info.apps) {
+      if (a.status === "base") continue;
+      const l = document.createElement("label");
+      const on = sel.apps.has(a.id);
+      l.className = "chip" + (on ? " on" : "") + (a.status === "planned" ? " off" : "");
+      l.innerHTML = '<input type="checkbox"' + (on ? " checked" : "") + (a.status === "planned" ? " disabled" : "") + "> " + esc(a.name) + (a.status === "planned" ? " <small>soon</small>" : "");
+      l.querySelector("input").addEventListener("change", (ev) => {
+        if (ev.target.checked) sel.apps.add(a.id); else sel.apps.delete(a.id);
+        l.classList.toggle("on", ev.target.checked);
+        update();
+      });
+      box.appendChild(l);
+    }
+  }
+
+  function renderServices() {
+    if (!sel.servicesTouched) sel.services = new Set(defaultServices());
+    const box = $("services");
+    box.innerHTML = "";
+    for (const s of info.services) {
+      const on = sel.services.has(s.id);
+      const l = document.createElement("label");
+      l.className = "chip" + (on ? " on" : "");
+      l.innerHTML = '<input type="checkbox"' + (on ? " checked" : "") + "> " + esc(s.name);
+      l.querySelector("input").addEventListener("change", (ev) => {
+        sel.servicesTouched = true;
+        if (ev.target.checked) sel.services.add(s.id); else sel.services.delete(s.id);
+        update();
+      });
+      box.appendChild(l);
+    }
+    const keys = info.services.filter((s) => sel.services.has(s.id)).flatMap((s) => s.keys);
+    $("keyhint").textContent = keys.length ? "clan vars will ask for " + keys.join(", ") + "." : "No API keys needed.";
+  }
+
+  function validate() {
+    const sub = $("sub").value.trim();
+    const hint = $("subhint");
+    const domain = $("domain").value.trim();
+    let ok = true;
+    if (!sub) { hint.className = "hint"; hint.textContent = "3 to 30 lowercase letters, digits and single dashes"; ok = false; }
+    else if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(sub) || sub.includes("--")) { hint.className = "hint bad"; hint.textContent = "3 to 30 lowercase letters, digits and single dashes"; ok = false; }
+    else if (info.reserved.includes(sub)) { hint.className = "hint bad"; hint.textContent = sub + " is reserved"; ok = false; }
+    else if (info.taken.includes(sub)) { hint.className = "hint bad"; hint.textContent = sub + " is taken"; ok = false; }
+    else { hint.className = "hint ok"; hint.textContent = "https://" + (domain || sub + "." + info.domain); }
+    const coord = $("coord").value.trim();
+    const ch = $("coordhint");
+    if (coord && !/^did:(zu|plc):[a-z2-7]{24}$/.test(coord) && !/^did:web:[a-z0-9.-]+/.test(coord)) { ch.className = "hint bad"; ch.textContent = "a did:zu looks like did:zu: and 24 letters and digits"; ok = false; }
+    else { ch.className = "hint"; ch.textContent = coord ? "Appointed when the city first starts." : "Leave empty to add it after the city runs, with cclan city coordinator"; }
+    if (radio("kind") === "popup" && (!$("opens").value || !$("closes").value)) ok = false;
+    return ok;
+  }
+
+  function command() {
+    const a = ["city", "new", $("sub").value.trim() || "<subdomain>"];
+    const add = (flag, v) => { if (v) a.push("--" + flag, quote(v)); };
+    add("name", $("display").value.trim());
+    add("about", $("about").value.trim().replace(/\s+/g, " "));
+    if ($("lang").value !== "en") add("lang", $("lang").value);
+    add("domain", $("domain").value.trim());
+    if ($("tz").value.trim() && $("tz").value.trim() !== "UTC") add("timezone", $("tz").value.trim());
+    add("location", $("location").value.trim());
+    if (radio("kind") === "popup") { a.push("--popup"); add("opens", $("opens").value); add("closes", $("closes").value); }
+    const plan = planOf();
+    if (plan === "custom") { a.push("--plan", "custom"); add("apps", [...sel.apps].join(",")); }
+    else if (plan !== info.defaultPlan) a.push("--plan", plan);
+    const def = defaultServices();
+    const svc = info.services.map((s) => s.id).filter((id) => sel.services.has(id));
+    if (svc.join(",") !== def.join(",")) a.push("--services", svc.length ? svc.join(",") : "none");
+    if (radio("admit") === "open") a.push("--admit", "open");
+    if ($("handles").checked) a.push("--handles");
+    add("coordinator", $("coord").value.trim());
+    if (radio("hosting") === "dedicated") {
+      a.push("--dedicated");
+      add("host", $("host").value.trim());
+      add("provider", $("provider").value.trim());
+    } else {
+      add("node", $("node").value);
+    }
+    add("contact", $("contact").value.trim());
+    add("note", $("note").value.trim());
+    return a.join(" ");
+  }
+
+  function update() {
+    if (!info) return;
+    const plan = planOf();
+    for (const r of document.querySelectorAll('input[name="plan"]')) r.checked = r.value === plan;
+    renderServices();
+    $("window").hidden = radio("kind") !== "popup";
+    $("sharedbox").hidden = radio("hosting") !== "shared";
+    $("dedbox").hidden = radio("hosting") !== "dedicated";
+    const sub = $("sub").value.trim() || "name";
+    $("handleex").textContent = "<resident>." + ($("domain").value.trim() || sub + "." + info.domain);
+    const ok = validate();
+    $("cmdline").textContent = "$ cclan " + command();
+    $("preview").disabled = !ok;
+    $("create").disabled = !ok || !info.write;
+    $("create").title = info.write ? "" : "start cclan web --allow-write to create cities from here";
+  }
+
+  $("display").addEventListener("input", () => {
+    const sub = $("sub");
+    if (!sub.dataset.touched) {
+      sub.value = $("display").value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^zuzalu-/, "").replace(/^-+|-+$/g, "").slice(0, 30);
+    }
+    update();
+  });
+  $("sub").addEventListener("input", () => { $("sub").dataset.touched = "1"; update(); });
+  document.querySelectorAll("#design input, #design select, #design textarea").forEach((el) => {
+    if (el.id !== "display" && el.id !== "sub") el.addEventListener(el.type === "text" || el.tagName === "TEXTAREA" ? "input" : "change", update);
+  });
+
+  $("preview").addEventListener("click", () => runLine(command()));
+  $("create").addEventListener("click", async () => {
+    const line = command() + " --write";
+    const r = await runLine(line);
+    if (r.code === 0) {
+      const name = $("sub").value.trim();
+      await refreshInfo();
+      await runLine("city show " + name);
+      await runLine("plan " + name);
+    }
+  });
+
+  async function refreshInfo() {
+    try {
+      info = await api("/api/info");
+    } catch (e) {
+      print("", { out: "\x1b[38;2;237;86;122merror:\x1b[0m " + e.message + "\n" });
+      return;
+    }
+    $("crumb").textContent = "• " + info.federation + " web";
+    $("ps1").textContent = info.federation + ":~$ cclan";
+    $("mode").textContent = info.write ? "may write city files" : "read only";
+    $("mode").classList.toggle("write", info.write);
+    if (info.problems && info.problems.length) print("check", { out: info.problems.join("\n") + "\n" });
+    update();
+  }
+
+  (async () => {
+    await refreshInfo();
+    if (!info) return;
+    buildForm();
+    update();
+    await runLine("");
+    await runLine("city ls");
+    $("line").focus();
+  })();
+})();
+</script>
+</body>
+</html>

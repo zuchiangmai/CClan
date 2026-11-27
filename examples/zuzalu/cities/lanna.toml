@@ -1,0 +1,30 @@
+# lanna: a pop-up village for two months, on the shared node sg1.
+#
+# Ordered with "fill in after deployment": the organizer makes an identity
+# on https://lanna.zuzalu.ink, then `cclan city coordinator lanna <did>`.
+# Anyone who asks may join (admit = "open"): it is a two-month village.
+
+version = 3
+
+[city]
+name = "lanna"
+display = "Lanna Popup"
+about = "Two months of co-living and research in the old city of Chiang Mai."
+lang = "en"
+kind = "popup"
+timezone = "Asia/Bangkok"
+location = "Chiang Mai, TH"
+plan = "custom"
+apps = ["garden", "events", "curate", "live", "tape", "archive", "friends", "local"]
+order = "o_9q1mz"
+note = "about 120 people; pay and bookings when available"
+admit = "open"
+
+[city.window]
+opens = "2027-01-10"
+closes = "2027-03-10"
+
+[hosting]
+mode = "shared"
+node = "sg1"
+region = "sg"

@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "federation": {
+    "name": "my-federation",
+    "display": "My Federation",
+    "domain": "example.org"
+  },
+  "reserved": [
+    "admin",
+    "all",
+    "api",
+    "app",
+    "cclan",
+    "commons",
+    "darwin",
+    "infra",
+    "mail",
+    "my-federation",
+    "new",
+    "nixos",
+    "o",
+    "www"
+  ],
+  "taken": [],
+  "directory": "https://plc.zuzalu.ink",
+  "nodes": [],
+  "cities": []
+}
