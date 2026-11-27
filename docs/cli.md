@@ -1,13 +1,15 @@
 # CLI 參考
 
-`cclan` 的介面一律是英文：命令、說明、表格、錯誤與提示都是英文，文檔是繁體中文。交互審美取自 [pico.sh](https://pico.sh/)：不帶參數執行時，它像 pico 的首頁一樣先印一行提示符，再是一頁 man page：DESCRIPTION、一條命令接一個 `# =>` 結果的用法、COMMANDS 表、方括號裡的 SEE ALSO。訊息一律小寫，主體放在括號裡，例如 `(tokyo) city written to cities/tokyo.toml`；任何會改變東西的命令預設只顯示它將做什麼，結尾附上 `NOTICE: changes not committed, use --write to save operation`，加上 `--write` 才執行。配色沿用 pico TUI：紫底黑字的標籤，綠色是正常與上線，紅色是失敗，橙色是提醒，品紅色是可以照抄的命令，灰色是次要資訊。輸出不是終端機時不上色，`NO_COLOR` 也會關掉顏色；大多數命令支援 `--json`。每個命令都接受 `-h`。
+`cclan` 的介面一律是英文：命令、說明、表格、錯誤與提示都是英文，文檔是繁體中文。交互審美取自 [pico.sh](https://pico.sh/)：不帶參數執行時，它像 pico 的首頁一樣先印一行提示符，再是一頁 man page：DESCRIPTION、一條命令接一個 `# =>` 結果的用法、COMMANDS 表、方括號裡的 SEE ALSO。訊息一律小寫，主體放在括號裡，例如 `(tokyo) city written to cities/tokyo.toml`；任何會改變東西的命令預設只顯示它將做什麼，結尾附上 `NOTICE: changes not committed, use --write to save operation`，加上 `--write` 才執行。配色沿用 pico TUI：紫底黑字的標籤，綠色是正常與上線，紅色是失敗，橙色是提醒，品紅色是可以照抄的命令，灰色是次要資訊。輸出不是終端機時不上色，`NO_COLOR` 也會關掉顏色。每個命令都接受 `-h` 與 `--json`；給腳本與 agent 的約定見下面「給腳本與 agent」一節，資料存在哪裡、誰讀得到見 [privacy.md](privacy.md)。
 
 ## 全域旗標
 
 | 旗標 | 說明 |
 | --- | --- |
 | `-C 目錄` | 在指定目錄下執行，向上尋找 `cclan.toml` |
-| `--json` | 以 JSON 輸出 |
+| `--json` | stdout 只有一份 JSON 文件；人讀的輸出、提醒與錯誤（每行一個 JSON 物件）都去 stderr |
+| `--offline` | 拒絕一切網路請求與一切 clan、ssh 命令（也可設 `CCLAN_OFFLINE=1`） |
+| `--no-input` | 絕不等人：會向人要輸入的一步不執行，改以退出碼 3 結束（也可設 `CCLAN_NO_INPUT=1`） |
 | `--no-color` | 不上色 |
 | `--write` | 執行會改變東西的操作；對唯讀命令使用會報錯 |
 | `--now 日期` | 假設今天是某一天，用來預覽快閃城市在某天的階段 |
@@ -39,6 +41,16 @@
 `cclan status [城...]` 問每座城每個網域的 `/.well-known/pol-city` 與 `/.well-known/zu-svc`、入口頁的 registry 與每個 app 的健康路徑，報告主機答出的城 DID 是否與 `city.did` 相同、服務是否在答、證書剩餘天數；任何一項 fail 或 mismatch 時以 1 退出。`cclan dns [城...]` 列出每個公開名稱需要的記錄（開了短名的城另有 `*.<網域>`）並即時查驗，`--zone` 改為輸出 zone 文件。`cclan registry` 印出入口頁發布的 registry。
 
 `cclan sunset <城>` 為關閉後的快閃城市收尾：統計居民、最後一次備份它的資料目錄、標為已歸檔、重新生成，最後提示要部署什麼。`cclan doctor` 檢查工具鏈、你的身份、倉庫的完整性，以及 pol 的鎖定版本是否在 `origin/main` 上。`cclan ssh <城>[/<機器>]` 經 clan 打開一個 shell：共享的城打開它所在的機器，`commons/hub` 打開公地的機器。`cclan version` 顯示版本。
+
+## 給腳本與 agent
+
+cclan 的使用者是社區，但真正敲命令的常常是運營者的腳本，或替主理人辦事的 agent，所以每條命令對機器的承諾和對人的一樣重要，而且寫成可以檢查的規則。第一條是命令會自我描述：`cclan --json` 印出整棵命令樹，包括每條命令的參數、旗標（名稱、型別、說明、預設值）、是否接受 `--write`、會連到網路上的哪裡（`network`）、會不會等人輸入（`input`），以及全域旗標、環境變數、退出碼的含義，還有資料地圖（每種資料存在哪裡、誰讀得到）；`cclan <命令> -h --json` 只印那一條。agent 應該從這份描述學會 cclan，而不是去解析說明文字。
+
+第二條是 `--json` 時 stdout 永遠恰好是一份 JSON 文件。本來就有 JSON 輸出的命令（`check`、`plan`、`gen`、`city ls`、`city show`、`node ls`、`node show`、`registry`、`dns`、`status`、`doctor`、`version`）照舊；其餘命令，包括會寫東西的 `city new`、`city coordinator`、`city found`、`up`、`sunset`、`init`，結尾印出一份信封 `{"command", "ok", "exit", "write", "error"?, ...}`，再加上命令自己記下的欄位：`city new` 給出 `file`、`node`、`url` 與將寫入的 `content`，`up` 給出 `steps`（每一步的命令與原因）、`notes`、`endpoints`，以及 clan vars 將要詢問的 `prompts`（每項只有機器、城、生成器與鑰匙名稱，絕不含值），`city found` 給出 `did` 與它的來源。用法錯誤也一樣是一份信封。人讀的輸出改去 stderr，提醒與錯誤在 stderr 上是每行一個 `{"level":"warn"|"error","message":...}`，clan 自己的輸出也被導到 stderr，所以 `cclan --json up tokyo | jq .steps` 總是可行。
+
+第三條是不加 `--write` 永遠不改任何東西，而且同一條命令的預覽與執行給出同樣的計劃，所以 agent 可以先預覽、交給人看、再加 `--write` 執行。第四條是退出碼穩定（見下表），其中 3 專門表示「這一步需要一個人」：加上 `--no-input`（或設 `CCLAN_NO_INPUT=1`）時，`cclan up --write` 若會讓 clan vars 詢問新城的 API 鑰匙，就在執行任何一步之前以 3 結束，並說明要在終端上親自跑一次；`ssh`、`web` 也以 3 結束。第五條是 `--offline`（或 `CCLAN_OFFLINE=1`）讓 cclan 不碰網路：HTTP 請求與 DNS 查詢被拒絕，clan 與 ssh 不會被執行，只做本地的 git 讀取；會部署的 `up --write` 與 `sunset --write` 在第一步之前就拒絕，不會做一半。校驗、計劃、生成、`city new`、`city found --did` 這些純本地的事在離線時照常可用，適合在沙盒裡的 agent 或 CI 裡跑。
+
+一個典型的 agent 流程是：`cclan --json` 讀命令樹；`cclan --json city new seoul --from order.json` 預覽並把 `content` 給人看；人同意後加 `--write`；`cclan --json check` 確認 `ok`；`cclan --json --no-input up seoul --write` 部署，若退出碼是 3，就把 `prompts` 列出的鑰匙名稱告訴運營者，請對方在自己的終端上跑一次，鑰匙從頭到尾不經過 agent。
 
 ## 一個完整的例子
 
@@ -76,12 +88,12 @@ cclan status tokyo
 
 ## 退出碼
 
-
 | 碼 | 含義 |
 | --- | --- |
-| 0 | 成功 |
-| 1 | 命令執行了但發現問題：聲明無效、產物過期、檢查失敗、DNS 不符、外部命令失敗 |
-| 2 | 用法錯誤：未知命令、旗標錯誤、對唯讀命令使用 `--write` |
+| 0 | 成功；不加 `--write` 的命令顯示了計劃，什麼都沒改 |
+| 1 | 命令執行了但發現問題：聲明無效、產物過期、檢查失敗、DNS 不符、外部命令失敗，或離線時被拒絕 |
+| 2 | 用法錯誤：未知命令、旗標錯誤、對唯讀命令使用 `--write`；什麼都沒執行 |
+| 3 | 需要一個人：在 `--no-input` 下，某一步會要人輸入（API 鑰匙的提示、互動 shell、瀏覽器）；什麼都沒執行 |
 
 ## 環境變數
 
@@ -89,5 +101,7 @@ cclan status tokyo
 | --- | --- |
 | `CCLAN_CLAN` | clan 可執行文件的路徑，預設是 PATH 裡的 `clan` |
 | `CCLAN_POL` | pol 檢出的路徑，優先於 `pol.checkout` |
+| `CCLAN_OFFLINE` | 等同 `--offline` |
+| `CCLAN_NO_INPUT` | 等同 `--no-input` |
 | `NO_COLOR`、`CLICOLOR_FORCE` | 關閉或強制顏色 |
 | `AGE_KEY`、`AGE_KEYFILE` | clan 的 age 身份；都未設定、常見位置也沒有身份文件時，cclan 把 `~/.ssh/id_ed25519` 作為 `AGE_KEYFILE` 傳給 clan |
