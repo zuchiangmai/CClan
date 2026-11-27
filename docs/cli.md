@@ -34,7 +34,7 @@
 
 ## 網頁
 
-`cclan web` 在 127.0.0.1:8484（`--listen` 可改）起一個頁面，印出帶令牌的網址。頁面右邊是 cclan 的終端，跑的是同一套命令與同樣的輸出，命令可以點擊重跑；左邊是「設計社區」的表單，即時拼出它代表的 `cclan city new` 命令並以預覽方式執行。預設只跑唯讀命令（`check`、`plan`、`city ls/show`、`node ls/show`、`registry`、`dns`、`status`，以及不帶 `--write` 的 `up` 與 `sunset`）；加上 `--allow-write` 後，`city new`、`city coordinator`、`city found` 與 `gen` 可以寫入倉庫。頁面從不部署，也不接觸任何鑰匙：`cclan up` 留在運營者的終端上，由 clan vars 去問。每個請求都要帶令牌（`--token` 可指定，預設隨機），`-C` 被拒絕，命令逐條排隊執行，60 秒逾時。
+`cclan web` 在 127.0.0.1:8484（`--listen` 可改）起一個頁面，印出帶令牌的網址。頁面右邊是 cclan 的終端，跑的是同一套命令與同樣的輸出，命令可以點擊重跑；左邊是「設計社區」的表單，即時拼出它代表的 `cclan city new` 命令並以預覽方式執行。預設只跑唯讀命令（`check`、`plan`、`city ls/show`、`node ls/show`、`registry`、`dns`、`status`，以及不帶 `--write` 的 `up` 與 `sunset`）；加上 `--allow-write` 後，`city new`、`city coordinator`、`city found` 與 `gen` 可以寫入倉庫。每個請求都要帶令牌（`--token` 可指定運營者的，預設隨機），`-C` 被拒絕，命令逐條排隊執行，60 秒逾時。`--grant tokyo,seoul:deploy` 為每座城的主理人各發一把令牌，只能跑點名自己那座城的命令（以及公開的 `city ls`、`registry`）。加上 `--allow-deploy` 後，運營者與帶 `:deploy` 的授權可以從頁面部署一座城：先跑 `up <城>` 看計劃，再按計劃底下的 Deploy 按鈕；伺服器重算計劃並比對雜湊，一致才在背景執行 `cclan up <城> --write --no-input`，頁面即時顯示日誌。鑰匙永遠不經過頁面：clan vars 還有鑰匙要問時不提供部署，請運營者在終端上跑一次。每次寫入與部署都記在 `cclan web` 的終端上。
 
 ## 運維
 
@@ -70,6 +70,7 @@ cclan up commons --install --write
 
 ```bash
 cclan web --allow-write    # 主理人在頁面上設計社區並寫出 cities/tokyo.toml
+cclan web --allow-deploy --grant tokyo:deploy    # 運營者與 tokyo 的主理人可以從頁面部署 tokyo
 ```
 
 ```bash

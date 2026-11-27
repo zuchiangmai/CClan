@@ -205,7 +205,7 @@ func init() {
 	sunsetCmd.network = "with --write: clan backups over ssh to the city's machine and the vault"
 	sshCmd.network = "ssh to the machine"
 	sshCmd.input = "an interactive shell"
-	webCmd.network = "listens on --listen (127.0.0.1:8484); contacts nothing itself, the commands it runs are the read-only ones"
+	webCmd.network = "listens on --listen (127.0.0.1:8484); contacts nothing itself. With --allow-deploy, a deploy started from the page reaches machines like up --write"
 	webCmd.input = "a browser, until ctrl-c"
 }
 

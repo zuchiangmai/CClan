@@ -42,7 +42,7 @@ cp -r examples/zuzalu /tmp/zuzalu && cd /tmp/zuzalu
 /tmp/cclan city show seoul
 ```
 
-`cclan web` 只聽 127.0.0.1，網址裡帶一次性的令牌；預設只能預覽與跑唯讀命令，加上 `--allow-write` 才能從頁面寫出城的文件。頁面左邊是「設計社區」的表單（名稱、網域、方案與應用、主機服務、入城方式、主理人的 did:zu、託管方式），它即時拼出對應的 `cclan city new` 命令；右邊是一個 pico 風格的終端，跑的正是同一個 cclan。`examples/orders/seoul.json` 的欄位就是 zuzalu.ink 向導送出的那些，接上 zuzalu.ink 時把它的 JSON 交給 `cclan city new --from -` 即可。
+`cclan web` 只聽 127.0.0.1，網址裡帶一次性的令牌；預設只能預覽與跑唯讀命令，加上 `--allow-write` 才能從頁面寫出城的文件，加上 `--allow-deploy` 才能在看過計劃後從頁面部署；`--grant tokyo:deploy` 為一座城的主理人發一把只碰得到那座城的令牌。頁面左邊是「設計社區」的表單（名稱、網域、方案與應用、主機服務、入城方式、主理人的 did:zu、託管方式），它即時拼出對應的 `cclan city new` 命令；右邊是一個 pico 風格的終端，跑的正是同一個 cclan。`examples/orders/seoul.json` 的欄位就是 zuzalu.ink 向導送出的那些，接上 zuzalu.ink 時把它的 JSON 交給 `cclan city new --from -` 即可。
 
 ### 建立自己的聯邦（需要 Nix）
 
