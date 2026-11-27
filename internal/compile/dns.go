@@ -31,9 +31,9 @@ func (r Record) Zone() string {
 }
 
 // BuildDNS lists the records every public name needs, owner by owner: the
-// portal and apps of each owner, the domains of each node (its own door,
-// and the domains and aliases of the cities it serves), and every machine's
-// name under infra_domain.
+// portal and apps of each owner, the domains and aliases of every city on
+// the machine of its node (and *.<domain> for its handles), and every
+// machine's name under infra_domain.
 func BuildDNS(repo *spec.Repo) []Record {
 	var out []Record
 	owners := []*spec.Owner{&repo.Federation.Commons}
@@ -46,16 +46,12 @@ func BuildDNS(repo *spec.Repo) []Record {
 		if m == nil || m.Host == "" {
 			continue
 		}
-		if n.Shared() {
-			byOwner[n.Owner] = append(byOwner[n.Owner], pointAt(n.Domain, m, n.Owner.Label(), "node "+n.Name)...)
-		}
-		if n.Pages != "" {
-			host := strings.TrimPrefix(n.Pages, "https://")
-			byOwner[n.Owner] = append(byOwner[n.Owner], pointAt(host, m, n.Owner.Label(), "code sites on "+n.Name)...)
-		}
 		for _, c := range repo.CitiesOn(n) {
 			o := &c.Owner
 			byOwner[o] = append(byOwner[o], pointAt(c.Domain, m, c.Name, "city on "+n.Name)...)
+			if c.Handles {
+				byOwner[o] = append(byOwner[o], pointAt("*."+c.Domain, m, c.Name, "handles of residents")...)
+			}
 			for _, a := range c.Aliases {
 				byOwner[o] = append(byOwner[o], pointAt(a, m, c.Name, "alias on "+n.Name)...)
 			}

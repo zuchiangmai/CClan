@@ -12,7 +12,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/zuchiangmai/cclan/internal/clan"
 	"github.com/zuchiangmai/cclan/internal/compile"
 	"github.com/zuchiangmai/cclan/internal/scaffold"
 	"github.com/zuchiangmai/cclan/internal/spec"
@@ -24,10 +23,11 @@ var initCmd = &command{
 	summary: "Scaffolds a federation repo: flake.nix, clan.nix, cclan.toml",
 	about: "Writes the federation template into dir (default: the current directory) with your\n" +
 		"ssh key as the first operator, then compiles cclan/clan.json from it. The flake\n" +
-		"takes pol as an input; --sibian points it at your checkout or mirror.",
+		"takes pol V0.3 as an input; --pol points it at your checkout or mirror, and\n" +
+		"--directory names the did:zu directory the cities register with.",
 	example: []string{
 		"cclan init zuzalu --name zuzalu --domain zuzalu.ink --write",
-		"cclan init zuzalu --domain zuzalu.ink --sibian git+file:///home/me/src/sibian-os --write",
+		"cclan init zuzalu --domain zuzalu.ink --pol git+file:///home/me/src/pol --write",
 	},
 	write: true,
 	flags: func(fs *flag.FlagSet) {
@@ -36,7 +36,8 @@ var initCmd = &command{
 		fs.String("display", "", "display name")
 		fs.String("operator", "", "your name as an operator (default: $USER)")
 		fs.String("ssh", "", "your ssh public key or a path to it (default: ~/.ssh/id_ed25519.pub)")
-		fs.String("sibian", "", "flake URL of the pol source (default: its Radicle repository)")
+		fs.String("pol", "", "flake URL of the pol V0.3 source (default: "+scaffold.PolSource+")")
+		fs.String("directory", "", "did:zu directory (default: "+spec.DefaultDirectory+")")
 	},
 	run: runInit,
 }
@@ -76,7 +77,7 @@ func runInit(c *Ctx, fs *flag.FlagSet, args []string) error {
 		operator = sanitize(c.User)
 	}
 	files, err := scaffold.InitFiles(scaffold.InitOptions{
-		Name: name, Display: get("display"), Domain: domain, Operator: operator, SSH: key, Sibian: get("sibian"),
+		Name: name, Display: get("display"), Domain: domain, Operator: operator, SSH: key, Pol: get("pol"), Directory: get("directory"),
 	})
 	if err != nil {
 		return err
@@ -119,6 +120,13 @@ func runInit(c *Ctx, fs *flag.FlagSet, args []string) error {
 	}
 	sort.Strings(paths)
 	u := c.UI
+	var full []string
+	for _, p := range paths {
+		full = append(full, filepath.Join(dir, p))
+	}
+	c.Result("federation", name)
+	c.Result("files", full)
+	c.Result("written", c.Write)
 	if !c.Write {
 		u.Printf("(%s) would write:\n", name)
 		for _, p := range paths {
@@ -139,7 +147,8 @@ func runInit(c *Ctx, fs *flag.FlagSet, args []string) error {
 	u.Println()
 	u.Println("next: a machine for the commons and a shared node in cclan.toml, then")
 	u.Example("cd "+dir+" && git init && git add -A", "")
-	u.Example("cclan city new tokyo --name \"Tokyo\" --founder <id> --write", "https://tokyo."+domain)
+	u.Example("cclan city new tokyo --name \"Tokyo\" --coordinator did:zu:... --write", "https://tokyo."+domain)
+	u.Example("cclan web", "a terminal in the browser for organizers")
 	return nil
 }
 
@@ -147,9 +156,10 @@ var cityCmd = &command{
 	name:    "city",
 	summary: "Declare and follow city-states",
 	about: "A city-state is one file, cities/<name>.toml: a zuzalu.ink order (name, subdomain,\n" +
-		"apps, hosting, founder) and where it runs. A shared city lives on a node of\n" +
-		"cclan.toml; a dedicated city brings its own machine and node.",
-	subs: []*command{cityLsCmd, cityNewCmd, cityShowCmd, cityFounderCmd, cityFoundCmd},
+		"apps, hosting, coordinators) and where it runs. Every city is its own pol V0.3\n" +
+		"host with its own DID; a shared node of cclan.toml runs many side by side, a\n" +
+		"dedicated city brings its own machine.",
+	subs: []*command{cityLsCmd, cityNewCmd, cityShowCmd, cityCoordinatorCmd, cityFoundCmd},
 }
 
 var cityLsCmd = &command{
@@ -197,9 +207,10 @@ var cityNewCmd = &command{
 		"--domain says otherwise. Shared cities are placed on the node of their region with\n" +
 		"the most room, or on --node. Nothing is deployed: review the file, `cclan plan`,\n" +
 		"then `cclan up {name} --write`. --from reads an order as zuzalu.ink submits it\n" +
-		"(name, sub, about, lang, plan, apps, hosting, region, founder, contact, note).",
+		"(name, sub, about, lang, plan, apps, hosting, region, coordinator, contact, note).",
 	example: []string{
-		"cclan city new tokyo --name \"Zuzalu Tokyo\" --plan village --founder 733dcf... --write # => https://tokyo.zuzalu.ink",
+		"cclan city new tokyo --name \"Zuzalu Tokyo\" --plan village --coordinator did:zu:ewvi7nxzyoun6zhxrhs64oiz --write # => https://tokyo.zuzalu.ink",
+		"cclan city new berlin --region de --admit open --services ai,stt --handles --write",
 		"cclan city new lanna --popup --opens 2027-01-10 --closes 2027-03-10 --region sg --write",
 		"cclan city new chiangmai --dedicated --host 203.0.113.10 --domain zuchiangmai.com --write",
 		"cclan city new --from order.json --write",
@@ -214,7 +225,10 @@ var cityNewCmd = &command{
 		fs.String("alias", "", "more domains that open the city, comma separated")
 		fs.String("plan", "", "gathering, village or minimal (default: gathering)")
 		fs.String("apps", "", "apps to add or drop from the plan, e.g. +sola,-tape, or a full list")
-		fs.String("founder", "", "identity number (64 hex) of the person who founds the city")
+		fs.String("coordinator", "", "did:zu (or did:web) of the organizer, appointed when the city starts; comma separated for several")
+		fs.String("admit", "", "manual (coordinators admit joins, the default) or open (everyone who asks)")
+		fs.String("services", "", "host services, e.g. ai,stt (default: what the apps need); \"none\" for none")
+		fs.Bool("handles", false, "every resident name is also <name>.<domain> (needs wildcard DNS)")
 		fs.String("contact", "", "the organizer's email or Telegram, kept out of the registry")
 		fs.String("note", "", "expected size, dates, special needs")
 		fs.String("order", "", "zuzalu.ink order id")
@@ -238,19 +252,21 @@ var cityNewCmd = &command{
 
 // order is what zuzalu.ink's wizard submits (new.js, values()).
 type order struct {
-	ID      string   `json:"id"`
-	Name    string   `json:"name"`
-	Sub     string   `json:"sub"`
-	About   string   `json:"about"`
-	Lang    string   `json:"lang"`
-	Plan    string   `json:"plan"`
-	Apps    []string `json:"apps"`
-	Hosting string   `json:"hosting"`
-	Region  string   `json:"region"`
-	Founder string   `json:"founder"`
-	Later   bool     `json:"later"`
-	Contact string   `json:"contact"`
-	Note    string   `json:"note"`
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Sub         string   `json:"sub"`
+	About       string   `json:"about"`
+	Lang        string   `json:"lang"`
+	Plan        string   `json:"plan"`
+	Apps        []string `json:"apps"`
+	Hosting     string   `json:"hosting"`
+	Region      string   `json:"region"`
+	Coordinator string   `json:"coordinator"`
+	Founder     string   `json:"founder"` // orders written before pol V0.3
+	Later       bool     `json:"later"`
+	Admit       string   `json:"admit"`
+	Contact     string   `json:"contact"`
+	Note        string   `json:"note"`
 }
 
 func readOrder(c *Ctx, src string) (*order, error) {
@@ -292,9 +308,13 @@ func runCityNew(c *Ctx, fs *flag.FlagSet, args []string) error {
 		if ord.Hosting == spec.HostDedicated {
 			o.Hosting = spec.HostDedicated
 		}
-		if ord.Founder != "" && !ord.Later {
-			o.Founders = []string{strings.ToLower(ord.Founder)}
+		if ord.Coordinator != "" && !ord.Later {
+			o.Coordinators = []string{ord.Coordinator}
 		}
+		if ord.Founder != "" && ord.Coordinator == "" {
+			c.UI.Warn("the order names a V0.2 founder (%s); pol V0.3 cities appoint a did:zu, add it with `cclan city coordinator`", shortID(ord.Founder))
+		}
+		o.Admit = ord.Admit
 	}
 	switch {
 	case len(args) == 1:
@@ -316,13 +336,21 @@ func runCityNew(c *Ctx, fs *flag.FlagSet, args []string) error {
 	if v := get("alias"); v != "" {
 		o.Aliases = splitList(v)
 	}
-	if v := get("founder"); v != "" {
-		v = strings.ToLower(v)
-		if !spec.ValidIdentity(v) {
-			return fmt.Errorf("--founder (%s) is not an identity number: 64 hex digits, from Town hall › Identity", v)
-		}
-		o.Founders = []string{v}
+	if v := get("coordinator"); v != "" {
+		o.Coordinators = splitList(v)
 	}
+	for _, d := range o.Coordinators {
+		if !spec.ValidDID(d) {
+			return fmt.Errorf("coordinator (%s) is not a did:zu or did:web: the identity under Settings › Identity", d)
+		}
+	}
+	if set("admit") {
+		o.Admit = get("admit")
+	}
+	if o.Admit != "" && o.Admit != spec.AdmitManual && o.Admit != spec.AdmitOpen {
+		return fmt.Errorf("--admit (%s) must be manual or open", o.Admit)
+	}
+	o.Handles = get("handles") == "true"
 
 	// Apps: a plan, adjusted by +app,-app, or a full list.
 	plan := o.Plan
@@ -350,6 +378,15 @@ func runCityNew(c *Ctx, fs *flag.FlagSet, args []string) error {
 	}
 	o.Apps = spec.SortApps(apps)
 	o.Plan = spec.PlanOf(o.Apps)
+	if v := get("services"); v != "" {
+		o.Services = []string{}
+		if v != "none" {
+			o.Services = splitList(v)
+		}
+	}
+	if o.Services == nil {
+		o.Services = spec.DefaultServices(o.Apps)
+	}
 
 	if get("popup") == "true" {
 		o.Kind = spec.CityPopup
@@ -425,6 +462,14 @@ func runCityNew(c *Ctx, fs *flag.FlagSet, args []string) error {
 		return err
 	}
 	u := c.UI
+	c.Result("city", o.Name)
+	c.Result("file", rel)
+	c.Result("content", string(data))
+	if n := next.City(o.Name); n != nil {
+		c.Result("node", nodeLabel(n))
+		c.Result("url", n.URL())
+	}
+	c.Result("written", c.Write)
 	if !c.Write {
 		u.Printf("(%s) would write %s:\n\n", o.Name, rel)
 		u.Printf("%s", data)
@@ -605,10 +650,21 @@ var cityShowCmd = &command{
 				}
 				kv = append(kv, [2]string{"machine", m.ID + "  " + where})
 			}
-			kv = append(kv, [2]string{"log", n.Origin})
+			kv = append(kv, [2]string{"ports", fmt.Sprintf("host 127.0.0.1:%d  relay 127.0.0.1:%d", city.Port, city.RelayPort())})
+			kv = append(kv, [2]string{"data", city.DataDir()})
 		}
-		kv = append(kv, [2]string{"founders", dash(strings.Join(shortIDs(city.Founders), " "))})
-		kv = append(kv, [2]string{"city id", dash(city.ID)})
+		kv = append(kv,
+			[2]string{"admit", city.Admit},
+			[2]string{"services", dash(strings.Join(city.Services, " "))},
+		)
+		if keys := spec.ServiceKeys(city.Services); len(keys) > 0 {
+			kv = append(kv, [2]string{"api keys", strings.Join(keys, " ") + "  (clan vars prompts)"})
+		}
+		if city.Handles {
+			kv = append(kv, [2]string{"handles", "<name>." + city.Domain})
+		}
+		kv = append(kv, [2]string{"coordinators", dash(strings.Join(city.Coordinators, " "))})
+		kv = append(kv, [2]string{"city did", dash(city.DID)})
 		if city.OrderID != "" {
 			kv = append(kv, [2]string{"order", city.OrderID})
 		}
@@ -652,19 +708,16 @@ func warnCity(c *Ctx, repo *spec.Repo, city *spec.City) {
 	}
 }
 
-func shortIDs(ids []string) []string {
-	var out []string
-	for _, id := range ids {
-		if len(id) > 16 {
-			id = id[:16] + "…"
-		}
-		out = append(out, id)
+func shortID(id string) string {
+	if len(id) > 16 {
+		return id[:16] + "…"
 	}
-	return out
+	return id
 }
 
 // nextSteps tells who does what to move the city to its next stage. The
-// founding happens in the browser, signed by the founder; nobody else can.
+// host makes the city's DID itself on first start and appoints the
+// coordinators; the organizer then signs in with that did:zu.
 func nextSteps(city *spec.City, stage spec.Stage) []string {
 	switch stage {
 	case spec.StageDraft:
@@ -673,74 +726,97 @@ func nextSteps(city *spec.City, stage spec.Stage) []string {
 		}
 		return []string{"operator: set hosting.node to a node of cclan.toml"}
 	case spec.StageDeploying:
-		return []string{fmt.Sprintf("operator: cclan up %s --install --write", city.Name)}
+		out := []string{}
+		if keys := spec.ServiceKeys(city.Services); len(keys) > 0 {
+			out = append(out, fmt.Sprintf("operator: clan vars generate %s   # asks for %s, empty is fine", city.Node.Host().ID, strings.Join(keys, ", ")))
+		}
+		return append(out, fmt.Sprintf("operator: cclan up %s --install --write", city.Name))
 	case spec.StageReady:
 		var out []string
-		if len(city.Founders) == 0 {
-			out = append(out, fmt.Sprintf("operator: cclan city founder %s <identity number> --write", city.Name))
+		if len(city.Coordinators) == 0 {
+			out = append(out, fmt.Sprintf("operator: cclan city coordinator %s <did:zu> --write, then cclan up %s --write", city.Name, city.Name))
 		}
 		out = append(out,
-			fmt.Sprintf("founder:  open %s, sign in with your account (or create one, and save it)", city.URL()),
-			"founder:  Embassy › Found a city",
-			fmt.Sprintf("founder:  Embassy › Council › Foundations › Server › Add %s", city.URL()),
-			fmt.Sprintf("operator: cclan city found %s --write, then cclan up %s --write", city.Name, city.Name),
+			fmt.Sprintf("operator: cclan city found %s --write   # records the DID the host made", city.Name),
+			fmt.Sprintf("organizer: open %s and sign in with the coordinator identity", city.URL()),
 		)
 		return out
 	}
 	return nil
 }
 
-var cityFounderCmd = &command{
-	name:    "founder",
-	args:    "{name} {identity}",
-	summary: "Sets who may found the city on its node (founders.txt)",
-	about: "For orders sent with \"fill in after deployment\": once the node runs, the\n" +
-		"organizer creates an identity there and hands over its number (64 hex, Town hall ›\n" +
-		"Identity). `cclan up` then writes it to the node's founders.txt.",
-	example: []string{"cclan city founder tokyo 733dcf9059c773ea9c902704980e1727d2dee7fe996ea7ad73d468c7bd99f7de --write"},
-	write:   true,
-	run: func(c *Ctx, _ *flag.FlagSet, args []string) error {
+var cityCoordinatorCmd = &command{
+	name:    "coordinator",
+	args:    "{name} {did}",
+	summary: "Adds a coordinator the city appoints (pol cities.appoint)",
+	about: "For orders sent with \"fill in after deployment\": the organizer makes an identity on\n" +
+		"any pol city (Settings › Identity) and hands over its did:zu. `cclan up` then gives\n" +
+		"it to the city's host, which appoints it as coordinator. --remove takes one off the\n" +
+		"list; a coordinator already appointed stays one until the city's coordinators change it.",
+	example: []string{
+		"cclan city coordinator tokyo did:zu:ewvi7nxzyoun6zhxrhs64oiz --write",
+		"cclan city coordinator tokyo did:zu:ewvi7nxzyoun6zhxrhs64oiz --remove --write",
+	},
+	write: true,
+	flags: func(fs *flag.FlagSet) {
+		fs.Bool("remove", false, "take the DID off the list instead")
+	},
+	run: func(c *Ctx, fs *flag.FlagSet, args []string) error {
 		if len(args) != 2 {
-			return errors.New("usage: cclan city founder {name} {identity}")
+			return errors.New("usage: cclan city coordinator {name} {did}")
 		}
 		repo, err := c.Repo()
 		if err != nil {
 			return err
 		}
-		city, err := oneCity(repo, args[:1], "cclan city founder {name} {identity}")
+		city, err := oneCity(repo, args[:1], "cclan city coordinator {name} {did}")
 		if err != nil {
 			return err
 		}
-		id := strings.ToLower(args[1])
-		if !spec.ValidIdentity(id) {
-			return fmt.Errorf("(%s) is not an identity number: 64 hex digits, from Town hall › Identity", args[1])
+		did := args[1]
+		if !spec.ValidDID(did) {
+			return fmt.Errorf("(%s) is not a did:zu or did:web: the identity under Settings › Identity", did)
 		}
-		founders := append([]string{}, city.Founders...)
-		for _, f := range founders {
-			if f == id {
-				c.UI.Printf("(%s) %s already may found the city\n", city.Name, id[:16])
+		var list []string
+		found := false
+		for _, d := range city.Coordinators {
+			if d == did {
+				found = true
+				if fs.Lookup("remove").Value.String() == "true" {
+					continue
+				}
+			}
+			list = append(list, d)
+		}
+		if fs.Lookup("remove").Value.String() == "true" {
+			if !found {
+				c.UI.Printf("(%s) %s is not a coordinator\n", city.Name, did)
 				return nil
 			}
+			return editCity(c, repo, city, "coordinators", tomlList(list), did+" is no longer appointed")
 		}
-		founders = append(founders, id)
-		return editCity(c, repo, city, "founders", tomlList(founders), "founder "+id[:16]+"… may found the city")
+		if found {
+			c.UI.Printf("(%s) %s is already a coordinator\n", city.Name, did)
+			return nil
+		}
+		list = append(list, did)
+		return editCity(c, repo, city, "coordinators", tomlList(list), did+" will be appointed coordinator")
 	},
 }
 
 var cityFoundCmd = &command{
 	name:    "found",
 	args:    "{name}",
-	summary: "Records the city number once the founder has founded the city",
-	about: "Asks the city's domain which city it is (/hub/_door), which works once the founder\n" +
-		"has added the domain as the city's server (Embassy › Council › Foundations › Server);\n" +
-		"otherwise asks the node over ssh for the cities its founders founded (sibian-cities).\n" +
-		"The number goes into cities/{name}.toml: `cclan up` then writes home.txt on a\n" +
-		"dedicated node (or a shared node whose home it is) and drops the founders from\n" +
-		"founders.txt. --id records a number you already know.",
-	example: []string{"cclan city found tokyo --write", "cclan city found tokyo --id a53344a5... --write"},
+	summary: "Records the city's DID once its host has made it",
+	about: "Asks the city's domain which city it is (/.well-known/pol-city, which the host\n" +
+		"answers with the city's DID once it runs). The DID goes into cities/{name}.toml as\n" +
+		"city.did: from the next `cclan up` the host no longer makes a city when its key\n" +
+		"file is missing (a restore gone wrong is then an error, never a second city), and\n" +
+		"the registry lists the city as live. --did records one you already know.",
+	example: []string{"cclan city found tokyo --write", "cclan city found tokyo --did did:zu:... --write"},
 	write:   true,
 	flags: func(fs *flag.FlagSet) {
-		fs.String("id", "", "the city number (64 hex), when you know it")
+		fs.String("did", "", "the city's DID, when you know it")
 	},
 	run: runCityFound,
 }
@@ -755,77 +831,36 @@ func runCityFound(c *Ctx, fs *flag.FlagSet, args []string) error {
 		return err
 	}
 	u := c.UI
-	id := strings.ToLower(fs.Lookup("id").Value.String())
-	how := "--id"
-	if id == "" {
-		id, how, err = discoverCity(c, city)
-		if err != nil {
-			return err
+	did := fs.Lookup("did").Value.String()
+	how := "--did"
+	if did == "" {
+		url := city.URL() + "/.well-known/pol-city"
+		var card struct {
+			DID  string `json:"did"`
+			Name string `json:"name"`
 		}
+		if err := getJSON(c, url, &card); err != nil {
+			return fmt.Errorf("(%s) asking the city: %w; is it up (`cclan status %s`)? or pass --did", city.Name, err, city.Name)
+		}
+		did, how = card.DID, url
 	}
-	if !spec.ValidIdentity(id) {
-		return fmt.Errorf("(%s) is not a city number: 64 hex digits", id)
+	if !spec.ValidDID(did) {
+		return fmt.Errorf("(%s) is not a DID", did)
 	}
-	if city.ID == id {
-		u.Printf("(%s) already recorded as %s\n", city.Name, id[:16]+"…")
+	if city.DID == did {
+		c.Result("city", city.Name)
+		c.Result("did", did)
+		c.Result("written", false)
+		u.Printf("(%s) already recorded as %s\n", city.Name, did)
 		return nil
 	}
-	if city.ID != "" {
-		u.Warn("(%s) was recorded as %s, replacing it", city.Name, city.ID[:16]+"…")
+	if city.DID != "" {
+		u.Warn("(%s) was recorded as %s, replacing it: the host will refuse to start if its key file holds another city", city.Name, city.DID)
 	}
-	u.Println(u.Dim("city number from " + how))
-	return editCity(c, repo, city, "id", `"`+id+`"`, "city number "+id[:16]+"… recorded")
-}
-
-// discoverCity finds the number of a founded city: the city's own domain
-// says which city it is once the founder pointed the city's server at it;
-// before that, the node lists what its founders founded.
-func discoverCity(c *Ctx, city *spec.City) (string, string, error) {
-	type door struct {
-		Here *struct {
-			ID string `json:"id"`
-		} `json:"here"`
-	}
-	var d door
-	url := city.URL() + "/hub/_door"
-	if err := getJSON(c, url, &d); err == nil && d.Here != nil && spec.ValidIdentity(d.Here.ID) {
-		return d.Here.ID, url, nil
-	}
-	n := city.Node
-	if n == nil || n.Host() == nil || n.Host().Target() == "" {
-		return "", "", fmt.Errorf("(%s) has no reachable node; pass --id", city.Name)
-	}
-	m := n.Host()
-	cmd := clan.Cmd{Name: "ssh", Args: []string{sshTarget(m), "sibian-cities"}}
-	out, err := c.Runner.Output(c.Context, cmd)
-	if err != nil {
-		return "", "", fmt.Errorf("asking the node: %w; pass --id", err)
-	}
-	founders := map[string]bool{}
-	for _, f := range city.Founders {
-		founders[f] = true
-	}
-	var hits []string
-	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
-		var rec struct {
-			ID      string `json:"id"`
-			Founder string `json:"founder"`
-			Name    string `json:"name"`
-		}
-		if json.Unmarshal([]byte(line), &rec) != nil {
-			continue
-		}
-		if founders[rec.Founder] || (len(founders) == 0 && strings.EqualFold(rec.Name, city.Display)) {
-			hits = append(hits, rec.ID)
-		}
-	}
-	switch len(hits) {
-	case 1:
-		return hits[0], cmd.String(), nil
-	case 0:
-		return "", "", fmt.Errorf("(%s) is not founded on %s yet: the founder opens %s and founds it in the Embassy", city.Name, m.ID, city.URL())
-	}
-	return "", "", fmt.Errorf("(%s): its founders founded %d cities on %s (%s); pass --id", city.Name, len(hits), m.ID, strings.Join(shortIDs(hits), ", "))
+	u.Println(u.Dim("city DID from " + how))
+	c.Result("did", did)
+	c.Result("from", how)
+	return editCity(c, repo, city, "did", `"`+did+`"`, "city DID "+did+" recorded")
 }
 
 func getJSON(c *Ctx, url string, v any) error {
@@ -858,6 +893,10 @@ func editCity(c *Ctx, repo *spec.Repo, city *spec.City, key, value, done string)
 		return fmt.Errorf("(%s) would not be valid:\n%v", city.Name, err)
 	}
 	u := c.UI
+	c.Result("city", city.Name)
+	c.Result("file", city.File)
+	c.Result("set", map[string]string{"key": "city." + key, "value": value})
+	c.Result("written", c.Write)
 	if !c.Write {
 		u.Printf("(%s) would set %s = %s in %s\n", city.Name, key, value, city.File)
 		u.Notice()

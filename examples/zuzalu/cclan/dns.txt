@@ -3,7 +3,6 @@
 ; Check the live state with `cclan dns`.
 
 ; commons
-sg1.zuzalu.ink.                   A      203.0.113.20     ; node sg1
 zuzalu-hub.infra.zuzalu.ink.      A      198.51.100.7     ; machine
 zuzalu-hub.infra.zuzalu.ink.      AAAA   2001:db8:100::7  ; machine
 zuzalu-sg1.infra.zuzalu.ink.      A      203.0.113.20     ; machine
@@ -11,12 +10,12 @@ zuzalu.ink.                       A      198.51.100.7     ; portal
 zuzalu.ink.                       AAAA   2001:db8:100::7  ; portal
 
 ; chiangmai
+*.zuchiangmai.com.                A      203.0.113.10     ; handles of residents
+*.zuchiangmai.com.                AAAA   2001:db8:4::10   ; handles of residents
 chiangmai-node.infra.zuzalu.ink.  A      203.0.113.10     ; machine
 chiangmai-node.infra.zuzalu.ink.  AAAA   2001:db8:4::10   ; machine
 chiangmai.zuzalu.ink.             A      203.0.113.10     ; alias on chiangmai
 chiangmai.zuzalu.ink.             AAAA   2001:db8:4::10   ; alias on chiangmai
-pol.4seas.xyz.                    A      203.0.113.10     ; alias on chiangmai
-pol.4seas.xyz.                    AAAA   2001:db8:4::10   ; alias on chiangmai
 zuchiangmai.com.                  A      203.0.113.10     ; city on chiangmai
 zuchiangmai.com.                  AAAA   2001:db8:4::10   ; city on chiangmai
 

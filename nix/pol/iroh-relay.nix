@@ -1,6 +1,6 @@
-# The iroh relay serve.py forwards /relay to, from n0's static musl release.
-# The digests are the ones scripts/node/install.sh pins for 1.3.0; another
-# version needs its digests from the GitHub release page.
+# The iroh relay of pol's same-network transfer, from n0's static musl
+# release. The digests are the ones pol's deploy/zuchiangmai.com/deploy.sh
+# pins for 1.3.0; another version needs its digests from the release page.
 {
   lib,
   stdenvNoCC,
@@ -22,7 +22,7 @@ let
   t = targets.${system} or (throw "iroh-relay: no release for ${system}");
   sha256 =
     t.${version}
-      or (throw "iroh-relay ${version}: add its sha256 digests to nix/sibian/iroh-relay.nix (wasm/near pins this version)");
+      or (throw "iroh-relay ${version}: add its sha256 digests to nix/pol/iroh-relay.nix (pol pins this version)");
 in
 stdenvNoCC.mkDerivation {
   pname = "iroh-relay";

@@ -32,6 +32,8 @@ type Ctx struct {
 	Now      time.Time
 	JSON     bool
 	Write    bool
+	Offline  bool // refuse every network call and every clan or ssh command
+	NoInput  bool // never wait for a person: stop with exit code 3 instead
 	Runner   clan.Runner
 	HTTP     *http.Client
 	Resolver *net.Resolver
@@ -41,6 +43,16 @@ type Ctx struct {
 
 	repo     *spec.Repo
 	repoRoot string
+	result   map[string]any
+}
+
+// Result records a field of the JSON document that a command without its own
+// JSON output ends with in --json mode, such as the file it wrote.
+func (c *Ctx) Result(key string, v any) {
+	if c.result == nil {
+		c.result = map[string]any{}
+	}
+	c.result[key] = v
 }
 
 // Root finds the federation root from Dir.
@@ -86,6 +98,8 @@ type command struct {
 	about   string   // a paragraph for `-h`
 	example []string // examples for `-h`
 	write   bool     // accepts --write
+	network string   // what it contacts over the network, "" for nothing
+	input   string   // what it may ask a person for, "" for nothing
 	flags   func(fs *flag.FlagSet)
 	run     func(c *Ctx, fs *flag.FlagSet, args []string) error
 	subs    []*command
@@ -104,8 +118,8 @@ var root = &command{name: "cclan"}
 
 func init() {
 	root.subs = []*command{
-		helpCmd, initCmd, cityCmd, nodeCmd, peerCmd, checkCmd, planCmd, genCmd, upCmd,
-		statusCmd, auditCmd, dnsCmd, registryCmd, sunsetCmd, doctorCmd, sshCmd, versionCmd,
+		helpCmd, initCmd, cityCmd, nodeCmd, checkCmd, planCmd, genCmd, upCmd,
+		statusCmd, dnsCmd, registryCmd, sunsetCmd, doctorCmd, sshCmd, webCmd, versionCmd,
 	}
 }
 
@@ -125,6 +139,8 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		Context:  context.Background(),
 	}
 	c.Runner = &clan.Exec{Stdin: stdin, Stdout: stdout, Stderr: stderr}
+	c.Offline = envOn("CCLAN_OFFLINE")
+	c.NoInput = envOn("CCLAN_NO_INPUT")
 	return run(c, args)
 }
 
@@ -157,6 +173,10 @@ func takeGlobals(c *Ctx, args []string) ([]string, error) {
 			c.Dir = v
 		case "json":
 			c.JSON = true
+		case "offline":
+			c.Offline = true
+		case "no-input":
+			c.NoInput = true
 		case "no-color":
 			c.UI.Color = false
 		case "write":
@@ -180,19 +200,28 @@ func takeGlobals(c *Ctx, args []string) ([]string, error) {
 
 func run(c *Ctx, args []string) int {
 	args, err := takeGlobals(c, args)
-	if err != nil {
-		c.UI.Error(err)
-		return 2
-	}
+	path := []string{"cclan"}
 	if c.JSON {
-		c.UI.Color = false
+		c.UI.Machine()
+		if ex, ok := c.Runner.(*clan.Exec); ok {
+			// clan's own output would break the JSON document on stdout.
+			ex.Stdout = c.UI.Err
+		}
+	}
+	if err != nil {
+		return finish(c, path, 2, err)
+	}
+	if c.Offline {
+		goOffline(c)
 	}
 	if len(args) == 0 {
+		if c.JSON {
+			return finish(c, path, 0, c.UI.JSON(describe(root, nil)))
+		}
 		home(c)
 		return 0
 	}
 	cmd := root
-	path := []string{"cclan"}
 	for len(args) > 0 && len(cmd.subs) > 0 {
 		next := cmd.find(args[0])
 		if next == nil {
@@ -204,17 +233,21 @@ func run(c *Ctx, args []string) int {
 	}
 	if cmd == root {
 		if args[0] == "-h" || args[0] == "--help" {
+			if c.JSON {
+				return finish(c, path, 0, c.UI.JSON(describe(root, nil)))
+			}
 			home(c)
 			return 0
 		}
-		c.UI.Error(fmt.Errorf("unknown command %q, see `cclan help`", args[0]))
-		return 2
+		return finish(c, path, 2, fmt.Errorf("unknown command %q, see `cclan help`", args[0]))
 	}
 	if cmd.run == nil {
 		// A group such as `cclan city` without a subcommand.
 		if len(args) > 0 && args[0] != "-h" && args[0] != "--help" {
-			c.UI.Error(fmt.Errorf("unknown command %q, see `%s -h`", args[0], strings.Join(path, " ")))
-			return 2
+			return finish(c, path, 2, fmt.Errorf("unknown command %q, see `%s -h`", args[0], strings.Join(path, " ")))
+		}
+		if c.JSON {
+			return finish(c, path, 0, c.UI.JSON(describe(cmd, path[1:len(path)-1])))
 		}
 		groupHelp(c, cmd, path)
 		return 0
@@ -227,29 +260,74 @@ func run(c *Ctx, args []string) int {
 	}
 	pos, err := parseInterspersed(fs, args)
 	if errors.Is(err, flag.ErrHelp) {
+		if c.JSON {
+			return finish(c, path, 0, c.UI.JSON(describe(cmd, path[1:len(path)-1])))
+		}
 		commandHelp(c, cmd, path, fs)
 		return 0
 	}
 	if err != nil {
-		c.UI.Error(fmt.Errorf("%v, see `%s -h`", err, strings.Join(path, " ")))
-		return 2
+		return finish(c, path, 2, fmt.Errorf("%v, see `%s -h`", err, strings.Join(path, " ")))
 	}
 	if c.Write && !cmd.write {
-		c.UI.Error(fmt.Errorf("`%s` does not change anything, --write has no effect here", strings.Join(path, " ")))
-		return 2
+		return finish(c, path, 2, fmt.Errorf("`%s` does not change anything, --write has no effect here", strings.Join(path, " ")))
+	}
+	if c.NoInput && cmd.input != "" && (cmd != upCmd) {
+		return finish(c, path, exitPerson, fmt.Errorf("--no-input: `%s` needs a person (%s)", strings.Join(path, " "), cmd.input))
 	}
 	if err := cmd.run(c, fs, pos); err != nil {
 		var ex exitError
 		if errors.As(err, &ex) {
+			var msg error
 			if ex.msg != "" {
-				c.UI.Error(errors.New(ex.msg))
+				msg = errors.New(ex.msg)
 			}
-			return ex.code
+			return finish(c, path, ex.code, msg)
 		}
-		c.UI.Error(err)
-		return 1
+		return finish(c, path, 1, err)
 	}
-	return 0
+	return finish(c, path, 0, nil)
+}
+
+// Exit codes. They are part of the interface: scripts and agents branch on them.
+const (
+	exitOK      = 0 // done; for a command without --write, the plan was shown
+	exitProblem = 1 // it ran and found a problem, or a step it ran failed
+	exitUsage   = 2 // the command line is wrong; nothing ran
+	exitPerson  = 3 // a step needs a person (a prompt, a browser); see --no-input
+)
+
+// finish reports err, and in --json mode makes sure stdout holds exactly one
+// JSON document: the command's own, or {command, ok, exit, write, error, ...}
+// with the fields the command recorded through Ctx.Result.
+func finish(c *Ctx, path []string, code int, err error) int {
+	if err != nil {
+		c.UI.Error(err)
+		if code == exitOK {
+			code = exitProblem
+		}
+	}
+	if !c.JSON || c.UI.WroteJSON() {
+		return code
+	}
+	doc := map[string]any{}
+	for k, v := range c.result {
+		doc[k] = v
+	}
+	doc["command"] = strings.Join(path[1:], " ")
+	doc["ok"] = code == exitOK
+	doc["exit"] = code
+	doc["write"] = c.Write
+	if err != nil {
+		doc["error"] = err.Error()
+	}
+	_ = c.UI.JSON(doc)
+	return code
+}
+
+func envOn(name string) bool {
+	v := os.Getenv(name)
+	return v != "" && v != "0" && v != "false"
 }
 
 // exitError ends a command with a code, after the command printed its own output.
@@ -292,16 +370,18 @@ func home(c *Ctx) {
 	u.Title("cclan")
 	u.Println()
 	u.Println(u.Bold("DESCRIPTION"))
-	u.Println("  Many city-states, one repository. Each city is a zuzalu.ink order in")
-	u.Println("  cities/<name>.toml; it lives on a pol node, shared or its own.")
-	u.Println("  cclan compiles the federation into clan, and clan does the deploying.")
+	u.Println("  Many communities, one repository. Each community is a zuzalu.ink order in")
+	u.Println("  cities/<name>.toml and runs as its own pol V0.3 city, with its own DID,")
+	u.Println("  domain and data, on a shared machine or its own. cclan compiles the")
+	u.Println("  federation into clan; clan deploys it and keeps its keys in clan vars.")
 	u.Println()
-	u.Println(u.Bold("ORDER A CITY"))
-	u.Example("cclan city new tokyo --name \"Zuzalu Tokyo\" --founder 733dcf... --write", "")
+	u.Println(u.Bold("CREATE A COMMUNITY"))
+	u.Example("cclan web", "design it in the browser, or:")
+	u.Example("cclan city new tokyo --name \"Zuzalu Tokyo\" --coordinator did:zu:... --write", "")
 	u.Example("cclan up tokyo --write", "https://tokyo.zuzalu.ink")
 	u.Println()
-	u.Println("  The founder opens the address, founds the city in the Embassy, and then")
-	u.Example("cclan city found tokyo --write", "city a53344a5... is live")
+	u.Println("  The host makes the city's DID on first start and appoints the coordinator;")
+	u.Example("cclan city found tokyo --write", "city did:zu:... is live")
 	u.Println()
 	u.Println("  > " + u.Paint(ui.Orange, "NOTICE:") + " commands that change something *must* be appended with `--write`.")
 	u.Println()

@@ -1,9 +1,10 @@
 # lanna: a pop-up village for two months, on the shared node sg1.
 #
-# Ordered with "fill in after deployment": the organizer creates an identity
-# on https://lanna.zuzalu.ink, then `cclan city founder lanna <id>`.
+# Ordered with "fill in after deployment": the organizer makes an identity
+# on https://lanna.zuzalu.ink, then `cclan city coordinator lanna <did>`.
+# Anyone who asks may join (admit = "open"): it is a two-month village.
 
-version = 2
+version = 3
 
 [city]
 name = "lanna"
@@ -17,6 +18,7 @@ plan = "custom"
 apps = ["garden", "events", "curate", "live", "tape", "archive", "friends", "local"]
 order = "o_9q1mz"
 note = "about 120 people; pay and bookings when available"
+admit = "open"
 
 [city.window]
 opens = "2027-01-10"

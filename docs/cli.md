@@ -1,93 +1,108 @@
 # CLI 參考
 
-`cclan` 的介面一律是英文：命令、說明、表格、錯誤與提示都是英文，文檔是繁體中文。交互審美取自 [pico.sh](https://pico.sh/)：不帶參數執行時，它像 pico 的首頁一樣先印一行提示符，再是一頁 man page：DESCRIPTION、一條命令接一個 `# =>` 結果的用法、COMMANDS 表、方括號裡的 SEE ALSO。訊息一律小寫，主體放在括號裡，例如 `(tokyo) city written to cities/tokyo.toml`；任何會改變東西的命令預設只顯示它將做什麼，結尾附上 `NOTICE: changes not committed, use --write to save operation`，加上 `--write` 才執行。配色沿用 pico TUI：紫底黑字的標籤，綠色是正常與上線，紅色是失敗，橙色是提醒，品紅色是可以照抄的命令，灰色是次要資訊。輸出不是終端機時不上色，`NO_COLOR` 也會關掉顏色；大多數命令支援 `--json`。每個命令都接受 `-h`。
+`cclan` 的介面一律是英文：命令、說明、表格、錯誤與提示都是英文，文檔是繁體中文。交互審美取自 [pico.sh](https://pico.sh/)：不帶參數執行時，它像 pico 的首頁一樣先印一行提示符，再是一頁 man page：DESCRIPTION、一條命令接一個 `# =>` 結果的用法、COMMANDS 表、方括號裡的 SEE ALSO。訊息一律小寫，主體放在括號裡，例如 `(tokyo) city written to cities/tokyo.toml`；任何會改變東西的命令預設只顯示它將做什麼，結尾附上 `NOTICE: changes not committed, use --write to save operation`，加上 `--write` 才執行。配色沿用 pico TUI：紫底黑字的標籤，綠色是正常與上線，紅色是失敗，橙色是提醒，品紅色是可以照抄的命令，灰色是次要資訊。輸出不是終端機時不上色，`NO_COLOR` 也會關掉顏色。每個命令都接受 `-h` 與 `--json`；給腳本與 agent 的約定見下面「給腳本與 agent」一節，資料存在哪裡、誰讀得到見 [privacy.md](privacy.md)。
 
 ## 全域旗標
 
 | 旗標 | 說明 |
 | --- | --- |
 | `-C 目錄` | 在指定目錄下執行，向上尋找 `cclan.toml` |
-| `--json` | 以 JSON 輸出 |
+| `--json` | stdout 只有一份 JSON 文件；人讀的輸出、提醒與錯誤（每行一個 JSON 物件）都去 stderr |
+| `--offline` | 拒絕一切網路請求與一切 clan、ssh 命令（也可設 `CCLAN_OFFLINE=1`） |
+| `--no-input` | 絕不等人：會向人要輸入的一步不執行，改以退出碼 3 結束（也可設 `CCLAN_NO_INPUT=1`） |
 | `--no-color` | 不上色 |
 | `--write` | 執行會改變東西的操作；對唯讀命令使用會報錯 |
 | `--now 日期` | 假設今天是某一天，用來預覽快閃城市在某天的階段 |
 
-## 城邦
+## 城
 
-`cclan city new <子網域>` 聲明一座城邦。常用旗標：`--name`（社區名稱）、`--about`、`--lang`、`--plan gathering|village|minimal`、`--apps +sola,-tape`（在方案上增減，或直接給完整列表）、`--founder <身份號>`、`--contact`、`--popup --opens --closes`、`--timezone`、`--location`。共享託管時按 `--region` 放在還有空位、城邦最少的節點上，或用 `--node` 指定；`--dedicated --host <ip> [--disk]` 則聲明一臺自己的機器，你的 SSH 公鑰成為第一位管家。`--from <文件>` 或 `--from -` 讀 zuzalu.ink 送出的申請 JSON，命令列上的旗標優先。寫入前用新文件校驗整個聯邦。
+`cclan city new <子網域>` 聲明一座城。常用旗標：`--name`（社區名稱）、`--about`、`--lang`、`--plan gathering|village|minimal`、`--apps +sola,-tape`（在方案上增減，或直接給完整列表）、`--services ai,stt`（城要開的主機服務，預設是所選應用用得到的那些，`none` 表示都不開）、`--admit manual|open`（由主理人逐一放行，或任何人都能入城）、`--handles`（為居民開放 `<名字>.<網域>` 的個人短名）、`--coordinator did:zu:...`（逗號分隔，可給多位）、`--contact`、`--popup --opens --closes`、`--timezone`、`--location`。共享託管時按 `--region` 放在還有空位、城最少的機器上，或用 `--node` 指定；`--dedicated --host <ip> [--disk]` 則聲明一臺自己的機器，你的 SSH 公鑰成為第一位管家。`--from <文件>` 或 `--from -` 讀 zuzalu.ink 送出的申請 JSON，命令列上的旗標優先；申請裡舊的 `founder` 欄位會被當作主理人並提醒一次。寫入前用新文件校驗整個聯邦。
 
-`cclan city ls` 列出每座城的 stage、節點、階段、窗口、網域與方案。`cclan city show <城>` 顯示申請、節點、日誌、下一步該由誰做什麼，以及這座城的提醒（例如共享節點上的園地）；`--json` 給出它在 registry 裡的條目（不含聯絡方式）。
+`cclan city ls` 列出每座城的 stage、機器、階段、窗口、網域與方案。`cclan city show <城>` 顯示申請、機器、兩個埠、資料目錄、入城方式、主機服務與它們需要的 API 鑰匙、是否開放短名、主理人、城的 DID，以及下一步該由誰做什麼；`--json` 給出它在 registry 裡的條目（不含聯絡方式）。
 
-`cclan city founder <城> <身份號>` 為「部署後再填寫」的申請補上建城的人。`cclan city found <城>` 在主理人建城後記下城號：先問城邦網域的 `/hub/_door`（主理人在 大使館 › 議事 › 城的根基 › 伺服器 加上這個網域之後，它就認得這座城），認不出時經 ssh 在節點上跑 `sibian-cities`，按 `founders` 找出這座城；`--id` 直接給出城號。
+`cclan city coordinator <城> <did>` 為城加一位主理人，`--remove` 撤下；主機在建城時任命這些主理人（pol 的 `cities.appoint`），之後的任免在城裡進行。`cclan city found <城>` 在主機生成城的 DID 之後記下它：問城的網域 `/.well-known/pol-city`，把答到的 DID 寫進 `city.did`；`--did` 直接給出。記下之後，下一次 `cclan up` 起主機不再在缺少金鑰文件時建城，還原出錯時會報錯，而不是悄悄生出第二座城。
 
-## 節點與對等節點
+## 機器
 
-`cclan node ls` 列出共享節點、獨立節點與對等節點，以及它們的機器、機房、城邦數與日誌鑰匙（尚未生成的標為 pending）。`cclan node show <節點>` 顯示這個節點的 hub-data 會寫成什麼：`base.txt`、`home.txt`、`founders.txt`、`reserved.txt`、`blocked.txt`、`ai.txt`、`stt.txt`、`pages.txt`、見證人與它見證的日誌。
-
-`cclan node import <節點> [--from <ssh 主機>] [--dir <hub-data>]` 把一臺既有節點（例如 exe.dev 上的）連同日誌搬到已安裝的 clan 機器上：日誌鑰匙進 clan vars；停下新節點，把它自己的 hub-data 挪到 `hub-data.before-import-<時間>`；經 ssh 搬舊的 hub-data；再啟動。舊日誌的來源必須與節點的 `log_origin` 一致，否則它會告訴你該寫什麼。搬完把網域指向新機器，再停掉舊節點。
-
-`cclan peer add <url>` 從一個外部節點的 `/log/key` 取得它的鑰匙，寫成 `[peers.<名稱>]`，並印出對方運營者要加進 `tlog/watch.json` 的幾行。
+`cclan node ls` 列出共享機器與獨立機器，以及它們的 clan 機器名、機房、城數與剩餘空位。`cclan node show <機器>` 列出這臺機器上的每座城：網域、http 埠與中繼埠、資料目錄、開的服務與要問的鑰匙；`--json` 給出每座城的主機啟動時讀的 layer，與 `cclan/clan.json` 裡的完全相同。
 
 ## 編譯與部署
 
-`cclan check` 校驗所有聲明並確認 `cclan/` 是最新的，有問題時以「位置、問題」的表列出並以 1 退出；提醒（不影響退出碼）包括進入 sunset 的快閃城市、還沒有日誌鑰匙的節點，以及 pol 會在節點上拒絕的事，例如共享節點上不是節點 `home` 的城發布不了園地。適合放在每個 PR 的 CI 裡。`cclan gen` 重新生成 `cclan/` 下的三個文件。`cclan plan [城...]` 顯示聲明相對於磁碟上的 `cclan/clan.json`（或 `--against <git 版本>`）會讓 clan 的 inventory 發生什麼變化、需要重新部署哪些機器；選一座共享城邦時，它所在的節點也算在內。`--diff` 另外印出行級差異。
+`cclan check` 校驗所有聲明並確認 `cclan/` 是最新的，有問題時以「位置、問題」的表列出並以 1 退出；提醒（不影響退出碼）包括進入 sunset 的快閃城市與還沒有主理人的城。適合放在每個 PR 的 CI 裡。`cclan gen` 重新生成 `cclan/` 下的三個文件。`cclan plan [城...]` 顯示聲明相對於磁碟上的 `cclan/clan.json`（或 `--against <git 版本>`）會讓 clan 的 inventory 發生什麼變化、需要重新部署哪些機器；選一座共享的城時，它所在的機器也算在內。`--diff` 另外印出行級差異。
 
-`cclan up [城...]` 依序：重新生成；帶 `--install` 時為尚未安裝的機器偵測硬體、寫入磁碟佈局並安裝；`clan vars generate`；再生成一次（新節點的日誌鑰匙交給其他節點）；`clan machines update`。選一座城就部署它所在的節點，以及入口頁所在的機器：registry 寫著每座城的 stage，zuzalu.ink 的進度頁讀它（入口頁的機器只更新、不會因此被安裝）。`commons` 代表公地的機器。剛從零安裝的機器，安裝時才生成日誌鑰匙並記下 `installedAt`，等它重啟上線後再跑一次 `cclan up --write`，新的 stage 才會發布、其他節點才會見證它；`up` 會在計劃裡提醒這一點。已歸檔與沒有節點的城邦會被略過，已經關閉的快閃城市需要 `--force`；本地分支落後上游時也需要 `--force`。結尾列出每座城的地址，還在等建城的城邦附上交接步驟。
+`cclan up [城...]` 依序：重新生成；帶 `--install` 時為尚未安裝的機器偵測硬體、寫入磁碟佈局並安裝；`clan vars generate`（第一次部署開了服務的城時，它會以隱藏輸入問一次每把 API 鑰匙，留空表示暫時不開，之後加密保存在倉庫裡）；`clan machines update`。選一座城就部署它所在的機器，以及入口頁所在的機器（registry 寫著每座城的 stage，zuzalu.ink 的進度頁讀它）。`commons` 代表公地的機器。已歸檔與沒有機器的城會被略過，已經關閉的快閃城市需要 `--force`；本地分支落後上游時也需要 `--force`。結尾列出每座城的地址，還沒記下 DID 的城附上 `cclan city found` 這一步。
+
+## 網頁
+
+`cclan web` 在 127.0.0.1:8484（`--listen` 可改）起一個頁面，印出帶令牌的網址。頁面右邊是 cclan 的終端，跑的是同一套命令與同樣的輸出，命令可以點擊重跑；左邊是「設計社區」的表單，即時拼出它代表的 `cclan city new` 命令並以預覽方式執行。預設只跑唯讀命令（`check`、`plan`、`city ls/show`、`node ls/show`、`registry`、`dns`、`status`，以及不帶 `--write` 的 `up` 與 `sunset`）；加上 `--allow-write` 後，`city new`、`city coordinator`、`city found` 與 `gen` 可以寫入倉庫。每個請求都要帶令牌（`--token` 可指定運營者的，預設隨機），`-C` 被拒絕，命令逐條排隊執行，60 秒逾時。`--grant tokyo,seoul:deploy` 為每座城的主理人各發一把令牌，只能跑點名自己那座城的命令（以及公開的 `city ls`、`registry`）。加上 `--allow-deploy` 後，運營者與帶 `:deploy` 的授權可以從頁面部署一座城：先跑 `up <城>` 看計劃，再按計劃底下的 Deploy 按鈕；伺服器重算計劃並比對雜湊，一致才在背景執行 `cclan up <城> --write --no-input`，頁面即時顯示日誌。鑰匙永遠不經過頁面：clan vars 還有鑰匙要問時不提供部署，請運營者在終端上跑一次。每次寫入與部署都記在 `cclan web` 的終端上。
 
 ## 運維
 
-`cclan status [城...]` 問每個節點的 `/_node`、`/log/key` 與 `/log/checkpoint?cosigned=1`、每座城每個網域的 `/hub/_door`、入口頁的 registry 與每個 app 的健康路徑，報告程式碼指紋是否與鎖定的 pol 版本相同、節點讀到了幾個見證人（`witnesses 2/2`）、最新的檢查點實際有幾份連署（`cosigned 1/1`，少於 quorum 時是 warn）、日誌是否就是 clan vars 裡的那條、城號是否相符、證書剩餘天數；任何一項 fail 或 mismatch 時以 1 退出。`cclan audit [節點...]` 以本機的 pol 檢出跑 `audit.py`，對每座已建城邦帶上 `--tag polis:<城號前 16 位>`。`cclan dns [城...]` 列出每個公開名稱需要的記錄並即時查驗，`--zone` 改為輸出 zone 文件。`cclan registry` 印出入口頁發布的 registry。
+`cclan status [城...]` 問每座城每個網域的 `/.well-known/pol-city` 與 `/.well-known/zu-svc`、入口頁的 registry 與每個 app 的健康路徑，報告主機答出的城 DID 是否與 `city.did` 相同、服務是否在答、證書剩餘天數；任何一項 fail 或 mismatch 時以 1 退出。`cclan dns [城...]` 列出每個公開名稱需要的記錄（開了短名的城另有 `*.<網域>`）並即時查驗，`--zone` 改為輸出 zone 文件。`cclan registry` 印出入口頁發布的 registry。
 
-`cclan sunset <城>` 為關閉後的快閃城市收尾：統計居民、最後一次備份它所在的節點、標為已歸檔、重新生成，最後提示要部署什麼（共享城邦是 `cclan up commons --write`，獨立城邦是 `cclan up --write`：其他節點不再見證它的日誌）。`cclan doctor` 檢查工具鏈、你的身份、倉庫的完整性、pol 的鎖定版本是否在 `rad/main` 上、日誌來源是否漂移。`cclan ssh <城>[/<機器>]` 經 clan 打開一個 shell：共享城邦打開它所在的節點，`commons/hub` 打開公地的機器。`cclan version` 顯示版本。
+`cclan sunset <城>` 為關閉後的快閃城市收尾：統計居民、最後一次備份它的資料目錄、標為已歸檔、重新生成，最後提示要部署什麼。`cclan doctor` 檢查工具鏈、你的身份、倉庫的完整性，以及 pol 的鎖定版本是否在 `origin/main` 上。`cclan ssh <城>[/<機器>]` 經 clan 打開一個 shell：共享的城打開它所在的機器，`commons/hub` 打開公地的機器。`cclan version` 顯示版本。
+
+## 給腳本與 agent
+
+cclan 的使用者是社區，但真正敲命令的常常是運營者的腳本，或替主理人辦事的 agent，所以每條命令對機器的承諾和對人的一樣重要，而且寫成可以檢查的規則。第一條是命令會自我描述：`cclan --json` 印出整棵命令樹，包括每條命令的參數、旗標（名稱、型別、說明、預設值）、是否接受 `--write`、會連到網路上的哪裡（`network`）、會不會等人輸入（`input`），以及全域旗標、環境變數、退出碼的含義，還有資料地圖（每種資料存在哪裡、誰讀得到）；`cclan <命令> -h --json` 只印那一條。agent 應該從這份描述學會 cclan，而不是去解析說明文字。
+
+第二條是 `--json` 時 stdout 永遠恰好是一份 JSON 文件。本來就有 JSON 輸出的命令（`check`、`plan`、`gen`、`city ls`、`city show`、`node ls`、`node show`、`registry`、`dns`、`status`、`doctor`、`version`）照舊；其餘命令，包括會寫東西的 `city new`、`city coordinator`、`city found`、`up`、`sunset`、`init`，結尾印出一份信封 `{"command", "ok", "exit", "write", "error"?, ...}`，再加上命令自己記下的欄位：`city new` 給出 `file`、`node`、`url` 與將寫入的 `content`，`up` 給出 `steps`（每一步的命令與原因）、`notes`、`endpoints`，以及 clan vars 將要詢問的 `prompts`（每項只有機器、城、生成器與鑰匙名稱，絕不含值），`city found` 給出 `did` 與它的來源。用法錯誤也一樣是一份信封。人讀的輸出改去 stderr，提醒與錯誤在 stderr 上是每行一個 `{"level":"warn"|"error","message":...}`，clan 自己的輸出也被導到 stderr，所以 `cclan --json up tokyo | jq .steps` 總是可行。
+
+第三條是不加 `--write` 永遠不改任何東西，而且同一條命令的預覽與執行給出同樣的計劃，所以 agent 可以先預覽、交給人看、再加 `--write` 執行。第四條是退出碼穩定（見下表），其中 3 專門表示「這一步需要一個人」：加上 `--no-input`（或設 `CCLAN_NO_INPUT=1`）時，`cclan up --write` 若會讓 clan vars 詢問新城的 API 鑰匙，就在執行任何一步之前以 3 結束，並說明要在終端上親自跑一次；`ssh`、`web` 也以 3 結束。第五條是 `--offline`（或 `CCLAN_OFFLINE=1`）讓 cclan 不碰網路：HTTP 請求與 DNS 查詢被拒絕，clan 與 ssh 不會被執行，只做本地的 git 讀取；會部署的 `up --write` 與 `sunset --write` 在第一步之前就拒絕，不會做一半。校驗、計劃、生成、`city new`、`city found --did` 這些純本地的事在離線時照常可用，適合在沙盒裡的 agent 或 CI 裡跑。
+
+一個典型的 agent 流程是：`cclan --json` 讀命令樹；`cclan --json city new seoul --from order.json` 預覽並把 `content` 給人看；人同意後加 `--write`；`cclan --json check` 確認 `ok`；`cclan --json --no-input up seoul --write` 部署，若退出碼是 3，就把 `prompts` 列出的鑰匙名稱告訴運營者，請對方在自己的終端上跑一次，鑰匙從頭到尾不經過 agent。
 
 ## 一個完整的例子
 
 ```bash
-cclan init zuzalu --domain zuzalu.ink --sibian git+file://$HOME/src/pol --write
+cclan init zuzalu --domain zuzalu.ink --pol git+file://$HOME/src/pol --write
 ```
 
 ```bash
 cd zuzalu && git init && git add -A
 ```
 
-在 `cclan.toml` 裡聲明公地的機器、入口頁、備份與一個共享節點 `[nodes.sg1]`，然後：
+在 `cclan.toml` 裡聲明公地的機器、入口頁、備份與一臺共享機器 `[nodes.sg1]`，然後：
 
 ```bash
 cclan up commons --install --write
 ```
 
 ```bash
-cclan city new --from order.json --write   # zuzalu.ink 送出的申請 JSON
+cclan web --allow-write    # 主理人在頁面上設計社區並寫出 cities/tokyo.toml
+cclan web --allow-deploy --grant tokyo:deploy    # 運營者與 tokyo 的主理人可以從頁面部署 tokyo
 ```
 
 ```bash
 cclan plan tokyo && cclan up tokyo --write
 ```
 
-主理人打開 `https://tokyo.zuzalu.ink`，在大使館建城，再到 大使館 › 議事 › 城的根基 › 伺服器 加上這個地址：
+主機第一次啟動時生成城的 DID 並任命主理人；主理人打開 `https://tokyo.zuzalu.ink` 用自己的 did:zu 登入。然後：
 
 ```bash
 cclan city found tokyo --write && cclan up tokyo --write
 ```
 
 ```bash
-cclan status tokyo && cclan audit sg1
+cclan status tokyo
 ```
 
 ## 退出碼
 
 | 碼 | 含義 |
 | --- | --- |
-| 0 | 成功 |
-| 1 | 命令執行了但發現問題：聲明無效、產物過期、檢查失敗、DNS 不符、外部命令失敗 |
-| 2 | 用法錯誤：未知命令、旗標錯誤、對唯讀命令使用 `--write` |
+| 0 | 成功；不加 `--write` 的命令顯示了計劃，什麼都沒改 |
+| 1 | 命令執行了但發現問題：聲明無效、產物過期、檢查失敗、DNS 不符、外部命令失敗，或離線時被拒絕 |
+| 2 | 用法錯誤：未知命令、旗標錯誤、對唯讀命令使用 `--write`；什麼都沒執行 |
+| 3 | 需要一個人：在 `--no-input` 下，某一步會要人輸入（API 鑰匙的提示、互動 shell、瀏覽器）；什麼都沒執行 |
 
 ## 環境變數
 
 | 變數 | 說明 |
 | --- | --- |
 | `CCLAN_CLAN` | clan 可執行文件的路徑，預設是 PATH 裡的 `clan` |
-| `CCLAN_SIBIAN` | pol 檢出的路徑，優先於 `sibian.checkout` |
-| `CCLAN_PYTHON` | `cclan audit` 用的 Python（需要 cryptography），預設 `python3` |
+| `CCLAN_POL` | pol 檢出的路徑，優先於 `pol.checkout` |
+| `CCLAN_OFFLINE` | 等同 `--offline` |
+| `CCLAN_NO_INPUT` | 等同 `--no-input` |
 | `NO_COLOR`、`CLICOLOR_FORCE` | 關閉或強制顏色 |
 | `AGE_KEY`、`AGE_KEYFILE` | clan 的 age 身份；都未設定、常見位置也沒有身份文件時，cclan 把 `~/.ssh/id_ed25519` 作為 `AGE_KEYFILE` 傳給 clan |

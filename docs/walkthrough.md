@@ -1,66 +1,169 @@
-# 實現流程走查
+# 驗證流程走查
 
-這份文檔用範例聯邦 `examples/zuzalu/` 走一遍 CClan 目前的完整流程：一張 zuzalu.ink 的建城申請，怎麼變成倉庫裡的一個文件，再變成 clan 要做的事、節點上的配置、主理人手上的交接步驟，最後回到 zuzalu.ink 的進度頁。每段命令輸出都是 2026-11-10 實際執行的結果（CLI 的介面是英文），解釋則放在輸出之後。設計的理由見 [architecture.md](architecture.md)，每個鍵的定義見 [spec.md](spec.md)，每條命令見 [cli.md](cli.md)。
+這份文檔是一份可以從頭照著跑的驗證流程，對象是規格版本 3（pol V0.3 的城）。它用範例聯邦 `examples/zuzalu/` 的一份副本，把一位社區主理人從設計社區到城上線的每一步走一遍，每一步都說明要跑什麼、應該看到什麼、看到什麼才算過。流程分成三段，越往後需要的東西越多：第 1 到 6 節只需要 Go，第 7 節另外需要一份 pol 檢出與 Node 22.18 以上，第 8 節需要 Docker，第 9 節才碰真的伺服器。前八節都不會改變任何線上的東西，第 9 節的每條命令都要你加上 `--write` 才會執行。文中的命令輸出是 2026-11-27 在範例上實際執行的結果，CLI 的介面是英文，關掉了顏色；DID、埠與天數會因時間與機器不同而不同，其餘應該逐字一致。每個鍵的定義見 [spec.md](spec.md)，每條命令見 [cli.md](cli.md)，`@cclan/pol` 在機器上做了什麼見 [../nix/services/README.md](../nix/services/README.md)，設計的來由見 [architecture.md](architecture.md)。
 
-## 1. 全景
+## 0. 準備
 
-```
- 主理人                     CClan 倉庫（git）                    clan                  節點（pol）
- ──────                     ─────────────────                    ────                  ────────────────
- zuzalu.ink 向導 ──申請──▶  cities/seoul.toml
-                             cclan check / plan     （PR 審查）
-                             cclan up ───────────▶  vars generate ──▶ 日誌鑰匙
-                                                     machines update ─▶ Caddy 多一個網域
-                                                                         founders.txt 多一人
-                                                                       入口頁的 registry 多一座城
- 打開 seoul.zuzalu.ink ◀────────────────────────────────────────────── serve.py
- 大使館 › 建城（親手簽名）──────────────────────────────────────────▶ polis/found
-                             cclan city found  ◀──── /hub/_door 或 sibian-cities
-                             cclan up ───────────▶  machines update ─▶ 撤下 founders.txt
- 進度頁 /o/<id> ◀─ registry.json（stage = live）◀──────────────────── 入口頁
+在 cclan 倉庫的根目錄建出 `cclan`，再把範例聯邦複製一份來玩，之後所有命令都在副本裡跑，倉庫本身保持乾淨：
+
+```bash
+go build -o /tmp/cclan ./cmd/cclan
+rm -rf /tmp/zuzalu && cp -r examples/zuzalu /tmp/zuzalu && cd /tmp/zuzalu
+export CCLAN=$OLDPWD           # cclan 倉庫的位置，後面幾節要用
 ```
 
-三個角色各做一件只有自己能做的事：主理人填申請與建城（建城記錄要用主理人自己的鑰匙簽），操作員審查並執行 `cclan up`，clan 真正去改機器。CClan 只在中間翻譯，並把每一步的狀態從倉庫裡算出來。
+第 7 節要一份 pol 的檢出，預設位置是 `~/src/pol`（其他位置用 `POL=` 指定），並在裡面先裝好依賴：`cd ~/src/pol && npm ci`。第 8 節要 Docker 正在運行，第一次跑會下載 clan-core、nixpkgs 與 pol 的 npm 依賴，視網絡可能要一小時以上，可以先在背景開始（見第 8 節），回來再做前面幾節。
 
-## 2. 範例聯邦的樣子
+## 1. 範例聯邦的樣子
 
 ```
 $ cclan city ls
 Name        Stage     Node      Phase     Window                Domain                 Plan
 ====        =====     ====      =====     ======                ======                 ====
-chiangmai   live      own node  live      permanent             zuchiangmai.com        village
-lanna       ready     node sg1  upcoming  opens in 61 days      lanna.zuzalu.ink       custom
-montenegro  archived  node sg1  archived  closed 1265 days ago  montenegro.zuzalu.ink  minimal
+chiangmai   ready     own node  live      permanent             zuchiangmai.com        village
+lanna       ready     node sg1  upcoming  opens in 44 days      lanna.zuzalu.ink       custom
+montenegro  archived  node sg1  archived  closed 1282 days ago  montenegro.zuzalu.ink  minimal
 tokyo       ready     node sg1  live      permanent             tokyo.zuzalu.ink       gathering
-```
 
-四座城各代表一種情況：chiangmai 是 4Seas，有自己的節點，已經建城，是從 exe.dev 搬進來的；tokyo 與 lanna 住在共享節點 sg1 上，節點已在運行，等主理人建城；lanna 是快閃城市，窗口還沒開；montenegro 已歸檔。`Stage` 是訂單走到哪一步，`Phase` 是時間上的階段，兩者分開算。
-
-```
 $ cclan node ls
-Name        Hosting    URL                              Machine         Region  Cities  Log key
-====        =======    ===                              =======         ======  ======  =======
-chiangmai   dedicated  https://zuchiangmai.com          chiangmai-node  th      1       23943add
-sg1         shared     https://sg1.zuzalu.ink           zuzalu-sg1      sg      2/20    88f3d296
-localfirst  peer       https://localfirst-city.exe.xyz  -               -       -       ac8e34f3
+Name       Hosting    Machine         Region  Cities  Names
+====       =======    =======         ======  ======  =====
+chiangmai  dedicated  chiangmai-node  th      1       chiangmai
+sg1        shared     zuzalu-sg1      sg      2/20    lanna tokyo
+
+$ cclan check
+ok  zuzalu: 4 cities, 2 nodes, 3 machines, 9 clan instances
+warn: cities/lanna.toml:9: (lanna) has no coordinators: the city starts with nobody who can admit residents or change its card; add city.coordinators (a did:zu)
 ```
 
-兩個節點由本倉庫管理，一個對等節點（Local-First）在倉庫之外，但會被互相見證。`Log key` 是各自透明日誌鑰匙的短 ID；chiangmai 的 `23943add` 正是線上 `sibian-os.exe.xyz` 現在的日誌鑰匙。
+四座城各代表一種情況。chiangmai 獨立託管在自己的機器上，開放個人短名；tokyo 與 lanna 住在共享機器 sg1 上，同一臺機器會跑兩個 pol 主機；lanna 是快閃城市，入城方式是 `open`，也故意沒有主理人，所以 `check` 給出一條提醒；montenegro 已經歸檔，不會被部署。四座城都還沒有記下城的 DID，所以 stage 都停在 `ready`，等到第 6 節記下 DID 才會變成 `live`。這一節過關的條件是 `check` 以 `ok` 結束、退出碼是 0，提醒不影響退出碼。
 
-## 3. 一張申請到一座運行中的城邦
+## 2. 主理人在瀏覽器裡設計社區：`cclan web`
 
-### 第 1 步：申請進倉庫
-
-zuzalu.ink 的向導送出一份 JSON（欄位與 `new.js` 的 `values()` 一致），範例在 `examples/orders/seoul.json`：
-
-```json
-{ "id": "o_demo1", "name": "Zuzalu Seoul", "sub": "seoul", "lang": "ko",
-  "plan": "gathering", "hosting": "shared", "region": "sg",
-  "founder": "", "later": true, "contact": "@zuseoul", "note": "about 40 people", ... }
-```
+這一節的截圖都是在範例聯邦裡實際跑 `cclan web` 拍下的，桌面是 1440×900，手機是 iPhone 13 的 390px 寬。照著做的時候，畫面應該和截圖一致；不一致的地方就是值得回報的問題。
 
 ```
-$ cclan city new --from examples/orders/seoul.json --write
+$ cclan web
+ cclan  • web
+
+(cclan.toml) /tmp/zuzalu, read only
+    open http://127.0.0.1:8484/#t=3f9c...
+ctrl-c stops it
+```
+
+打開印出來的網址。網址裡 `#t=` 後面是這次啟動才有的令牌，只放在網址的片段裡：瀏覽器不會把片段送進請求網址，頁面改用 `X-CClan-Token` 標頭帶著它。頁面左邊是「Design a community」表單，右邊是同一個 cclan 的終端，右上角標著 `read only`，表示這頁不能寫任何東西。
+
+![cclan web 剛打開：左邊是設計表單，右邊是終端，右上角標著 read only](img/web/01-start.png)
+
+先在右邊點幾個快捷按鈕（`check`、`city ls`、`node ls`），或者直接在底下的提示列打命令。輸出應該和第 1 節一模一樣，只是有顏色；裡面品紅色帶底線的命令可以點擊重跑。兩欄各自捲動，整頁本身不會出現捲軸。
+
+![在終端裡跑 node ls：每臺機器的容量、城數與機房](img/web/02-terminal.png)
+
+然後在左邊填一座新城。名稱填 `Zuzalu Seoul`，子網域填 `seoul`，語言 `ko`、時區 `Asia/Seoul`、地點 `Seoul, KR`，選一個方案，再從應用裡增減幾個。表單最上面的「Community」一段是社區自己的介紹，方案會決定預設帶哪些應用，勾掉或補上都只影響這座城。
+
+![表單的 Community 一段：名稱、網域、介紹、語言與方案](img/web/03-design-community.png)
+
+往下捲是主機服務、居民與託管。主機服務只勾 AI 與轉寫時，表單下方會提示 `clan vars will ask for DEEPSEEK_API_KEY, SONIOX_API_KEY`，意思是這兩把鑰匙之後由 clan vars 在運營者的終端上問一次，網頁從頭到尾不碰鑰匙。入城方式選「Coordinators admit」（也就是 manual），勾上個人短名，頁面會提醒這需要一筆萬用字元 DNS 記錄。主理人 DID 填 `did:zu:ewvi7nxzyoun6zhxrhs64oiz`（zu 規範裡的範例 DID），託管選 Shared node、機房讓它挑最近有空位的，聯絡方式填一個願意給運營者看的帳號。表單底下的品紅色命令列會隨著每次修改即時更新，它就是這張表單會執行的那一條 `cclan city new`，複製到終端裡跑結果完全相同。
+
+![表單的居民與託管兩段：入城方式、個人短名、主理人 DID、託管方式與聯絡方式](img/web/04-design-residents-hosting.png)
+
+按 Preview，右邊的終端就以預覽方式執行那條命令：先說這座城被放在哪臺機器（`placed on sg1: fewest cities`），再印出將要寫的 `cities/seoul.toml` 全文，每一段都附上註解說明它的作用，結尾是 `NOTICE: changes not committed`。這時「Create city file」按鈕是灰的，因為頁面以唯讀方式啟動。
+
+![按 Preview 之後：終端印出將要寫的 cities/seoul.toml，什麼都沒有寫](img/web/05-preview.png)
+
+頁面有幾道門，值得親手試一下。在終端裡輸入 `city new x --write`，會得到 `error: this page is read only; start it with cclan web --allow-write to create cities from it`；輸入 `up seoul --write`，會得到 ``error: `cclan up --write` runs on an operator's terminal: it deploys or archives``，即使加了 `--allow-write` 也一樣，部署要等運營者另外以 `--allow-deploy` 打開（見本節最後）；輸入 `-C / city ls`，會被拒絕，頁面只在啟動它的那個倉庫裡工作。
+
+![三道門：唯讀頁面拒絕寫入、任何頁面都拒絕部署、拒絕換到別的倉庫](img/web/06-read-only-gates.png)
+
+不帶令牌直接呼叫介面會得到 401：
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -d '{"line":"city ls"}' http://127.0.0.1:8484/api/run    # 401
+```
+
+確認完之後按 ctrl-c，改用 `cclan web --allow-write` 重新啟動，打開新印出的網址（令牌每次都不同）。右上角的標籤變成 `may write city files`。把同一座城再填一次，按「Create city file」，終端會印出 `(seoul) city written to cities/seoul.toml`，接著列出下一步該由誰做什麼：運營者跑 `cclan city found seoul --write` 記下主機生成的 DID，主理人打開 `https://seoul.zuzalu.ink` 用主理人身份登入。
+
+![可寫的頁面按下 Create city file：檔案已寫入，並列出運營者與主理人的下一步](img/web/07-create.png)
+
+寫好之後在終端裡跑 `city show seoul`，看這座城被解析成什麼：網址、方案帶來的應用、落在哪臺機器、主機與 relay 的連接埠、資料目錄、主機服務與 clan vars 要問的鑰匙名稱、主理人 DID。`city did` 還是 `-`，要等主機第一次啟動、運營者跑過 `city found` 才有。聯絡方式只在這裡給運營者看，不會進註冊表。
+
+![city show seoul：這座城解析後的網址、機器、連接埠、服務與鑰匙名稱](img/web/08-city-show.png)
+
+再跑 `plan seoul` 與 `up seoul`（不加 `--write`）。`plan` 列出 clan inventory 會有哪些變化、哪些生成檔過期；`up` 列出部署時會依序執行的三步（`cclan gen --write`、`clan vars generate`、`clan machines update`），以及 clan vars 將要詢問的每一把鑰匙、屬於哪座城、存在哪臺機器的哪個 generator 下。這張表只有鑰匙的名稱，沒有值。到這裡為止，網頁做得到的就是讓運營者在按下部署之前，把要發生的事看得一清二楚；真正的 `cclan up seoul --write` 留在第 3 節的終端裡做。
+
+![plan seoul 與 up seoul 的預覽：inventory 變化、部署三步與 clan vars 要問的鑰匙](img/web/09-plan-up.png)
+
+最後跑 `node show sg1`，看 Seoul 落在共用機器上之後，那臺機器的容量（`3 of 20 used`）、上面有哪些城，以及每座城各自的網域、主機與 relay 連接埠、服務與入城方式。每座城在機器上是自己的 systemd 單元 `pol-<城>` 與自己的資料目錄 `/var/lib/pol/<城>`。
+
+![node show sg1：同一臺機器上的每座城各自隔開](img/web/10-node-show.png)
+
+手機上也可以試。頁面在 390px 寬時左右兩欄會疊成上下，整頁不會出現橫向捲動；終端裡的表格保持原本的欄位對齊，太寬時只在終端那一塊裡左右滑動，而不是把一列折成好幾行。
+
+<p>
+<img src="img/web/11-phone-form.png" alt="手機上的表單" width="300">
+<img src="img/web/12-phone-terminal.png" alt="手機上的終端，表格在終端內左右滑動" width="300">
+</p>
+
+### 從網頁部署，以及主理人自己的頁面
+
+頁面也能指揮部署，但這是運營者另外打開的權限，預設是關的。權限分兩層。運營者的令牌就是啟動時印出的那一個，能跑全部的唯讀命令；`--allow-write` 讓它寫城的文件，`--allow-deploy` 讓它部署。主理人不拿運營者的令牌，而是由運營者用 `--grant` 給每座城發一把自己的令牌：`--grant tokyo` 只能看、只能碰 tokyo，`--grant tokyo:deploy` 再加上部署 tokyo 的權利（仍然要運營者開了 `--allow-deploy` 才算數）。
+
+```
+$ cclan web --allow-write --allow-deploy --grant tokyo:deploy,lanna
+ cclan  • web
+
+(cclan.toml) /tmp/zuzalu
+
+operator, may write city files, may deploy:
+    open http://127.0.0.1:8484/#t=operator...
+coordinators of (tokyo), only this city, may add coordinators, may deploy:
+    open http://127.0.0.1:8484/#t=65ef...
+coordinators of (lanna), only this city, may add coordinators:
+    open http://127.0.0.1:8484/#t=1eab...
+
+every write and deploy from the page is logged below; ctrl-c stops it
+```
+
+把每個網址交給對應的人。頁面只聽 127.0.0.1，主理人不在這臺電腦上時，用 ssh 轉發把它帶過去（`ssh -L 8484:127.0.0.1:8484 運營者的電腦`），不要把 `--listen` 開到公網。
+
+部署一定從計劃開始。在運營者的頁面上跑 `up tokyo`，計劃底下會多出一個紅框：它說明接下來會跑哪幾步、以 `cclan up tokyo --write --no-input` 的形式在跑著 `cclan web` 的這臺電腦上執行，並附上這份計劃的雜湊。
+
+![up tokyo 的計劃底下出現 Deploy 按鈕與計劃雜湊](img/web/13-deploy-offer.png)
+
+按「Deploy tokyo」，伺服器會先把計劃重算一次，和按鈕帶著的雜湊比對：步驟、clan vars 要問的鑰匙、`cclan.toml` 與每個 `cities/*.toml` 的內容，只要有一樣在看過計劃之後變了，就拒絕部署。比對通過後，部署在背景執行，頁面每秒拉一次日誌，clan 的輸出逐行出現，結束時框線變綠（失敗是紅色），按鈕變成「Deployed」。部署可以跑得比一個請求久，關掉頁面也不會中斷，重新打開時頁面會接著顯示同一份日誌。部署進行時，頁面拒絕任何寫入，同一時間也只會有一個部署。這張截圖裡的 clan 是一個只會印字的替身，因為這裡沒有真的機器；換成真的 clan，日誌就是 clan 自己的輸出。
+
+![部署的即時日誌：clan vars generate 與 clan machines update 逐步完成，結束於 exit 0](img/web/14-deploy-log.png)
+
+計劃看過之後若有人改了城的文件，舊的按鈕就不再有效。截圖裡在 `up tokyo` 顯示之後，`cities/tokyo.toml` 被加了一行註解，再按那個按鈕，伺服器回答計劃已經變了，請重新跑 `up tokyo` 看一遍。
+
+![看過計劃之後城的文件被改了：部署被拒絕](img/web/15-deploy-plan-changed.png)
+
+主理人打開自己的網址，看到的不是設計表單，而是「Your city」：只有自己那座城的 `city show`、`plan`、`up`、`status`、`dns`，加上聯邦公開的 `city ls` 與 `registry`。試著看別的城（`city show lanna`）或機器（`node ls`）都會被拒絕。tokyo 的授權帶 `:deploy`，所以 `up tokyo` 的計劃底下同樣會有 Deploy 按鈕；lanna 的授權沒有，計劃照樣看得到，但沒有按鈕，伺服器也會拒絕它的部署請求。
+
+![tokyo 主理人的頁面：只能碰 tokyo，看別的城或機器都被拒絕](img/web/16-coordinator-page.png)
+
+鑰匙永遠不經過瀏覽器。只要 clan vars 還有鑰匙要問，計劃底下就不是按鈕，而是一段說明：請運營者在自己的終端上跑一次 `cclan up lanna --write`，讓 clan vars 以隱藏輸入問完鑰匙；之後同一座城就能從頁面部署。
+
+![clan vars 還有鑰匙要問：頁面不提供部署，請運營者在終端上跑一次](img/web/17-deploy-blocked.png)
+
+每一次從頁面寫入或部署，都會記在跑著 `cclan web` 的那個終端裡，包括是誰（運營者，或哪座城的主理人）、哪份計劃、跑了哪些步驟、結果如何，以及被拒絕的嘗試：
+
+```
+2026-11-27 08:05:28 operator: deploy of (tokyo) started, plan ba3cba924db1c7c9, job 4d927b8bfb45: clan vars generate zuzalu-hub zuzalu-sg1; clan machines update zuzalu-hub zuzalu-sg1
+2026-11-27 08:05:32 operator: deploy of (tokyo), job 4d927b8bfb45, finished with exit 0
+2026-11-27 08:05:34 operator: deploy of (tokyo) refused: the plan changed since it was shown
+```
+
+有一點要先想清楚再發 `:deploy`：部署一座共用節點上的城，`clan machines update` 會把整臺機器更新到倉庫現在的樣子，也就是同一臺機器上其他城在倉庫裡的改動會一起上線，而且門戶機器也會一起更新。計劃的表格會列出這些機器；只在信任那位主理人按下按鈕的時機時，才給共用節點上的城 `:deploy`。之後若接上 did:zu 登入，授權可以從令牌換成主理人簽名的身份，這是下一步。
+
+截圖可以用 `tests/web-shots.js` 與 `tests/web-shots-deploy.js` 重拍，兩個腳本開頭寫著該怎麼起伺服器。
+
+## 3. 同一件事用命令列做，並看它會讓 clan 做什麼
+
+如果第 2 節已經從頁面寫出了 `seoul`，先 `rm cities/seoul.toml` 再做這一節，或直接跳到 `plan`。zuzalu.ink 的向導送出的申請 JSON 也可以直接變成城的文件，命令列上的旗標優先於申請裡的值：
+
+```
+$ cclan city new --from $CCLAN/examples/orders/seoul.json --coordinator did:zu:ewvi7nxzyoun6zhxrhs64oiz --services ai,stt --handles --write
 placed on sg1: region sg, fewest cities
 (seoul) city written to cities/seoul.toml
 (seoul) stage ready, on node sg1
@@ -69,320 +172,209 @@ next:
     cclan plan seoul
     cclan up seoul --write
     # => https://seoul.zuzalu.ink
-warn: (seoul) has garden, but the shared node sg1 has no home city: only a node's home city publishes gardens and takes short names there (home.txt); set nodes.sg1.home, or give seoul a node of its own
 ```
 
-`sub` 成了文件名與子網域，`name` 成了顯示名。申請選了新加坡機房的共享託管，CClan 就在 `region = "sg"` 且還有空位的節點裡挑城邦最少的一個，並把結果明確寫進文件。編譯器從不在背後替城邦選節點，所以一座城住在哪裡永遠看得見。寫入之前，CLI 先用新文件校驗了整個聯邦：子網域規則、保留名、網域衝突、應用目錄、身份號格式。
-
-最後一行是提醒，不是錯誤。pol 的一臺伺服器歸一座城（它的 `home.txt`），只有那座城的居民能在上面發布園地、佔用短名；sg1 沒有 `home`，所以 seoul 選的 `garden` 在這臺上用不了。要園地，就讓 seoul 成為 sg1 的 `home`（一個節點只能有一座），或給它一臺自己的節點。其他應用、入城、活動、見證都不受影響。詳見 [architecture.md](architecture.md) 第 9 節。
-
-生成的文件：
-
-```toml
-version = 2
-
-[city]
-name = "seoul"
-display = "Zuzalu Seoul"
-about = "Builders and researchers in Seoul, monthly gatherings."
-lang = "ko"
-kind = "permanent"
-timezone = "UTC"
-plan = "gathering"
-# founders = ["<64 hex: Town hall › Identity of the organizer>"]   # cclan city founder seoul <id>
-order = "o_demo1"
-contact = "@zuseoul"   # operators only, never in the registry
-note = "about 40 people"
-
-[hosting]
-mode = "shared"
-node = "sg1"
-region = "sg"
-```
-
-申請勾了「部署後再填寫」，所以 `founders` 是一行註釋，提示之後用哪條命令補上。`contact` 只留在倉庫裡，不會出現在公開的 registry。
-
-### 第 2 步：校驗與計劃
+`placed on sg1` 是自動分配：共享託管的城放在同一機房裡還有空位、城最少的機器上。接著看它對 clan 的 inventory 有什麼影響，以及部署時會跑哪些命令：
 
 ```
-$ cclan check
-stale  zuzalu: 5 cities, 2 nodes, 3 machines, 9 clan instances
-warn: cities/lanna.toml:17: (lanna) has garden, but the shared node sg1 has no home city: only a node's home city publishes gardens and takes short names there (home.txt); set nodes.sg1.home, or give lanna a node of its own
-warn: cities/seoul.toml:15: (seoul) has garden, but the shared node sg1 has no home city: only a node's home city publishes gardens and takes short names there (home.txt); set nodes.sg1.home, or give seoul a node of its own
-warn: cities/tokyo.toml:16: (tokyo) has garden, but the shared node sg1 has no home city: only a node's home city publishes gardens and takes short names there (home.txt); set nodes.sg1.home, or give tokyo a node of its own
-error: cclan/clan.json, cclan/registry.json, cclan/dns.txt out of date, run `cclan gen --write`
-```
-
-聲明變了而生成物還沒更新，`check` 以非零碼退出。CI 跑的就是它，PR 不會在生成物過期時被合併。三條 `warn:` 是同一個提醒落在 sg1 上的三座城，不影響退出碼。
-
-```
-$ cclan plan
+$ cclan plan seoul
 Change  Kind      Name           Owner    Detail
 ======  ====      ====           =====    ======
-~       instance  cclan-sibian   commons  @cclan/sibian
+~       instance  cclan-pol      commons  @cclan/pol
 ~       instance  zuzalu-portal  commons  @cclan/portal
 
 files: cclan/clan.json changed, cclan/registry.json changed, cclan/dns.txt changed
 
-then `cclan up --write` runs:
+(zuzalu-hub) is updated too: its portal publishes the registry with each city's stage
+then `cclan up seoul --write` runs:
     cclan gen --write
     clan vars generate zuzalu-hub zuzalu-sg1
-    cclan gen --write
     clan machines update zuzalu-hub zuzalu-sg1
-```
 
-計劃是精確的影響分析：多一座共享城邦，只改兩個實例，需要重新部署的也只有兩臺機器。sg1 因為 Caddy 要多一個網域，hub 因為入口頁發布的 registry 多了一座城。chiangmai 的節點完全不受影響。審查者在 PR 裡用 `cclan plan --against origin/main` 看到的就是這張表。
-
-### 第 3 步：部署
-
-```
 $ cclan up seoul
- cclan  • up seoul
-
-(zuzalu-hub) is updated too: its portal publishes the registry with each city's stage
-
 #  Run                                         Why
 =  ===                                         ===
 1  cclan gen --write                           cclan/clan.json, cclan/registry.json, cclan/dns.txt out of date
 2  clan vars generate zuzalu-hub zuzalu-sg1    create missing secrets
-3  cclan gen --write                           pick up new node log keys
-4  clan machines update zuzalu-hub zuzalu-sg1  build and switch
+3  clan machines update zuzalu-hub zuzalu-sg1  build and switch
 
 NOTICE: changes not committed, use `--write` to save operation
 ```
 
-`up seoul` 部署的是 seoul 所在的共享節點：一座共享城邦沒有自己的機器，CClan 知道要去更新 `zuzalu-sg1`。它同時更新入口頁所在的 `zuzalu-hub`：zuzalu.ink 的進度頁讀的是入口頁發布的 registry，只部署節點的話，進度頁會停在舊的 stage。入口頁的機器只會被更新，不會因此被安裝。
-
-第 3 步是為新節點準備的：新節點的日誌鑰匙在 `clan vars generate` 時才生成，再編譯一次，其他節點在切換之前就知道要見證它。不加 `--write` 只列出這張表；加了之後每一步執行前都會印出完整命令，任何一步失敗就停下，修好再跑同一條命令即可。本地分支落後上游時，`up` 會拒絕執行，避免兩個操作員從不同的檢出互相覆蓋。
-
-### 第 4 步：節點上有什麼
-
-```
-$ cclan node show sg1
- cclan  • node sg1
-
-url             https://sg1.zuzalu.ink
-hosting         shared
-machine         zuzalu-sg1  root@203.0.113.20
-log origin      sg1.zuzalu.ink/log
-log key         sg1.zuzalu.ink/log+88f3d296+Afhi4TXm3R4gIZzgyBAQP6QyChgrk0agy3G0HYrr3C4K
-witness key     sg1.zuzalu.ink/witness+100097b4+BJeqIHdI2iG0N8YnrTXKPtn6WISWWthD3cJf98BR9Xwq
-cities          lanna seoul tokyo
-base.txt        sg1.zuzalu.ink
-home.txt        (none)
-founders.txt    5f2b8c0d9e1a4b3c…
-reserved.txt    admin api app infra mail new o sibian www zuzalu
-blocked.txt     (none)
-ai.txt          (none)
-stt.txt         (none)
-pages.txt       (none)
-witnesses.json  1 of sibian-os.exe.xyz/witness localfirst-city.exe.xyz/witness
-watch.json      sibian-os.exe.xyz/log localfirst-city.exe.xyz/log
-file            cclan.toml
-```
-
-這就是 sg1 的 `hub-data` 部署後的樣子。`serve.py` 啟動前，`prepare.py` 從配置寫出這些運營者文件，規格裡沒有的就刪掉；記錄、網站、錄音與日誌本身一概不碰。
-
-- `base.txt` 是共享節點自己的網域，也就是門口。
-- `home.txt` 是空的：sg1 不歸任何一座城，這正是第 1 步那條提醒的原因。
-- `founders.txt` 目前只有 tokyo 的主理人，seoul 還沒給身份號，所以這臺上還沒人能建 seoul。
-- `reserved.txt` 是聯邦統一的保留名。
-- 見證名單是聯邦裡除自己以外的所有節點：chiangmai（它的日誌名仍是 `sibian-os.exe.xyz`）與對等節點 Local-First，要求 1 份連署。
-
-同一份設定在 `cclan/clan.json` 裡是這樣的：
-
-```json
-{
-  "base": ["sg1.zuzalu.ink"],
-  "hosts": ["lanna.zuzalu.ink", "seoul.zuzalu.ink", "sg1.zuzalu.ink", "tokyo.zuzalu.ink"],
-  "quorum": 1,
-  "witnesses": [
-    { "name": "sibian-os.exe.xyz/witness", "url": "https://zuchiangmai.com/log/witness", "vkey": "sibian-os.exe.xyz/witness+f984f0d7+…" },
-    { "name": "localfirst-city.exe.xyz/witness", "url": "https://localfirst-city.exe.xyz/log/witness", "vkey": "localfirst-city.exe.xyz/witness+203c1c89+…" }
-  ]
-}
-```
-
-`hosts` 是 Caddy 要服務並自動申請證書的網域，已歸檔的 montenegro 不在其中。見證人的名字跟著日誌走（`sibian-os.exe.xyz`），地址跟著節點現在的網域走（`zuchiangmai.com`）：一臺節點搬了家，它的日誌與見證都不必重來。
-
-### 第 5 步：交接給主理人
+這裡要確認三件事：新城沒有產生新的 clan 實例，只是 `cclan-pol` 實例在 sg1 上多了一座城；要更新的機器只有 sg1 與放入口頁的 hub，chiangmai 的機器不受影響；不加 `--write` 的 `up` 什麼都沒做。再看這座城的全貌：
 
 ```
 $ cclan city show seoul
- cclan  • seoul
-
-display   Zuzalu Seoul
-url       https://seoul.zuzalu.ink
-...
-stage     ready
-hosting   node sg1
-machine   zuzalu-sg1  root@203.0.113.20
-log       sg1.zuzalu.ink/log
-founders  -
-city id   -
-order     o_demo1
-contact   @zuseoul
-file      cities/seoul.toml
+ports         host 127.0.0.1:26759  relay 127.0.0.1:36759
+data          /var/lib/pol/seoul
+admit         manual
+services      ai stt
+api keys      DEEPSEEK_API_KEY SONIOX_API_KEY  (clan vars prompts)
+handles       <name>.seoul.zuzalu.ink
+coordinators  did:zu:ewvi7nxzyoun6zhxrhs64oiz
+city did      -
 
 next:
-  operator: cclan city founder seoul <identity number> --write
-  founder:  open https://seoul.zuzalu.ink, sign in with your account (or create one, and save it)
-  founder:  Embassy › Found a city
-  founder:  Embassy › Council › Foundations › Server › Add https://seoul.zuzalu.ink
-  operator: cclan city found seoul --write, then cclan up seoul --write
-warn: (seoul) has garden, but the shared node sg1 has no home city: ...
+  operator: cclan city found seoul --write   # records the DID the host made
+  organizer: open https://seoul.zuzalu.ink and sign in with the coordinator identity
 ```
 
-節點在跑，但城還不存在。建城必須由主理人在瀏覽器裡用自己的帳號簽名，CClan 不可能也不應該代勞。所以 CClan 把剩下的事按「誰做」列出來：
+（上面省略了前面幾行申請資料。）埠是由城的名稱算出來的，同一個名稱永遠得到同一對埠，`cclan check` 會擋下同一臺機器上的任何衝突。
 
-- 操作員先補上身份號；
-- 主理人打開地址、在大使館建城（介面上是「建城」），再到 大使館 › 議事 › 城的根基 › 伺服器 › 添加，把這個網域加為城自己的伺服器（簽一條 `polis/home`）。節點靠這一條認出網域屬於哪座城，居民的記錄也靠它送到這臺。
-
-### 第 6 步：記下城號
+## 4. 一臺機器，許多座城：每座城的 layer
 
 ```
-$ cclan city founder seoul 733dcf9059c773ea9c902704980e1727d2dee7fe996ea7ad73d468c7bd99f7de --write
-(seoul) founder 733dcf9059c773ea… may found the city
+$ cclan gen --write
+$ cclan node show sg1
+City   Domain            Port   Relay  Services              Admit   DID
+====   ======            ====   =====  ========              =====   ===
+lanna  lanna.zuzalu.ink  24921  34921  ai stt link geo sola  open    -
+seoul  seoul.zuzalu.ink  26759  36759  ai stt                manual  -
+tokyo  tokyo.zuzalu.ink  25993  35993  ai stt link geo sola  manual  -
+
+systemd units pol-<city> and pol-<city>-relay; data in /var/lib/pol/<city>; `cclan node show sg1 --json` prints every layer
+```
+
+sg1 上現在有三座城，每座城會成為兩個 systemd 單元與一個自己的資料目錄。`cclan node show sg1 --json` 印出每座城的主機啟動時讀的 layer，seoul 的是這樣（每行一個 patch）：
+
+```
+{"op": "config", "id": "http",    "config": {"hostname": "127.0.0.1", "origins": ["https://seoul.zuzalu.ink"], "port": 26759}}
+{"op": "config", "id": "did",     "config": {"data": "/var/lib/pol/seoul", "dev": false, "directory": "https://plc.zuzalu.ink"}}
+{"op": "config", "id": "records", "config": {"data": "/var/lib/pol/seoul"}}
+{"op": "config", "id": "auth",    "config": {"loginPage": "https://seoul.zuzalu.ink/login"}}
+{"op": "config", "id": "cities",  "config": {"admit": "manual", "appoint": ["did:zu:ewvi7nxzyoun6zhxrhs64oiz"], "create": true,
+                                             "endpoint": "https://seoul.zuzalu.ink", "handle": "seoul.zuzalu.ink",
+                                             "keyFile": "/var/lib/pol/seoul/city.json", "name": "Zuzalu Seoul"}}
+{"op": "disabled", "id": "near", "disabled": false}
+{"op": "disabled", "id": "ai",   "disabled": false}
+{"op": "disabled", "id": "stt",  "disabled": false}
+{"op": "config", "id": "garden",  "config": {"domain": "seoul.zuzalu.ink"}}
+```
+
+這就是 pol 自己的 layer 格式，與 pol 倉庫 `deploy/zuchiangmai.com/layer.json` 是同一種東西。要確認的是：`create` 是 true，因為還沒記下城的 DID；`appoint` 是主理人；只有 seoul 選的兩項服務被打開；`garden.domain` 只在開了短名時才設定。第 7 節會把這份 layer 原封不動地交給真的 pol 主機。
+
+## 5. 主理人的 DID 與更多主理人
+
+```bash
+cclan city coordinator seoul did:zu:<另一位主理人> --write      # 加一位
+cclan city coordinator seoul did:zu:<另一位主理人> --remove --write
+cclan city show seoul | grep coordinators
+```
+
+主理人的 DID 必須是合法的 `did:zu:` 加 24 個 base32 字元（`did:plc:` 也接受），寫錯時 `cclan` 當場拒絕。這份名單只在建城時用一次：主機把他們任命為主理人，之後的任免在城裡依城的治理規則進行，改這份名單不會撤掉已經任命的人。
+
+## 6. 記下城的 DID
+
+城的 DID 由主機在第一次啟動時生成，部署之後由運營者記下。真實流程是 `cclan city found seoul --write`：它問 `https://seoul.zuzalu.ink/.well-known/pol-city`，把答到的 DID 寫進 `city.did`。本機沒有線上的城，所以用 `--did` 直接給一個（可以用第 7 節本機主機生成的那個）：
+
+```
+$ cclan city found seoul --did did:zu:l7tfn2jdwe4r4p7zi54zvhma --write
+city DID from --did
+(seoul) city DID did:zu:l7tfn2jdwe4r4p7zi54zvhma recorded
 
 next:
     cclan up seoul --write
+
+$ cclan city show seoul | grep -E 'stage|city did'
+stage         live
+city did      did:zu:l7tfn2jdwe4r4p7zi54zvhma
 ```
 
-這一行會取代文件裡那行註釋。部署之後，sg1 的 `founders.txt` 多了這個人。主理人建城之後：
+記下之後，`cclan node show sg1 --json` 裡 seoul 的 `create` 變成 false：主機以後在缺少金鑰文件時會報錯，而不是悄悄生出第二座城，這保護了「還原備份出錯」的情況。`cclan registry` 裡 seoul 的 `stage` 也變成 `live`，zuzalu.ink 的進度頁讀的就是這個值。
+
+## 7. 用真的 pol 主機起這座城（需要 pol 檢出）
+
+`tests/pol-host.sh` 把 cclan 為一座城編譯出的 layer，交給 pol 檢出裡真正的主機，就像機器上的 `pol-<城>.service` 那樣啟動它。它只改兩件事：資料目錄與埠移到一個臨時目錄；did:zu 目錄改用 pol 自帶的開發用目錄 `@pol/devdir/server`，只聽 127.0.0.1，所以不會向 https://plc.zuzalu.ink 登記任何東西。在 cclan 倉庫的根目錄跑：
 
 ```
-$ cclan city found seoul --id 9f1c3e0b7a5d4f2e8c6b1a0d9e7f5c3b2a1908f7e6d5c4b3a29180f7e6d5c4c2 --write
-city number from --id
-(seoul) city number 9f1c3e0b7a5d4f2e… recorded
-
-next:
-    cclan up seoul --write
+$ tests/pol-host.sh tokyo
+(tokyo) layer of zuzalu-sg1, keys DEEPSEEK_API_KEY SONIOX_API_KEY
+[devdir] did:zu directory for development on http://127.0.0.1:41235
+[http] listening on http://127.0.0.1:41234
+[cities] made the city did:zu:j3rd66ky3h4dhym5rxjy6zhn; its keys are in /tmp/tmp.dXhhQpGiby/data/city.json
+[cities] operating did:zu:j3rd66ky3h4dhym5rxjy6zhn (admission: manual)
+[stt] no key in SONIOX_API_KEY: only coordinators see the service, to read its state
+[ai] no key in DEEPSEEK_API_KEY: only coordinators see the service, to read its state
+[cities] the city is called Zuzalu Tokyo
+ok: /.well-known/pol-city {"did":"did:zu:j3rd66ky3h4dhym5rxjy6zhn","name":"Zuzalu Tokyo","listed":true}
+ok: /.well-known/zu-svc 200 application/cbor
 ```
 
-範例裡沒有真的節點，所以這裡用 `--id` 直接給出城號（這個城號是虛構的）。在真實部署中不帶 `--id`，`city found` 會自己找，第一行就變成 `city number from https://seoul.zuzalu.ink/hub/_door` 或 `city number from ssh root@… sibian-cities`。它先問城邦網域的 `/hub/_door`，主理人把網域加為城的伺服器之後，它就會回答「這是哪座城」。還沒加的話，就經 ssh 在節點上跑 `sibian-cities`，列出所有驗得過簽名的建城記錄，再按 `founders` 認出這座城。
+過關的條件是最後兩行 `ok`：主機自己生成了城的 DID（金鑰在城的資料目錄裡，從不經過倉庫），用的是 layer 裡的入城方式與名稱，並在兩個 well-known 端點正確回答。中間兩行說明沒有 API 鑰匙時服務照樣啟動，只是只有主理人看得到；這正是 clan vars 提示留空時機器上會發生的事。帶上鑰匙再跑一次，這兩行就會消失：`DEEPSEEK_API_KEY=sk-... tests/pol-host.sh tokyo`。換一座城試開放入城：`tests/pol-host.sh lanna` 應該印出 `admission: open`。也可以讓它起第 3 節在副本裡新建的城：`PORT=41300 tests/pol-host.sh seoul /tmp/zuzalu`。加上 `HOLD=1` 時主機會一直運行，直到你按 ctrl-c，期間可以自己 `curl http://127.0.0.1:41234/.well-known/pol-city`。
 
-記下城號後再 `up` 一次：主理人從 `founders.txt` 撤下，因為建城權限只用一次；入口頁的 registry 裡，seoul 的 stage 變成 `live`。獨立城邦的節點還會在這時寫入 `home.txt`。
+## 8. 真實 clan-core 求值、clan vars 與 Nix 構建 pol（需要 Docker）
 
-```
-$ cclan up seoul
- cclan  • up seoul
+這一節回答兩個在雲端驗證不了的問題：範例聯邦交給真實的 clan-core 能不能把每臺機器求值成完整的 NixOS 系統，以及 pol 能不能用 Nix 構建出來並從 Nix 商店裡起一座城。它在 Docker 裡裝好 Nix，跑 `tests/eval.sh`；只用 pol 檢出裡已提交的內容（預設是 `origin/main`），不碰工作區：
 
-(zuzalu-hub) is updated too: its portal publishes the registry with each city's stage
-
-#  Run                                         Why
-=  ===                                         ===
-1  cclan gen --write                           cclan/clan.json, cclan/registry.json out of date
-2  clan vars generate zuzalu-hub zuzalu-sg1    create missing secrets
-3  cclan gen --write                           pick up new node log keys
-4  clan machines update zuzalu-hub zuzalu-sg1  build and switch
-
-NOTICE: changes not committed, use `--write` to save operation
+```bash
+tests/docker-eval.sh                      # 求值、生成 vars、構建 pol、起一座城
+POL_REV=HEAD tests/docker-eval.sh         # 改用 pol 檢出當前所在的分支
+BUILD= tests/docker-eval.sh               # 只求值，不構建
 ```
 
-這次 `dns.txt` 沒變（網域早已在節點上），變的是 sg1 的 `founders.txt` 與 registry。
+它依序做這幾件事，每一步失敗都會停下並印出原因。第一步把範例複製到臨時目錄、鎖定 flake 輸入（pol 指向你的檢出），生成一把臨時的 age 鑰匙，再跑真實的 `clan vars generate`：每一個需要人回答的提示，包括每座城的 API 鑰匙，都以 `cclan-test` 自動回答。第二步跑 `cclan gen` 與 `cclan check`，然後逐一檢查每座開了服務的城：用 `clan vars get` 讀出機器上 `pol-<城>-keys/env` 的內容，確認每把該問的鑰匙都在裡面。這一步應該印出這樣的行：
 
-### 第 7 步：進度回到 zuzalu.ink
-
-```json
-{ "reserved": ["admin", "all", "api", "app", "cclan", "commons", "darwin", "infra", "mail", "new", "nixos", "o", "sibian", "www", "zuzalu"],
-  "taken": ["chiangmai", "lanna", "montenegro", "seoul", "sg1", "tokyo"] }
+```
+ok: chiangmai on chiangmai-node has DEEPSEEK_API_KEY SONIOX_API_KEY from clan vars
+ok: lanna on zuzalu-sg1 has DEEPSEEK_API_KEY SONIOX_API_KEY from clan vars
+ok: tokyo on zuzalu-sg1 has DEEPSEEK_API_KEY SONIOX_API_KEY from clan vars
 ```
 
-```json
-{
-  "name": "seoul",
-  "display": "Zuzalu Seoul",
-  "url": "https://seoul.zuzalu.ink",
-  "hosting": "shared",
-  "node": "sg1",
-  "plan": "gathering",
-  "apps": ["garden", "events", "curate", "live", "tape", "archive", "echo", "friends"],
-  "order": "o_demo1",
-  "stage": "live",
-  "founders": ["733dcf9059c773ea9c902704980e1727d2dee7fe996ea7ad73d468c7bd99f7de"],
-  "id": "9f1c3e0b7a5d4f2e8c6b1a0d9e7f5c3b2a1908f7e6d5c4b3a29180f7e6d5c4c2"
-}
+第三步用 `nix eval` 把每臺機器求值到 `system.build.toplevel`，印出一份 JSON：每臺機器的系統 derivation、root 的 SSH 授權對象、有城的機器上的 pol 單元（`pol-lanna`、`pol-lanna-relay`、`pol-tokyo`……）、vars 生成器（`pol-lanna-keys`……）與 Caddy 服務的名稱。三臺機器都有 `system` 就是通過；sg1 的 `caddy` 裡應該有 `lanna.zuzalu.ink` 與 `tokyo.zuzalu.ink`；chiangmai-node 的是 `zuchiangmai.com, chiangmai.zuzalu.ink`（網域與別名共用一個站點）、個人短名的 `*.zuchiangmai.com`，以及只聽本機的 ask 端點 `http://127.0.0.1:19999`。第四步（`BUILD=1`，Docker 裡預設開著）先從 pol 的 `package-lock.json` 算出 npm 依賴雜湊並印出 `pol npm_deps_hash = sha256-...`，用它構建 pol（工坊應用與網頁）、iroh 中繼與第一臺有城的機器上每一個 pol 單元，然後從 Nix 商店裡起那臺機器的第一座城（按名稱排序是 chiangmai-node 上的 chiangmai），等它在 `/.well-known/pol-city` 回答：
+
+```
+ok: built pol and pol-chiangmai-relay.service pol-chiangmai.service on chiangmai-node
+ok: /.well-known/pol-city {"did":"did:zu:...","name":"Zuzalu ChiangMai","listed":true}
+ok: /.well-known/zu-svc 200 application/cbor
+ok: chiangmai runs from the store
 ```
 
-入口頁把 `registry.json` 發布在 `/.well-known/cclan/registry.json`。zuzalu.ink 的 `/api/check` 從 `taken` 與 `reserved` 回答子網域能不能用；`reserved` 除了聯邦自己的保留名，還有聯邦名稱與 CClan 保留的 `all`、`cclan`、`commons`、`darwin`、`nixos`，所以 `/api/check` 拒絕的正是 `cclan city new` 會拒絕的。進度頁 `/o/o_demo1` 憑 `order` 找到這座城，`stage` 對應它的五個狀態：
+這最後一步走的是第 7 節同一個 `tests/pol-host.sh`，只是 pol 換成 Nix 商店裡構建出的那一份，目錄同樣是只聽本機的開發用目錄，不會向 https://plc.zuzalu.ink 登記任何東西。
 
-| 進度頁 | stage | 由倉庫裡的什麼決定 |
-| --- | --- | --- |
-| 已提交 | （PR） | 申請成了一個 PR |
-| 已通過 | `approved` | 文件在主幹上，還沒有可部署的節點 |
-| 部署中 | `deploying` | 節點的機器 clan 還沒裝過（`inventory.json` 無 `installedAt`） |
-| 待建城 | `ready` | 節點在跑，還沒有城號 |
-| 運行中 | `live` | 文件裡有 `id` |
+第一次跑可能要一小時以上，之後 Nix 商店留在 Docker 卷 `cclan-nix` 裡，幾分鐘就跑完，`docker volume rm cclan-nix` 可以刪掉它。容器預設經 Docker Desktop 的內建代理上網（`PROXY=` 關掉）；npm 太慢時加 `NPM_MIRROR=https://mirrors.cloud.tencent.com/npm`，結果與雜湊都不變。想親手看 clan vars 生成了什麼，可以在已經有 Nix 與 clan 的機器上直接跑 `KEEP=1 tests/eval.sh`，它結束時印出保留下來的臨時聯邦與 age 鑰匙的位置，然後：
 
-stage 完全由倉庫的內容算出，不依賴時間，也不需要誰手工改狀態；同樣的倉庫永遠產生同樣的 registry。`installedAt` 是 `clan machines install` 自己寫進 `inventory.json` 的，所以一臺從零裝好的機器要等裝完、再 `cclan up --write` 一次，它上面的城才在 registry 裡變成 `ready`，`up --install` 會在計劃裡提醒這一點。
-
-## 4. 節點之間的見證
-
-每臺 pol 節點有一條透明日誌，可以請別的伺服器替它的檢查點連署：一臺伺服器若給不同的人看不同的歷史，見證人只會為其中一條連署，分叉就藏不住。線上兩臺節點目前的 `/log/key` 都是 `"witnesses": []`。
-
-CClan 讓聯邦裡每個節點自動見證其他每個節點與每個對等節點。做法是讓日誌鑰匙在節點啟動之前就存在：clan vars 生成器 `sibian-log` 按 `server/tlog.py` 的公式生成鑰匙，公開的 vkey 提交在 `vars/per-machine/<機器>/sibian-log/`，編譯器把它們寫進其他節點的見證名單（上面第 4 步的 `witnesses`）。pol 自己也認這條路：`tlog_open` 寫明部署器可以在第一次開機前寫好鑰匙，`log.json` 沒有 `opened` 就照常打開。
-
-部署之後，`cclan status` 對每個節點報兩個數：`witnesses 2/2` 是節點讀到了幾個見證人，`cosigned 1/1` 是它最新的檢查點上實際有幾份連署。前者說明設定到了，後者才說明見證在運轉。
-
-## 5. 搬入既有節點：4Seas
-
-4Seas 今天跑在 exe.dev 的虛擬機上，日誌已有一萬五千多片葉子。搬進來的時候不能讓它變成一條新日誌，所以 `cities/chiangmai.toml` 這樣寫：
-
-```toml
-[node]
-log_origin = "sibian-os.exe.xyz/log"
-import = "sibian-os.exe.xyz"
+```bash
+export AGE_KEY=$(cat <保留的目錄>/.age-key)
+clan vars list zuzalu-sg1 --flake <保留的目錄>
+clan vars get zuzalu-sg1 pol-tokyo-keys/env --flake <保留的目錄>   # DEEPSEEK_API_KEY=cclan-test ...
 ```
 
-流程是：
+已加密的密鑰檔在保留目錄的 `vars/per-machine/zuzalu-sg1/pol-tokyo-keys/env/` 底下，不帶 age 鑰匙是讀不到內容的。
 
-1. `cclan up chiangmai --install --write` 裝好新機器。
-2. `cclan node import chiangmai --write` 列出並執行這幾步：經 ssh 讀舊節點的 `tlog/log.json`，在 Go 裡算出 vkey、核對來源，放進 clan vars；停下新節點；把新節點自己的 hub-data 挪到 `hub-data.before-import-<時間>`；經 tar over ssh 搬舊的 `hub-data`；再啟動。
-3. 改 DNS，`cclan gen --write && cclan up --write`，其他節點從此見證的就是這條舊日誌；確認無誤後停掉 exe.dev 上的舊節點。
+## 9. 三層權限
 
-舊日誌的來源若與 `log_origin` 不同，`node import` 會拒絕並告訴你該寫什麼。
+權限分三層，前兩層在第 8 節的求值輸出裡就看得到，第三層要在線上的城裡看。第一層是運營者：`cclan.toml` 的 `[[operators]]`，他們的 SSH 公鑰出現在每一臺機器 root 的授權名單裡，也是每份 clan vars 密鑰的 age 接收者（`tests/eval.sh` 為了能自動跑，把接收者換成了臨時鑰匙，所以這一點要在你自己的聯邦裡看 `cclan/clan.json` 的 `vars.settings.recipients`），只有他們能跑 `cclan up --write` 與登入機器。第二層是城的管家：獨立託管的城可以在自己的文件裡寫 `[[stewards]]`（範例的 chiangmai 有一位 bob），管家的公鑰只出現在那座城自己的機器上，也只是那些機器密鑰的接收者；在第 8 節的 JSON 裡，`chiangmai-node` 的 `root` 應該比 `zuzalu-sg1` 多出 bob，sg1 上則沒有任何管家，因為共享機器只屬於運營者。同一臺機器上的城之間也隔開了：每座城的主機以自己的系統用戶 `pol-<城>` 運行，資料目錄權限是 0700，API 鑰匙的環境文件只有該城的用戶讀得到。
 
-## 6. 運維時看什麼
+第三層是城裡的人，它不在機器上，而在城的記錄裡，由 pol 主機按 Zu 協議的城治理規則判定。主理人打開 `https://<城>/` 並用自己的 did:zu 登入（登入頁就是 layer 裡的 `auth.loginPage`），申請入城；主機看到名單裡的主理人提出申請，就先放行、再把對方任命為主理人，主機日誌裡會出現 `the city made did:zu:... coordinator`（在機器上用 `journalctl -u pol-<城>` 看）。之後換一個不在名單裡的身份申請入城：`admit = "manual"` 的城（tokyo、seoul）會讓這個申請停在那裡，等主理人在城裡放行；`admit = "open"` 的城（lanna）會立刻放行。運營者在這一層沒有任何特權：機器上的 root 能停掉主機，但不能替任何人簽名。
 
-| 命令 | 看什麼 |
-| --- | --- |
-| `cclan status` | 每個節點的 `/_node`：跑的程式碼是否就是 flake 鎖定的 pol 版本（指紋由 CClan 從 git 算出，公式與 `server/node.py` 的 `code_rev` 相同），讀到了幾個見證人，`/log/key` 是否就是 vars 裡的鑰匙，`/log/checkpoint?cosigned=1` 上實際有幾份連署；每座城每個網域的 `/hub/_door` 是不是記錄裡的那座城；證書剩餘天數 |
-| `cclan audit` | 用你本機的 pol 檢出跑它自己的 `audit.py`，對每座已建城邦帶 `--tag polis:<城號前 16 位>`，不信任任何節點 |
-| `cclan doctor` | 工具鏈、身份、flake 是否有 `cclan` 與 `pol` 輸入、鎖定的 pol 版本是否在 `rad/main` 上、日誌來源有沒有漂移 |
-| `cclan sunset` | 快閃城市關閉後：統計居民、最後備份、歸檔、把網域從節點拿掉 |
+## 10. 上真機（可選，會改變東西）
 
-## 7. 驗證了什麼
+以上都通過之後，才輪到真的伺服器。這一節的每條命令都會改變機器，所以只在你準備好的聯邦倉庫裡跑，不要在範例上跑。先用 `cclan init` 建一個自己的聯邦（見 [../README.md](../README.md)），在 `cclan.toml` 寫好機器的地址、運營者的公鑰與 `[pol] npm_deps_hash`（可以用 `nix run nixpkgs#prefetch-npm-deps -- ~/src/pol/package-lock.json` 算出來），然後：
+
+```bash
+cclan up commons --install --write    # 會清空並重裝 cclan.toml 裡的機器
+cclan city new tokyo --name "Zuzalu Tokyo" --coordinator did:zu:<主理人> --services ai,stt --write
+cclan dns tokyo                       # 先把列出的記錄加到 DNS，再往下
+cclan up tokyo --write                # clan vars 會以隱藏輸入問一次每把 API 鑰匙，留空表示暫時不開
+cclan city found tokyo --write        # 記下主機生成的城 DID
+cclan up tokyo --write                # 讓 create 變成 false、registry 變成 live
+cclan status tokyo                    # DID 相符、服務在答、證書天數
+```
+
+主理人接著照第 9 節打開城、登入、申請入城，就會成為主理人。要在機器上親眼確認時，`cclan ssh tokyo` 打開 sg1 的 shell，`systemctl status pol-tokyo pol-tokyo-relay` 看兩個單元，`cat /etc/cclan/pol.json` 看這臺機器上有哪些城，`ls -ld /var/lib/pol/*` 看每座城的資料目錄屬於各自的用戶。
+
+## 11. 每一層驗證到了哪裡
+
+下表是寫這份文檔時（2026-11-27）每一層已經驗證到的程度，你照著跑完第 8 節之後，最後兩列就可以改成「通過」。
 
 | 層 | 怎麼驗的 | 結果 |
 | --- | --- | --- |
-| CLI 與編譯器 | `go test ./...`、`gofmt`、`go vet`、範例的 `cclan check` | 通過 |
-| clan 命令 | 組出的每條 `clan` 命令對照當前 clan-cli 的參數 | 一致 |
-| pol 的假設 | 對照 pol `rad/main` 的 `tlog.py`、`node.py`、`city.py`、`record.py`、`install.sh` | 一致 |
-| Nix 求值 | `tests/docker-eval.sh`：真實 clan-core、範例的三臺機器、真實生成 vars | 三臺都求值到完整的 NixOS 系統 |
+| CLI、規格與編譯器 | `go test ./...`、`gofmt`、`go vet`、範例的 `cclan check`，CI 在每個 PR 上跑 | 通過 |
+| `cclan web` | 單元測試（允許清單、令牌、`-C`、主理人授權的範圍、部署的計劃比對與背景任務、clan vars 未問完時不部署），Playwright 走過表單、預覽、寫出城文件、手機寬度，以及以替身 clan 從頁面部署 | 通過 |
+| `@cclan/pol` 模組 | `tests/pol-module.nix` 以樁替代 clan 選項求值兩臺範例機器；生成的 Caddy 設定經 `caddy validate`；ask 端點只對城網域下的一層名稱答 200 | 通過 |
+| layer 交給真的 pol 主機 | 第 7 節的 `tests/pol-host.sh`，對 pol `main` 的檢出，以及對 Nix 構建出的 pol | 通過：建城、入城方式、兩個 well-known 端點 |
+| Nix 構建 pol | `nix/pol/package.nix` 對 pol `main` 的檢出實際構建（這次修好了網頁輸出到錯誤目錄的問題） | 通過 |
+| 真實 clan-core 求值與 clan vars | 第 8 節的 `tests/docker-eval.sh` | 待你在本機跑 |
+| 主理人任命與入城 | 第 9、10 節，需要線上的城與瀏覽器 | 待真機 |
 
-構建與運行（`BUILD=1`：構建 pol、啟動每個節點、驗證互相連署）在這一輪的 Docker 驗證裡沒有跑完：npm 依賴的下載經代理極慢，改用鏡像取到後，構建在 npm 安裝階段因 peer 依賴要連網而失敗；`nix/sibian/package.nix` 已加上 `--legacy-peer-deps`，尚未重跑確認。
-
-## 8. 還沒有驗證的
-
-- 構建與運行（上面最後一段）還沒有跑通；節點之間互相連署還沒有實際觀察到。
-- 沒有在真實伺服器上 `clan machines install` 過。
-- zuzalu.ink 讀取訂單的介面不在本倉庫裡；目前用申請 JSON 文件代替，接上之後只需把它的輸出交給 `cclan city new --from -`。
-- 城邦選的應用目前只進 registry，pol 還沒有「新城預設安裝哪些應用」的伺服器端設定。
-
-## 9. 自己跑一遍
-
-只要 Go，大約一分鐘：
-
-```bash
-go build -o /tmp/cclan ./cmd/cclan
-cp -r examples/zuzalu /tmp/zuzalu && cd /tmp/zuzalu
-/tmp/cclan city new --from <倉庫>/examples/orders/seoul.json --write
-/tmp/cclan plan && /tmp/cclan up seoul && /tmp/cclan city show seoul
-```
-
-要 Docker。第一次要下載 clan-core、nixpkgs 與 pol 的 npm 依賴，視網絡可能要一小時以上；Nix 商店存在 Docker 卷 `cclan-nix` 裡，之後幾分鐘就跑完：
-
-```bash
-tests/docker-eval.sh                      # pol 的 rad/main
-SIBIAN_REV=HEAD tests/docker-eval.sh      # 檢出當前所在的分支
-```
+還沒有在真實伺服器上 `clan machines install` 過，Caddy 的按需證書也只驗證到設定與 ask 端點，沒有真的向 Let's Encrypt 申請過。zuzalu.ink 讀取訂單的介面不在本倉庫裡，目前用申請 JSON 文件代替，接上之後只需把它的輸出交給 `cclan city new --from -`。

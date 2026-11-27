@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/zuchiangmai/cclan/internal/clan"
-	"github.com/zuchiangmai/cclan/internal/compile"
 	"github.com/zuchiangmai/cclan/internal/spec"
 )
 
@@ -117,7 +116,7 @@ func runDoctor(c *Ctx, _ *flag.FlagSet, _ []string) error {
 			add("clan.nix", "fail", "clan.nix does not import cclan/clan.json")
 		}
 		if repo, err := c.Repo(); err == nil {
-			doctorSibian(c, repo, add)
+			doctorPol(c, repo, add)
 		}
 	}
 
@@ -228,51 +227,37 @@ func readRepoFile(root, rel string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 }
 
-// doctorSibian checks what the nodes run: the flake has the pol input
-// and pins it, the pinned revision is one pol itself has published
-// (its rule: only commits on rad/main go live), and no node's log origin
-// drifted from the keys clan vars hold for it (a new origin is a new log).
-func doctorSibian(c *Ctx, repo *spec.Repo, add func(name, status, detail string)) {
-	input := repo.Federation.Sibian.Input
+// doctorPol checks what the cities run: the flake has the pol input and
+// pins it, and the pinned revision is on pol's main (pol only goes live
+// from commits squash-merged into main).
+func doctorPol(c *Ctx, repo *spec.Repo, add func(name, status, detail string)) {
+	input := repo.Federation.Pol.Input
 	flake, _ := os.ReadFile(filepath.Join(repo.Root, "flake.nix"))
 	if strings.Contains(string(flake), input+".url") {
 		add("pol", "ok", "flake input "+input)
 	} else {
-		add("pol", "fail", "flake.nix has no `"+input+"` input, the nodes have nothing to run")
+		add("pol", "fail", "flake.nix has no `"+input+"` input, the cities have nothing to run")
 	}
 	rev := pinnedRev(repo)
 	if rev == "" {
-		add("sibian pin", "warn", "flake.lock does not pin "+input+" yet: nix flake lock")
+		add("pol pin", "warn", "flake.lock does not pin "+input+" yet: nix flake lock")
 	} else {
-		add("sibian pin", "ok", rev[:12])
+		add("pol pin", "ok", rev[:12])
 	}
-	if co := sibianCheckout(c, repo); co != "" && rev != "" {
+	if co := polCheckout(c, repo); co != "" && rev != "" {
 		git := func(args ...string) error {
 			_, err := c.Runner.Output(c.Context, clan.Cmd{Name: "git", Args: append([]string{"-C", co}, args...)})
 			return err
 		}
 		switch {
 		case git("cat-file", "-e", rev+"^{commit}") != nil:
-			add("sibian rev", "warn", "the checkout "+co+" does not have "+rev[:12]+": git fetch there")
-		case git("rev-parse", "-q", "--verify", "rad/main") != nil:
-			add("sibian rev", "ok", "in "+co)
-		case git("merge-base", "--is-ancestor", rev, "rad/main") != nil:
-			add("sibian rev", "fail", rev[:12]+" is not on rad/main: pol only goes live from commits pushed to Radicle")
+			add("pol rev", "warn", "the checkout "+co+" does not have "+rev[:12]+": git fetch there")
+		case git("rev-parse", "-q", "--verify", "origin/main") != nil:
+			add("pol rev", "ok", "in "+co)
+		case git("merge-base", "--is-ancestor", rev, "origin/main") != nil:
+			add("pol rev", "fail", rev[:12]+" is not on origin/main: deploy only what pol has merged")
 		default:
-			add("sibian rev", "ok", "on rad/main")
-		}
-	}
-	for _, n := range repo.Nodes() {
-		m := n.Host()
-		if m == nil {
-			continue
-		}
-		k, ok := compile.NodeKeys(repo.Root, m.ID)
-		if !ok {
-			continue
-		}
-		if origin, _, _ := strings.Cut(k.Log, "+"); origin != n.Origin {
-			add("log "+n.Name, "fail", "clan vars hold the log "+origin+" but the spec says "+n.Origin+"; set log_origin back, a node's log never moves")
+			add("pol rev", "ok", "on origin/main")
 		}
 	}
 }

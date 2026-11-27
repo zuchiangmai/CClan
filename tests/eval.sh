@@ -9,36 +9,53 @@
 # clan services read some generated public values (host keys, mesh prefixes)
 # while evaluating, so the harness first runs the real `clan vars generate`
 # against a throwaway copy, with a throwaway age key and --fake-prompts, and
-# then `cclan gen`, as `cclan up` would, so the nodes learn each other's keys.
+# then `cclan gen` and `cclan check`, as `cclan up` would.
+#
+# tests/pol-module.nix evaluates the @cclan/pol module alone, with nixpkgs
+# and no clan-core; this harness is the whole federation through clan.
 #
 # Environment:
-#   SIBIAN     pol checkout the nodes are built from (default: ~/src/sibian-os)
+#   POL        pol V0.3 checkout the cities are built from (default: ~/src/pol)
 #   CLAN       clan executable (default: clan on PATH)
 #   CCLAN      cclan executable (default: built from this repository with nix)
 #   NIX_FLAGS  extra flags for `nix flake lock`, e.g. --override-input
 #   CLAN_FLAGS extra flags for `clan vars generate`, e.g. --no-sandbox
 #   EVAL_SYSTEM evaluate every machine for this platform instead of its own,
 #              e.g. aarch64-linux on an ARM builder without x86_64 emulation
-#   BUILD      non-empty: also build the nodes and start them (see below)
+#   BUILD      non-empty: also build pol and start one city host (see below)
 #   NPM_MIRROR with BUILD, fetch pol's npm dependencies from this
 #              registry mirror (a URL with a path, such as
 #              https://mirrors.cloud.tencent.com/npm); the result is the same
+#   NPM_DEPS_HASH  pol's npm dependency hash for `[pol] npm_deps_hash` of the
+#              copy (`prefetch-npm-deps <pol>/package-lock.json`); without
+#              it BUILD stops at pol's dependencies and prints the hash
+#   KEEP       non-empty: keep the throwaway federation (and its age key) and
+#              print where it is, to look at its vars with `clan vars get`
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 src=${1:-$repo/examples/zuzalu}
 clan=${CLAN:-clan}
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+cleanup() {
+  if [ -n "${KEEP:-}" ]; then
+    echo "kept: $work (AGE_KEY is in $work/.age-key)" >&2
+    rm -rf "$@"
+  else
+    rm -rf "$work" "$@"
+  fi
+}
+trap 'cleanup' EXIT
 
 cp -r "$src"/. "$work"/
 cp "$repo/internal/scaffold/federation/flake.nix" "$work/flake.nix"
 sed -i "s|github:zuchiangmai/CClan|path:$repo|" "$work/flake.nix"
-sibian=${SIBIAN:-$HOME/src/sibian-os}
-sed -i "s|^\(\s*pol\.url = \)\"[^\"]*\";|\1\"git+file://$sibian\";|" "$work/flake.nix"
-# The example ships public log keys without their secrets; let clan make a
-# fresh pair, as it would for a new node.
-rm -rf "$work/vars"
+pol=${POL:-$HOME/src/pol}
+sed -i "s|^\(\s*pol\.url = \)\"[^\"]*\";|\1\"git+file://$pol\";|" "$work/flake.nix"
+if [ -n "${NPM_DEPS_HASH:-}" ]; then
+  sed -i "s|^# npm_deps_hash = .*|npm_deps_hash = \"$NPM_DEPS_HASH\"|" "$work/cclan.toml"
+  grep -q "^npm_deps_hash = \"$NPM_DEPS_HASH\"" "$work/cclan.toml" || { echo "no [pol] npm_deps_hash line to set in $src/cclan.toml" >&2; exit 1; }
+fi
 
 # shellcheck disable=SC2086
 nix flake lock ${NIX_FLAGS:-} "path:$work"
@@ -46,6 +63,7 @@ nix flake lock ${NIX_FLAGS:-} "path:$work"
 key=$(nix shell --inputs-from "path:$work" nixpkgs#age -c age-keygen 2>/dev/null)
 pub=$(printf '%s\n' "$key" | sed -n 's/^# public key: //p')
 secret=$(printf '%s\n' "$key" | grep '^AGE-SECRET-KEY-')
+[ -z "${KEEP:-}" ] || printf '%s\n' "$secret" >"$work/.age-key"
 
 # Real machines get hardware from `clan machines init-hardware-config` and
 # `clan templates apply disk`; the harness stands in for both, and encrypts
@@ -76,11 +94,11 @@ git -C "$work" init -q
 git -C "$work" add -A
 git -C "$work" -c user.name=cclan -c user.email=cclan@localhost commit -qm harness
 
-# Prompts (an app's SMTP password, Grafana's admin name) would wait for a
+# Prompts (a city's API keys, an app's SMTP password) would wait for a
 # person. clan declares --fake-prompts but does not act on it yet, so answer
 # every prompt through clan's own test hook, MOCK_PROMPT_RESPONSE.
 tools=$(mktemp -d)
-trap 'rm -rf "$work" "$tools"' EXIT
+trap 'cleanup "$tools"' EXIT
 clan_bin=$(readlink -f "$(command -v "$clan")")
 wrapped="$(dirname "$clan_bin")/.clan-wrapped"
 if [ -f "$wrapped" ]; then
@@ -94,8 +112,6 @@ fi
 # shellcheck disable=SC2086
 AGE_KEY="$secret" "$clan" vars generate --flake "$work" ${CLAN_FLAGS:-} >&2
 
-# What `cclan up` does next: compile again, so that every node's witness
-# list carries the log keys clan has just generated for the other nodes.
 cclan=${CCLAN:-}
 if [ -z "$cclan" ]; then
   cclan=$(nix build --no-link --print-out-paths "path:$repo#cclan")/bin/cclan
@@ -103,129 +119,65 @@ fi
 "$cclan" --no-color -C "$work" gen --write >&2
 "$cclan" --no-color -C "$work" check >&2
 
+# Every city's API keys came through clan vars: the generator pol-<city>-keys
+# of its machine holds an env file with one line per key it asked for
+# (every prompt was answered "cclan-test" above).
+nix eval --raw --impure --expr '
+  let inv = (builtins.fromJSON (builtins.readFile '"$work"'/cclan/clan.json)).inventory;
+      ms = inv.instances."cclan-pol".roles.node.machines;
+  in builtins.concatStringsSep "\n" (builtins.concatLists (builtins.attrValues (builtins.mapAttrs (m: v:
+    map (c: "${m} ${c.name} ${builtins.concatStringsSep "," c.keys}") (builtins.filter (c: c.keys != [ ]) v.settings.cities)) ms)))' |
+  while read -r machine city keys || [ -n "${machine:-}" ]; do
+    env=$(AGE_KEY="$secret" "$clan" vars get "$machine" "pol-$city-keys/env" --flake "$work")
+    for k in ${keys//,/ }; do
+      printf '%s\n' "$env" | grep -qx "$k=cclan-test" || { echo "FAIL: $city on $machine: no $k in pol-$city-keys/env" >&2; exit 1; }
+    done
+    echo "ok: $city on $machine has ${keys//,/ } from clan vars" >&2
+  done
+
 # Per machine: the system derivation, whose ssh keys open root (operators
 # everywhere, a city's stewards only on that city's machines), and for a
-# node what serve.py starts with and the domains Caddy serves.
+# machine with cities the pol units, their vars and the names Caddy serves.
 nix eval --json "path:$work#nixosConfigurations" --apply '
-  cs: builtins.mapAttrs (_: c: {
+  cs: builtins.mapAttrs (_: c: let
+    units = builtins.filter (n: builtins.substring 0 4 n == "pol-") (builtins.attrNames c.config.systemd.services);
+  in {
     system = c.config.system.build.toplevel.drvPath;
     root = map (k: builtins.elemAt (builtins.filter builtins.isString (builtins.split " " k)) 2)
       c.config.users.users.root.openssh.authorizedKeys.keys;
-    node = if c.config.systemd.services ? sibian then {
-      start = c.config.systemd.services.sibian.serviceConfig.ExecStart;
+    pol = if units == [ ] then null else {
+      inherit units;
+      generators = builtins.filter (n: builtins.substring 0 4 n == "pol-") (builtins.attrNames c.config.clan.core.vars.generators);
       caddy = builtins.attrNames c.config.services.caddy.virtualHosts;
-    } else null;
+    };
   }) cs'
 
-# BUILD=1 goes further: builds what the first node's two systemd units run
-# (pol with `npm run build`, the pinned iroh relay), then starts every
-# node of the federation from the store the way a machine would: the secret
-# log.json clan vars generated, hub-data written by prepare.py from the
-# node's generated settings, serve.py from the store. It checks that each
-# node opens the log clan generated for it (its /log/key is the public var)
-# and that the nodes cosign each other's checkpoints. Witnesses outside the
-# federation (peers) are left out, and the witness URLs point at 127.0.0.1.
+# BUILD=1 goes further: builds pol (the workshop apps and the web pages) and
+# the pol units of the first machine with cities, then starts that
+# machine's first city host from the store with the layer cclan wrote for
+# it (tests/pol-host.sh: data and port in a temporary directory, pol's
+# development directory on 127.0.0.1 instead of the real one) and waits
+# for /.well-known/pol-city to answer with the DID the host made.
 if [ -n "${BUILD:-}" ]; then
-  nodes=$(nix eval --raw "path:$work#nixosConfigurations" --apply '
-    cs: builtins.concatStringsSep " " (builtins.filter (n: cs.${n}.config.systemd.services ? sibian) (builtins.attrNames cs))')
-  first=${nodes%% *}
+  machines=$(nix eval --raw "path:$work#nixosConfigurations" --apply '
+    cs: builtins.concatStringsSep " " (builtins.filter (n: cs.${n}.config.environment.etc ? "cclan/pol.json") (builtins.attrNames cs))')
+  first=${machines%% *}
   cfg="path:$work#nixosConfigurations.$first.config"
   if [ -n "${NPM_MIRROR:-}" ]; then
     # pol's npm dependencies from a mirror. The cache keys stay the
     # lockfile's registry.npmjs.org URLs and every tarball is checked against
-    # its integrity, so the output, and its npm_deps_hash, are the same.
-    echo "fetching npm dependencies from $NPM_MIRROR" >&2
-    nix build --no-link --impure --expr "(builtins.getFlake \"path:$work\").nixosConfigurations.$first.config.cclan.sibian.package.npmDeps.overrideAttrs (_: { NIX_NPM_REGISTRY_OVERRIDES = builtins.toJSON { \"registry.npmjs.org\" = \"$NPM_MIRROR\"; }; })" >&2
+    # its integrity, so the result is the same as from the registry.
+    nix build --no-link --impure --expr "(builtins.getFlake \"path:$work\").nixosConfigurations.$first.config.cclan.pol.package.npmDeps.overrideAttrs (_: { NIX_NPM_REGISTRY_OVERRIDES = builtins.toJSON { \"registry.npmjs.org\" = \"$NPM_MIRROR\"; }; })" >&2
   fi
-  echo "building the units of $first" >&2
-  nix build --no-link "$cfg.systemd.units.\"sibian.service\".unit" "$cfg.systemd.units.\"sibian-iroh-relay.service\".unit" >&2
-  pkg=$(nix build --no-link --print-out-paths "$cfg.cclan.sibian.package")
-  py=$(nix build --no-link --print-out-paths "$cfg.cclan.sibian.package.python")
-  run=$(mktemp -d)
-  pids=()
-  stop() { for p in ${pids[@]+"${pids[@]}"}; do kill "$p" 2>/dev/null || true; done; }
-  trap 'stop; rm -rf "$work" "$tools" "$run"' EXIT
+  pkg=$(nix build --no-link --print-out-paths "$cfg.cclan.pol.package")
+  node=$(nix build --no-link --print-out-paths "$cfg.cclan.pol.package.nodejs")
+  units=$(nix eval --raw "$cfg.systemd.units" --apply 'us: builtins.concatStringsSep " " (builtins.filter (n: builtins.substring 0 4 n == "pol-") (builtins.attrNames us))')
+  for u in $units; do nix build --no-link "$cfg.systemd.units.\"$u\".unit" >&2; done
+  echo "ok: built pol and $units on $first" >&2
 
-  # Every node's settings, its port, and the log.json clan vars made for it.
-  port=8000
-  for n in $nodes; do
-    conf=$(nix build --no-link --print-out-paths "path:$work#nixosConfigurations.$n.config.environment.etc.\"cclan/sibian.json\".source")
-    mkdir -p "$run/$n"
-    cp "$conf" "$run/$n/settings.json"
-    AGE_KEY="$secret" "$clan" vars get "$n" sibian-log/log.json --flake "$work" >"$run/$n/log.json"
-    echo "$port" >"$run/$n/port"
-    port=$((port + 1))
-  done
-  "$py/bin/python3" - "$run" $nodes <<'PY'
-import json, os, sys
-run, nodes = sys.argv[1], sys.argv[2:]
-conf = {n: json.load(open(os.path.join(run, n, "settings.json"))) for n in nodes}
-port = {n: int(open(os.path.join(run, n, "port")).read()) for n in nodes}
-local = {conf[n]["about"]["origin"].split("/")[0] + "/witness": f"http://127.0.0.1:{port[n]}/log/witness" for n in nodes}
-for n in nodes:
-    c = dict(conf[n], logKey=os.path.join(run, n, "log.json"), keys={})
-    c["witnesses"] = [dict(w, url=local[w["name"]]) for w in c["witnesses"] if w["name"] in local]
-    c["quorum"] = min(c["quorum"], len(c["witnesses"]))
-    json.dump(c, open(os.path.join(run, n, "conf.json"), "w"))
-    print(n, "port", port[n], "witnesses", [w["name"] for w in c["witnesses"]], "quorum", c["quorum"], file=sys.stderr)
-PY
-  for n in $nodes; do
-    "$py/bin/python3" "$repo/nix/sibian/prepare.py" "$run/$n/conf.json" "$run/$n/hub-data" >&2
-    origin=$("$py/bin/python3" -c 'import json,sys; print(json.load(open(sys.argv[1]))["about"]["origin"])' "$run/$n/conf.json")
-    no_proxy=127.0.0.1,localhost NO_PROXY=127.0.0.1,localhost SIBIAN_WITNESS_EVERY=1 \
-      SIBIAN_SITE="$pkg/share/sibian/site" SIBIAN_LOG_ORIGIN="$origin" PYTHONDONTWRITEBYTECODE=1 \
-      "$py/bin/python3" "$pkg/share/sibian/serve.py" "$(cat "$run/$n/port")" --keep "$run/$n/hub-data" >"$run/$n/serve.log" 2>&1 &
-    pids+=($!)
-  done
-  get() { curl --noproxy '*' -fsS "$@"; }
-  fail() { echo "FAIL: $*" >&2; for n in $nodes; do echo "--- $n serve.log" >&2; tail -20 "$run/$n/serve.log" >&2; done; exit 1; }
-  for n in $nodes; do
-    p=$(cat "$run/$n/port")
-    for _ in $(seq 100); do get -o /dev/null "http://127.0.0.1:$p/_node" 2>/dev/null && break; sleep 0.3; done
-    domain=$("$py/bin/python3" -c 'import json,sys; print(json.load(open(sys.argv[1]))["about"]["domain"])' "$run/$n/conf.json")
-    echo "--- $n: hub-data" >&2
-    ls "$run/$n/hub-data" "$run/$n/hub-data/tlog" >&2
-    for path in /_node /log/key /hub/_door; do
-      echo "--- $n $path" >&2
-      get -H "Host: $domain" "http://127.0.0.1:$p$path" >&2 || fail "$n $path"
-      echo >&2
-    done
-    want=$(cat "$work/vars/per-machine/$n/sibian-log/log.vkey/value")
-    got=$(get "http://127.0.0.1:$p/log/key" | "$py/bin/python3" -c 'import json,sys; print(json.load(sys.stdin)["vkey"])')
-    [ "$got" = "$want" ] || fail "$n opened log $got, clan vars published $want"
-    echo "ok: $n runs the log clan vars generated, $got" >&2
-    echo "--- $n /  (the pages)" >&2
-    get -o /dev/null -w "%{http_code} %{size_download} bytes\n" "http://127.0.0.1:$p/" >&2 || fail "$n /"
-  done
-  # Each node pushes its checkpoint to its witnesses every second; wait for
-  # every node's latest checkpoint to carry the cosignatures it asks for.
-  for n in $nodes; do
-    p=$(cat "$run/$n/port")
-    need=$("$py/bin/python3" -c 'import json,sys; print(json.load(open(sys.argv[1]))["quorum"])' "$run/$n/conf.json")
-    have=0
-    for _ in $(seq 60); do
-      have=$(get "http://127.0.0.1:$p/log/checkpoint?cosigned=1" | awk '/^— /{n++} END{print n-1}')
-      [ "$have" -ge "$need" ] && break
-      sleep 1
-    done
-    [ "$have" -ge "$need" ] || fail "$n has $have of $need cosignatures"
-    echo "ok: $n checkpoint cosigned by $have of $need witnesses" >&2
-    get "http://127.0.0.1:$p/log/checkpoint?cosigned=1" >&2
-  done
-  echo "ok: every node opened its clan vars log and is cosigned by the others" >&2
-  # What `cclan audit` and the node's sibian-audit run, from the package:
-  # the checkpoint signature, the whole tree, every witness's cosignature.
-  for n in $nodes; do
-    p=$(cat "$run/$n/port")
-    echo "--- audit.py http://127.0.0.1:$p ($n)" >&2
-    no_proxy=127.0.0.1,localhost NO_PROXY=127.0.0.1,localhost SIBIAN_AUDIT_DIR="$run/audit" \
-      "$py/bin/python3" "$pkg/share/sibian/scripts/node/audit.py" "http://127.0.0.1:$p" >&2 || fail "audit.py $n"
-  done
-  echo "ok: audit.py from the package passes on every node" >&2
-  # sibian-cities, which `cclan city found` runs over ssh, imports the
-  # package's server/ too; no city is founded here, so it lists nothing.
-  for n in $nodes; do
-    SIBIAN_SERVER="$pkg/share/sibian" "$py/bin/python3" "$repo/nix/sibian/cities.py" "$run/$n/hub-data" >&2 || fail "cities.py $n"
-  done
-  echo "ok: sibian-cities runs against the package" >&2
+  # The first city of that machine, from the store, through tests/pol-host.sh:
+  # the compiled layer, with pol's development directory on 127.0.0.1.
+  city=$(nix eval --raw "$cfg.environment.etc.\"cclan/pol.json\".text" --apply 't: (builtins.head (builtins.fromJSON t).cities).name')
+  PATH="$node/bin:$PATH" POL="$pkg/share/pol" bash "$repo/tests/pol-host.sh" "$city" "$work" || { echo "FAIL: $city from the store" >&2; exit 1; }
+  echo "ok: $city runs from the store" >&2
 fi

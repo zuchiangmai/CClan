@@ -40,16 +40,14 @@
       # `module.input = "cclan"` in a federation that has this flake as input.
       clan.modules = {
         "@cclan/base" = ./nix/services/base.nix;
-        "@cclan/sibian" = ./nix/services/sibian.nix;
+        "@cclan/pol" = ./nix/services/pol.nix;
         "@cclan/portal" = ./nix/services/portal.nix;
         "@cclan/app" = ./nix/services/app.nix;
       };
 
-      # The pol build a node runs, from any checkout of it:
-      #   cclan.lib.sibian pkgs inputs.pol "sha256-..."
-      lib.sibian =
-        pkgs: src: npmDepsHash:
-        pkgs.callPackage ./nix/sibian/package.nix { inherit src npmDepsHash; };
+      # The pol V0.3 build a city runs, from any checkout of it:
+      #   cclan.lib.pol pkgs { src = inputs.pol; npmDepsHash = "sha256-..."; directory = "https://plc.zuzalu.ink"; }
+      lib.pol = pkgs: args: pkgs.callPackage ./nix/pol/package.nix args;
 
       templates.default = {
         path = ./internal/scaffold/federation;

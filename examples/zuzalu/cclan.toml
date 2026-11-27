@@ -2,16 +2,16 @@
 #
 # The Zuzalu federation: zuzalu.ink takes orders, the commons runs the
 # order site, the backup vault and one shared node; each city-state is a
-# file in cities/. After editing anything, run
+# file in cities/ and runs as its own pol V0.3 host. After editing anything, run
 #
 #     cclan check     # is it valid?
 #     cclan plan      # what would change in the clan inventory?
 #
 # Keys and IP addresses of commons machines are examples. The ssh keys were
-# generated for this file and their private halves thrown away. The 4Seas
-# city number, its founder and the peer's log keys are the public ones.
+# generated for this file and their private halves thrown away. The
+# coordinator DID in cities/tokyo.toml is the example of zu specs/did-zu.md.
 
-version = 2
+version = 3
 
 [federation]
 name = "zuzalu"
@@ -21,22 +21,19 @@ domain = "zuzalu.ink"
 infra_domain = "infra.zuzalu.ink"
 summary = "Community-owned city-states on pol, one subdomain each."
 acme_email = "ops@zuzalu.ink"
-# zuzalu.ink's /api/check answers "reserved" for these; every node also
-# keeps them out of its short-name registry (reserved.txt).
+# zuzalu.ink's /api/check answers "reserved" for these.
 reserved = ["www", "api", "app", "new", "o", "admin", "infra", "mail", "zuzalu", "sibian"]
 
-# Where the nodes' code comes from: the flake input, and a local checkout for
-# `cclan status` (which serve.py is running) and `cclan audit`.
-[sibian]
+# Where the cities' code comes from: pol V0.3 as a flake input of the
+# federation, and a local checkout for `cclan status` (which commit runs).
+# Every city registers its DID with the did:zu directory.
+[pol]
 input = "pol"
-checkout = "~/src/sibian-os"
-# fetchNpmDeps hash of pol's package-lock.json; when pol changes
-# its dependencies, the build fails and prints the new one.
-npm_deps_hash = "sha256-nn6LvppfELL5Ox8HHy1LczMBSeDsl12ib7enVel7VlM="
-
-# Every node cosigns every other node's log; each asks for one cosignature.
-[witness]
-quorum = 1
+checkout = "~/src/pol"
+directory = "https://plc.zuzalu.ink"
+# fetchNpmDeps hash of pol's package-lock.json; when pol changes its
+# dependencies, the build fails and prints the new one.
+# npm_deps_hash = "sha256-..."
 
 [secrets]
 store = "age"
@@ -68,7 +65,7 @@ disk = "/dev/vda"
 [commons.blocks.portal]
 machine = "hub"
 
-# Every node's hub-data goes to this vault, nightly.
+# Every city's pol data (records, blobs, city keys) goes to this vault, nightly.
 [commons.blocks.backup]
 machine = "hub"
 
@@ -78,19 +75,10 @@ machine = "hub"
 
 # ------------------------------------------------------------------ nodes
 
-# The shared node of zuzalu.ink's Singapore data center. Its own domain is
-# a door (base.txt); every city placed here answers on its own subdomain.
+# The shared node of zuzalu.ink's Singapore data center: one machine, many
+# cities. Each city placed here is its own pol host with its own port, data
+# directory, iroh relay and domain.
 [nodes.sg1]
 machine = "sg1"
-domain = "sg1.zuzalu.ink"
 region = "sg"
 capacity = 20
-
-# ------------------------------------------------------------------ peers
-
-# Sibian nodes outside this repository. Every node cosigns their logs and
-# asks them to cosign; `cclan peer add <url>` writes these from /log/key.
-[peers.localfirst]
-url = "https://localfirst-city.exe.xyz"
-log = "localfirst-city.exe.xyz/log+ac8e34f3+AUPvLXYw5uR4wkIoRhO6HqXtd+JzpasK867RnCIKM4Mv"
-witness = "localfirst-city.exe.xyz/witness+203c1c89+BFwgYeSDCOPZQwFIhOV4FH2ZRFtbntbzGu7T51uosomx"

@@ -135,6 +135,349 @@
           }
         }
       },
+      "cclan-pol": {
+        "module": {
+          "input": "cclan",
+          "name": "@cclan/pol"
+        },
+        "roles": {
+          "node": {
+            "machines": {
+              "chiangmai-node": {
+                "settings": {
+                  "cities": [
+                    {
+                      "domain": "zuchiangmai.com",
+                      "handles": true,
+                      "hosts": [
+                        "zuchiangmai.com",
+                        "chiangmai.zuzalu.ink"
+                      ],
+                      "keys": [
+                        "DEEPSEEK_API_KEY",
+                        "SONIOX_API_KEY"
+                      ],
+                      "layer": {
+                        "patches": [
+                          {
+                            "config": {
+                              "hostname": "127.0.0.1",
+                              "origins": [
+                                "https://zuchiangmai.com",
+                                "https://chiangmai.zuzalu.ink"
+                              ],
+                              "port": 25760
+                            },
+                            "id": "http",
+                            "op": "config"
+                          },
+                          {
+                            "config": {
+                              "data": "/var/lib/pol/chiangmai",
+                              "dev": false,
+                              "directory": "https://plc.zuzalu.ink"
+                            },
+                            "id": "did",
+                            "op": "config"
+                          },
+                          {
+                            "config": {
+                              "data": "/var/lib/pol/chiangmai"
+                            },
+                            "id": "records",
+                            "op": "config"
+                          },
+                          {
+                            "config": {
+                              "loginPage": "https://zuchiangmai.com/login"
+                            },
+                            "id": "auth",
+                            "op": "config"
+                          },
+                          {
+                            "config": {
+                              "admit": "manual",
+                              "appoint": [
+                                "did:zu:ewvi7nxzyoun6zhxrhs64oiz"
+                              ],
+                              "create": true,
+                              "endpoint": "https://zuchiangmai.com",
+                              "handle": "zuchiangmai.com",
+                              "keyFile": "/var/lib/pol/chiangmai/city.json",
+                              "name": "Zuzalu ChiangMai"
+                            },
+                            "id": "cities",
+                            "op": "config"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "near",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "ai",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "stt",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "link",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "geo",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "sola",
+                            "op": "disabled"
+                          },
+                          {
+                            "config": {
+                              "domain": "zuchiangmai.com"
+                            },
+                            "id": "garden",
+                            "op": "config"
+                          }
+                        ],
+                        "source": "cclan:chiangmai"
+                      },
+                      "name": "chiangmai",
+                      "port": 25760,
+                      "relayPort": 35760
+                    }
+                  ],
+                  "directory": "https://plc.zuzalu.ink",
+                  "input": "pol"
+                }
+              },
+              "zuzalu-sg1": {
+                "settings": {
+                  "cities": [
+                    {
+                      "domain": "lanna.zuzalu.ink",
+                      "handles": false,
+                      "hosts": [
+                        "lanna.zuzalu.ink"
+                      ],
+                      "keys": [
+                        "DEEPSEEK_API_KEY",
+                        "SONIOX_API_KEY"
+                      ],
+                      "layer": {
+                        "patches": [
+                          {
+                            "config": {
+                              "hostname": "127.0.0.1",
+                              "origins": [
+                                "https://lanna.zuzalu.ink"
+                              ],
+                              "port": 24921
+                            },
+                            "id": "http",
+                            "op": "config"
+                          },
+                          {
+                            "config": {
+                              "data": "/var/lib/pol/lanna",
+                              "dev": false,
+                              "directory": "https://plc.zuzalu.ink"
+                            },
+                            "id": "did",
+                            "op": "config"
+                          },
+                          {
+                            "config": {
+                              "data": "/var/lib/pol/lanna"
+                            },
+                            "id": "records",
+                            "op": "config"
+                          },
+                          {
+                            "config": {
+                              "loginPage": "https://lanna.zuzalu.ink/login"
+                            },
+                            "id": "auth",
+                            "op": "config"
+                          },
+                          {
+                            "config": {
+                              "admit": "open",
+                              "appoint": [],
+                              "create": true,
+                              "endpoint": "https://lanna.zuzalu.ink",
+                              "handle": "lanna.zuzalu.ink",
+                              "keyFile": "/var/lib/pol/lanna/city.json",
+                              "name": "Lanna Popup"
+                            },
+                            "id": "cities",
+                            "op": "config"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "near",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "ai",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "stt",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "link",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "geo",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "sola",
+                            "op": "disabled"
+                          },
+                          {
+                            "config": {
+                              "domain": ""
+                            },
+                            "id": "garden",
+                            "op": "config"
+                          }
+                        ],
+                        "source": "cclan:lanna"
+                      },
+                      "name": "lanna",
+                      "port": 24921,
+                      "relayPort": 34921
+                    },
+                    {
+                      "domain": "tokyo.zuzalu.ink",
+                      "handles": false,
+                      "hosts": [
+                        "tokyo.zuzalu.ink"
+                      ],
+                      "keys": [
+                        "DEEPSEEK_API_KEY",
+                        "SONIOX_API_KEY"
+                      ],
+                      "layer": {
+                        "patches": [
+                          {
+                            "config": {
+                              "hostname": "127.0.0.1",
+                              "origins": [
+                                "https://tokyo.zuzalu.ink"
+                              ],
+                              "port": 25993
+                            },
+                            "id": "http",
+                            "op": "config"
+                          },
+                          {
+                            "config": {
+                              "data": "/var/lib/pol/tokyo",
+                              "dev": false,
+                              "directory": "https://plc.zuzalu.ink"
+                            },
+                            "id": "did",
+                            "op": "config"
+                          },
+                          {
+                            "config": {
+                              "data": "/var/lib/pol/tokyo"
+                            },
+                            "id": "records",
+                            "op": "config"
+                          },
+                          {
+                            "config": {
+                              "loginPage": "https://tokyo.zuzalu.ink/login"
+                            },
+                            "id": "auth",
+                            "op": "config"
+                          },
+                          {
+                            "config": {
+                              "admit": "manual",
+                              "appoint": [
+                                "did:zu:ewvi7nxzyoun6zhxrhs64oiz"
+                              ],
+                              "create": true,
+                              "endpoint": "https://tokyo.zuzalu.ink",
+                              "handle": "tokyo.zuzalu.ink",
+                              "keyFile": "/var/lib/pol/tokyo/city.json",
+                              "name": "Zuzalu Tokyo"
+                            },
+                            "id": "cities",
+                            "op": "config"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "near",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "ai",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "stt",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "link",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "geo",
+                            "op": "disabled"
+                          },
+                          {
+                            "disabled": false,
+                            "id": "sola",
+                            "op": "disabled"
+                          },
+                          {
+                            "config": {
+                              "domain": ""
+                            },
+                            "id": "garden",
+                            "op": "config"
+                          }
+                        ],
+                        "source": "cclan:tokyo"
+                      },
+                      "name": "tokyo",
+                      "port": 25993,
+                      "relayPort": 35993
+                    }
+                  ],
+                  "directory": "https://plc.zuzalu.ink",
+                  "input": "pol"
+                }
+              }
+            }
+          }
+        }
+      },
       "cclan-root": {
         "module": {
           "name": "users"
@@ -147,139 +490,6 @@
             },
             "tags": {
               "cclan": {}
-            }
-          }
-        }
-      },
-      "cclan-sibian": {
-        "module": {
-          "input": "cclan",
-          "name": "@cclan/sibian"
-        },
-        "roles": {
-          "node": {
-            "machines": {
-              "chiangmai-node": {
-                "settings": {
-                  "cities": [
-                    {
-                      "domain": "zuchiangmai.com",
-                      "id": "a53344a58e416ba9439fb91f91b3e548f76f837b2e890c38fff35958273626c3",
-                      "name": "chiangmai"
-                    }
-                  ],
-                  "domain": "zuchiangmai.com",
-                  "founders": [],
-                  "home": "a53344a58e416ba9439fb91f91b3e548f76f837b2e890c38fff35958273626c3",
-                  "hosts": [
-                    "chiangmai.zuzalu.ink",
-                    "pol.4seas.xyz",
-                    "zuchiangmai.com"
-                  ],
-                  "input": "pol",
-                  "npmDepsHash": "sha256-nn6LvppfELL5Ox8HHy1LczMBSeDsl12ib7enVel7VlM=",
-                  "origin": "sibian-os.exe.xyz/log",
-                  "quorum": 1,
-                  "reserved": [
-                    "admin",
-                    "api",
-                    "app",
-                    "infra",
-                    "mail",
-                    "new",
-                    "o",
-                    "sibian",
-                    "www",
-                    "zuzalu"
-                  ],
-                  "watch": [
-                    {
-                      "origin": "sg1.zuzalu.ink/log",
-                      "vkey": "sg1.zuzalu.ink/log+88f3d296+Afhi4TXm3R4gIZzgyBAQP6QyChgrk0agy3G0HYrr3C4K"
-                    },
-                    {
-                      "origin": "localfirst-city.exe.xyz/log",
-                      "vkey": "localfirst-city.exe.xyz/log+ac8e34f3+AUPvLXYw5uR4wkIoRhO6HqXtd+JzpasK867RnCIKM4Mv"
-                    }
-                  ],
-                  "witnesses": [
-                    {
-                      "name": "sg1.zuzalu.ink/witness",
-                      "url": "https://sg1.zuzalu.ink/log/witness",
-                      "vkey": "sg1.zuzalu.ink/witness+100097b4+BJeqIHdI2iG0N8YnrTXKPtn6WISWWthD3cJf98BR9Xwq"
-                    },
-                    {
-                      "name": "localfirst-city.exe.xyz/witness",
-                      "url": "https://localfirst-city.exe.xyz/log/witness",
-                      "vkey": "localfirst-city.exe.xyz/witness+203c1c89+BFwgYeSDCOPZQwFIhOV4FH2ZRFtbntbzGu7T51uosomx"
-                    }
-                  ]
-                }
-              },
-              "zuzalu-sg1": {
-                "settings": {
-                  "base": [
-                    "sg1.zuzalu.ink"
-                  ],
-                  "cities": [
-                    {
-                      "domain": "lanna.zuzalu.ink",
-                      "name": "lanna"
-                    },
-                    {
-                      "domain": "tokyo.zuzalu.ink",
-                      "name": "tokyo"
-                    }
-                  ],
-                  "domain": "sg1.zuzalu.ink",
-                  "founders": [
-                    "5f2b8c0d9e1a4b3c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e"
-                  ],
-                  "hosts": [
-                    "lanna.zuzalu.ink",
-                    "sg1.zuzalu.ink",
-                    "tokyo.zuzalu.ink"
-                  ],
-                  "input": "pol",
-                  "npmDepsHash": "sha256-nn6LvppfELL5Ox8HHy1LczMBSeDsl12ib7enVel7VlM=",
-                  "origin": "sg1.zuzalu.ink/log",
-                  "quorum": 1,
-                  "reserved": [
-                    "admin",
-                    "api",
-                    "app",
-                    "infra",
-                    "mail",
-                    "new",
-                    "o",
-                    "sibian",
-                    "www",
-                    "zuzalu"
-                  ],
-                  "watch": [
-                    {
-                      "origin": "sibian-os.exe.xyz/log",
-                      "vkey": "sibian-os.exe.xyz/log+23943add+AUMdJfrs5G2XxTAeh5Ndz2QR/6r+kSuYxJF9pARbuN6j"
-                    },
-                    {
-                      "origin": "localfirst-city.exe.xyz/log",
-                      "vkey": "localfirst-city.exe.xyz/log+ac8e34f3+AUPvLXYw5uR4wkIoRhO6HqXtd+JzpasK867RnCIKM4Mv"
-                    }
-                  ],
-                  "witnesses": [
-                    {
-                      "name": "sibian-os.exe.xyz/witness",
-                      "url": "https://zuchiangmai.com/log/witness",
-                      "vkey": "sibian-os.exe.xyz/witness+f984f0d7+BLaiSXt8S/MuAqSOYv4ybypt85RPZ7UCAqh0pd4QhoDl"
-                    },
-                    {
-                      "name": "localfirst-city.exe.xyz/witness",
-                      "url": "https://localfirst-city.exe.xyz/log/witness",
-                      "vkey": "localfirst-city.exe.xyz/witness+203c1c89+BFwgYeSDCOPZQwFIhOV4FH2ZRFtbntbzGu7T51uosomx"
-                    }
-                  ]
-                }
-              }
             }
           }
         }
@@ -332,8 +542,7 @@
                         "domain": "zuchiangmai.com",
                         "kind": "permanent",
                         "name": "chiangmai",
-                        "status": "active",
-                        "url": "https://zuchiangmai.com"
+                        "status": "active"
                       },
                       {
                         "about": "Two months of co-living and research in the old city of Chiang Mai.",
@@ -368,8 +577,8 @@
                     "cities": [
                       {
                         "about": "4Seas provides a lasting hub for cypherpunks, digital nomads, and visionaries to connect, build, and experiment, extending Zuzalu's legacy in Chiang Mai.",
+                        "admit": "manual",
                         "aliases": [
-                          "pol.4seas.xyz",
                           "chiangmai.zuzalu.ink"
                         ],
                         "apps": [
@@ -386,11 +595,8 @@
                           "aide"
                         ],
                         "display": "Zuzalu ChiangMai",
-                        "founders": [
-                          "733dcf9059c773ea9c902704980e1727d2dee7fe996ea7ad73d468c7bd99f7de"
-                        ],
+                        "handles": true,
                         "hosting": "dedicated",
-                        "id": "a53344a58e416ba9439fb91f91b3e548f76f837b2e890c38fff35958273626c3",
                         "kind": "permanent",
                         "lang": "zh-CN",
                         "location": "Chiang Mai, TH",
@@ -398,13 +604,14 @@
                         "node": "chiangmai",
                         "plan": "village",
                         "region": "th",
-                        "stage": "live",
+                        "stage": "ready",
                         "status": "active",
                         "timezone": "Asia/Bangkok",
                         "url": "https://zuchiangmai.com"
                       },
                       {
                         "about": "Two months of co-living and research in the old city of Chiang Mai.",
+                        "admit": "open",
                         "apps": [
                           "garden",
                           "events",
@@ -435,6 +642,7 @@
                         }
                       },
                       {
+                        "admit": "manual",
                         "apps": [
                           "garden",
                           "events",
@@ -460,6 +668,7 @@
                       },
                       {
                         "about": "A Zu village in Tokyo: builders, researchers and artists, monthly gatherings.",
+                        "admit": "manual",
                         "apps": [
                           "garden",
                           "events",
@@ -471,9 +680,6 @@
                           "friends"
                         ],
                         "display": "Zuzalu Tokyo",
-                        "founders": [
-                          "5f2b8c0d9e1a4b3c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e"
-                        ],
                         "hosting": "shared",
                         "kind": "permanent",
                         "lang": "ja",
@@ -489,6 +695,7 @@
                         "url": "https://tokyo.zuzalu.ink"
                       }
                     ],
+                    "directory": "https://plc.zuzalu.ink",
                     "federation": {
                       "display": "Zuzalu",
                       "domain": "zuzalu.ink",
@@ -501,33 +708,18 @@
                           "chiangmai"
                         ],
                         "hosting": "dedicated",
-                        "log": "sibian-os.exe.xyz/log+23943add+AUMdJfrs5G2XxTAeh5Ndz2QR/6r+kSuYxJF9pARbuN6j",
                         "name": "chiangmai",
-                        "origin": "sibian-os.exe.xyz/log",
-                        "region": "th",
-                        "url": "https://zuchiangmai.com",
-                        "witness": "sibian-os.exe.xyz/witness+f984f0d7+BLaiSXt8S/MuAqSOYv4ybypt85RPZ7UCAqh0pd4QhoDl"
+                        "region": "th"
                       },
                       {
+                        "capacity": 20,
                         "cities": [
                           "lanna",
                           "tokyo"
                         ],
                         "hosting": "shared",
-                        "log": "sg1.zuzalu.ink/log+88f3d296+Afhi4TXm3R4gIZzgyBAQP6QyChgrk0agy3G0HYrr3C4K",
                         "name": "sg1",
-                        "origin": "sg1.zuzalu.ink/log",
-                        "region": "sg",
-                        "url": "https://sg1.zuzalu.ink",
-                        "witness": "sg1.zuzalu.ink/witness+100097b4+BJeqIHdI2iG0N8YnrTXKPtn6WISWWthD3cJf98BR9Xwq"
-                      }
-                    ],
-                    "peers": [
-                      {
-                        "log": "localfirst-city.exe.xyz/log+ac8e34f3+AUPvLXYw5uR4wkIoRhO6HqXtd+JzpasK867RnCIKM4Mv",
-                        "name": "localfirst",
-                        "url": "https://localfirst-city.exe.xyz",
-                        "witness": "localfirst-city.exe.xyz/witness+203c1c89+BFwgYeSDCOPZQwFIhOV4FH2ZRFtbntbzGu7T51uosomx"
+                        "region": "sg"
                       }
                     ],
                     "portal": "https://zuzalu.ink",
@@ -555,7 +747,7 @@
                       "sg1",
                       "tokyo"
                     ],
-                    "version": 2
+                    "version": 3
                   }
                 }
               }
@@ -569,7 +761,7 @@
         "deploy": {
           "targetHost": "root@203.0.113.10"
         },
-        "description": "Zuzalu ChiangMai / node (sibian node zuchiangmai.com)",
+        "description": "Zuzalu ChiangMai / node (pol node chiangmai, 1 cities)",
         "tags": [
           "cclan",
           "cclan-city",
@@ -595,7 +787,7 @@
         "deploy": {
           "targetHost": "root@203.0.113.20"
         },
-        "description": "Zuzalu commons / sg1 (sibian node sg1.zuzalu.ink)",
+        "description": "Zuzalu commons / sg1 (pol node sg1, 2 cities)",
         "tags": [
           "cclan",
           "cclan-commons",

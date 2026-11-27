@@ -9,6 +9,10 @@
   # NixOS configuration for one machine, e.g. a node on a pol branch:
   #
   # machines."zuzalu-sg1" = { inputs, pkgs, ... }: {
-  #   cclan.sibian.package = inputs.cclan.lib.sibian pkgs inputs.sibian-next "sha256-...";
+  #   cclan.pol.package = inputs.cclan.lib.pol pkgs {
+  #     src = inputs.pol-next;
+  #     npmDepsHash = "sha256-...";
+  #     directory = "https://plc.zuzalu.ink";
+  #   };
   # };
 }

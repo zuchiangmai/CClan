@@ -3,6 +3,8 @@ package cli
 import (
 	"flag"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -16,12 +18,12 @@ var upCmd = &command{
 	summary: "Generates, then lets clan create secrets and deploy",
 	about: "In order: `cclan gen`; with --install, for machines clan has not installed yet:\n" +
 		"init-hardware-config, a disk layout and `clan machines install`; then\n" +
-		"`clan vars generate`, `cclan gen` again (new nodes' log keys reach the others) and\n" +
+		"`clan vars generate` (it asks once for each new city's API keys) and\n" +
 		"`clan machines update` for the rest. A city deploys the node it lives on and the\n" +
 		"portal, whose registry shows its stage. Every step is printed before it runs.\n" +
 		"`commons` selects the federation's own machines.",
 	example: []string{
-		"cclan up 4seas --write",
+		"cclan up tokyo --write",
 		"cclan up lanna --install --write # => https://lanna.zuzalu.ink",
 		"cclan up commons --write",
 	},
@@ -115,6 +117,14 @@ func runUp(c *Ctx, fs *flag.FlagSet, args []string) error {
 	if len(notes) > 0 {
 		u.Println()
 	}
+	var planned []map[string]string
+	for _, s := range steps {
+		planned = append(planned, map[string]string{"run": s.text, "why": s.why})
+	}
+	c.Result("steps", planned)
+	c.Result("notes", notes)
+	prompts := pendingPrompts(repo, selectedMachines(repo, sel), steps)
+	c.Result("prompts", prompts)
 	if len(steps) == 0 {
 		u.Println("nothing to run")
 		return nil
@@ -124,11 +134,27 @@ func runUp(c *Ctx, fs *flag.FlagSet, args []string) error {
 		rows = append(rows, []string{fmt.Sprint(i + 1), u.Cmd(s.text), s.why})
 	}
 	u.Table([]string{"#", "Run", "Why"}, rows)
+	if len(prompts) > 0 {
+		u.Println()
+		u.Println("clan vars will ask for these API keys, hidden, once; empty keeps a service off:")
+		var rows [][]string
+		for _, p := range prompts {
+			rows = append(rows, []string{p.City, p.Key, p.Generator, p.Machine})
+		}
+		u.Table([]string{"City", "Key", "Generator", "Machine"}, rows)
+	}
 	if !c.Write {
 		u.Notice()
 		return nil
 	}
+	if c.NoInput && len(prompts) > 0 {
+		return exitError{code: exitPerson, msg: "--no-input: clan vars would ask a person for " + plural(len(prompts), "API key", "API keys") +
+			"; run the same `cclan up --write` on a terminal once, later runs do not ask again"}
+	}
 
+	if err := offlineSteps(c, steps); err != nil {
+		return err
+	}
 	var env []string
 	if repo.Federation.Secrets.Store == "age" {
 		var key string
@@ -164,21 +190,70 @@ func runUp(c *Ctx, fs *flag.FlagSet, args []string) error {
 		}
 	}
 	u.Println()
+	var urls []string
 	for _, o := range sel.owners(repo) {
 		for _, e := range endpointsOf(repo, o) {
 			u.Println(u.Dim("# => ") + e)
+			urls = append(urls, e)
 		}
 	}
+	c.Result("endpoints", urls)
 	for _, city := range sel.cities {
-		if steps := nextSteps(city, city.Stage(installedIn(repo.Root))); len(steps) > 0 && city.ID == "" {
+		if steps := nextSteps(city, city.Stage(installedIn(repo.Root))); len(steps) > 0 && !city.Founded() {
 			u.Println()
-			u.Printf("(%s) waits for its founder:\n", city.Name)
+			u.Printf("(%s) next:\n", city.Name)
 			for _, s := range steps {
 				u.Println("  " + s)
 			}
 		}
 	}
 	return nil
+}
+
+// pendingPrompts lists the API keys `clan vars generate` (or `clan machines
+// install`) will ask for: the keys of every city on these machines whose
+// generator has no vars in the repository yet. Only the names: cclan never
+// sees a key, clan asks for it and encrypts it.
+type prompt struct {
+	Machine   string `json:"machine"`
+	City      string `json:"city"`
+	Generator string `json:"generator"`
+	Key       string `json:"key"`
+}
+
+func pendingPrompts(repo *spec.Repo, machines []*spec.Machine, steps []step) []prompt {
+	asks := false
+	for _, s := range steps {
+		if s.cmd.Name != "" && len(s.cmd.Args) >= 2 && (s.cmd.Args[0] == "vars" && s.cmd.Args[1] == "generate" || s.cmd.Args[0] == "machines" && s.cmd.Args[1] == "install") {
+			asks = true
+		}
+	}
+	if !asks {
+		return nil
+	}
+	on := map[string]bool{}
+	for _, m := range machines {
+		on[m.ID] = true
+	}
+	var out []prompt
+	for _, city := range repo.Active() {
+		if city.Node == nil || city.Node.Host() == nil || !on[city.Node.Host().ID] {
+			continue
+		}
+		id := city.Node.Host().ID
+		gen := "pol-" + city.Name + "-keys"
+		if _, err := os.Stat(filepath.Join(repo.Root, "vars", "per-machine", id, gen)); err == nil {
+			continue
+		}
+		for _, k := range spec.ServiceKeys(city.Services) {
+			out = append(out, prompt{Machine: id, City: city.Name, Generator: gen, Key: k})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		return a.Machine+" "+a.Generator+" "+a.Key < b.Machine+" "+b.Generator+" "+b.Key
+	})
+	return out
 }
 
 func cmdStep(c clan.Cmd) step { return step{cmd: c, text: c.String(), why: c.Why} }
@@ -240,21 +315,18 @@ func deploySteps(repo *spec.Repo, sel selection, states []fileState, install boo
 	}
 	sort.Strings(update)
 	if len(update) > 0 {
-		// New nodes get their log keys from vars generate; generating again
-		// hands those keys to every other node before anything switches.
-		steps = append(steps, cmdStep(clan.VarsGenerate(update)),
-			step{gen: true, regen: true, text: "cclan gen --write", why: "pick up new node log keys"},
-			cmdStep(clan.Update(update)))
+		// vars generate asks once for every new city's API keys (clan vars
+		// prompts, empty allowed) before any machine switches.
+		steps = append(steps, cmdStep(clan.VarsGenerate(update)), cmdStep(clan.Update(update)))
 	}
 	if len(fresh) > 0 {
-		// `clan machines install` generates the machine's vars (a node's log
-		// keys) and records installedAt, which moves its cities to `ready`.
-		// The machines it installs were built before that, so compile again
-		// and redeploy once they are up.
+		// `clan machines install` generates the machine's vars (its cities'
+		// API keys) and records installedAt, which moves its cities to
+		// `ready`; compile again so the registry shows the new stages.
 		if len(update) == 0 {
-			steps = append(steps, step{gen: true, regen: true, text: "cclan gen --write", why: "record the new log keys and stages"})
+			steps = append(steps, step{gen: true, regen: true, text: "cclan gen --write", why: "record the new stages"})
 		}
-		notes = append(notes, fmt.Sprintf("(%s) is installed from scratch: once it has rebooted, run `cclan up --write` again to publish the new stages and let every node cosign the new logs",
+		notes = append(notes, fmt.Sprintf("(%s) is installed from scratch: once it has rebooted, its hosts make their city DIDs; run `cclan city found <city> --write` for each, then `cclan up --write`",
 			strings.Join(fresh, ", ")))
 	}
 	return steps, notes, nil
@@ -264,11 +336,7 @@ func deploySteps(repo *spec.Repo, sel selection, states []fileState, install boo
 // city the address it answers on.
 func endpointsOf(repo *spec.Repo, o *spec.Owner) []string {
 	var out []string
-	if o.Kind == spec.KindCommons {
-		for _, n := range repo.Federation.Nodes {
-			out = append(out, n.URL())
-		}
-	} else if city := repo.City(o.Name); city != nil && city.Node != nil {
+	if city := repo.City(o.Name); o.Kind == spec.KindCity && city != nil && city.Node != nil {
 		out = append(out, city.URL())
 	}
 	b := o.Blocks
