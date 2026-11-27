@@ -26,19 +26,36 @@
 #   NPM_MIRROR with BUILD, fetch pol's npm dependencies from this
 #              registry mirror (a URL with a path, such as
 #              https://mirrors.cloud.tencent.com/npm); the result is the same
+#   NPM_DEPS_HASH  pol's npm dependency hash for `[pol] npm_deps_hash` of the
+#              copy (`prefetch-npm-deps <pol>/package-lock.json`); without
+#              it BUILD stops at pol's dependencies and prints the hash
+#   KEEP       non-empty: keep the throwaway federation (and its age key) and
+#              print where it is, to look at its vars with `clan vars get`
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 src=${1:-$repo/examples/zuzalu}
 clan=${CLAN:-clan}
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+cleanup() {
+  if [ -n "${KEEP:-}" ]; then
+    echo "kept: $work (AGE_KEY is in $work/.age-key)" >&2
+    rm -rf "$@"
+  else
+    rm -rf "$work" "$@"
+  fi
+}
+trap 'cleanup' EXIT
 
 cp -r "$src"/. "$work"/
 cp "$repo/internal/scaffold/federation/flake.nix" "$work/flake.nix"
 sed -i "s|github:zuchiangmai/CClan|path:$repo|" "$work/flake.nix"
 pol=${POL:-$HOME/src/pol}
 sed -i "s|^\(\s*pol\.url = \)\"[^\"]*\";|\1\"git+file://$pol\";|" "$work/flake.nix"
+if [ -n "${NPM_DEPS_HASH:-}" ]; then
+  sed -i "s|^# npm_deps_hash = .*|npm_deps_hash = \"$NPM_DEPS_HASH\"|" "$work/cclan.toml"
+  grep -q "^npm_deps_hash = \"$NPM_DEPS_HASH\"" "$work/cclan.toml" || { echo "no [pol] npm_deps_hash line to set in $src/cclan.toml" >&2; exit 1; }
+fi
 
 # shellcheck disable=SC2086
 nix flake lock ${NIX_FLAGS:-} "path:$work"
@@ -46,6 +63,7 @@ nix flake lock ${NIX_FLAGS:-} "path:$work"
 key=$(nix shell --inputs-from "path:$work" nixpkgs#age -c age-keygen 2>/dev/null)
 pub=$(printf '%s\n' "$key" | sed -n 's/^# public key: //p')
 secret=$(printf '%s\n' "$key" | grep '^AGE-SECRET-KEY-')
+[ -z "${KEEP:-}" ] || printf '%s\n' "$secret" >"$work/.age-key"
 
 # Real machines get hardware from `clan machines init-hardware-config` and
 # `clan templates apply disk`; the harness stands in for both, and encrypts
@@ -80,7 +98,7 @@ git -C "$work" -c user.name=cclan -c user.email=cclan@localhost commit -qm harne
 # person. clan declares --fake-prompts but does not act on it yet, so answer
 # every prompt through clan's own test hook, MOCK_PROMPT_RESPONSE.
 tools=$(mktemp -d)
-trap 'rm -rf "$work" "$tools"' EXIT
+trap 'cleanup "$tools"' EXIT
 clan_bin=$(readlink -f "$(command -v "$clan")")
 wrapped="$(dirname "$clan_bin")/.clan-wrapped"
 if [ -f "$wrapped" ]; then
@@ -100,6 +118,22 @@ if [ -z "$cclan" ]; then
 fi
 "$cclan" --no-color -C "$work" gen --write >&2
 "$cclan" --no-color -C "$work" check >&2
+
+# Every city's API keys came through clan vars: the generator pol-<city>-keys
+# of its machine holds an env file with one line per key it asked for
+# (every prompt was answered "cclan-test" above).
+nix eval --raw --impure --expr '
+  let inv = (builtins.fromJSON (builtins.readFile '"$work"'/cclan/clan.json)).inventory;
+      ms = inv.instances."cclan-pol".roles.node.machines;
+  in builtins.concatStringsSep "\n" (builtins.concatLists (builtins.attrValues (builtins.mapAttrs (m: v:
+    map (c: "${m} ${c.name} ${builtins.concatStringsSep "," c.keys}") (builtins.filter (c: c.keys != [ ]) v.settings.cities)) ms)))' |
+  while read -r machine city keys || [ -n "${machine:-}" ]; do
+    env=$(AGE_KEY="$secret" "$clan" vars get "$machine" "pol-$city-keys/env" --flake "$work")
+    for k in ${keys//,/ }; do
+      printf '%s\n' "$env" | grep -qx "$k=cclan-test" || { echo "FAIL: $city on $machine: no $k in pol-$city-keys/env" >&2; exit 1; }
+    done
+    echo "ok: $city on $machine has ${keys//,/ } from clan vars" >&2
+  done
 
 # Per machine: the system derivation, whose ssh keys open root (operators
 # everywhere, a city's stewards only on that city's machines), and for a
@@ -121,10 +155,9 @@ nix eval --json "path:$work#nixosConfigurations" --apply '
 # BUILD=1 goes further: builds pol (the workshop apps and the web pages) and
 # the pol units of the first machine with cities, then starts that
 # machine's first city host from the store with the layer cclan wrote for
-# it, its data directory and port moved into a temporary directory, and
-# waits for /.well-known/pol-city to answer with the city's DID. The host
-# makes the DID itself (cities.create) and registers it with the layer's
-# directory, so this step needs the network.
+# it (tests/pol-host.sh: data and port in a temporary directory, pol's
+# development directory on 127.0.0.1 instead of the real one) and waits
+# for /.well-known/pol-city to answer with the DID the host made.
 if [ -n "${BUILD:-}" ]; then
   machines=$(nix eval --raw "path:$work#nixosConfigurations" --apply '
     cs: builtins.concatStringsSep " " (builtins.filter (n: cs.${n}.config.environment.etc ? "cclan/pol.json") (builtins.attrNames cs))')
@@ -142,27 +175,9 @@ if [ -n "${BUILD:-}" ]; then
   for u in $units; do nix build --no-link "$cfg.systemd.units.\"$u\".unit" >&2; done
   echo "ok: built pol and $units on $first" >&2
 
-  run=$(mktemp -d)
-  trap 'rm -rf "$work" "$tools" "$run"; kill $(jobs -p) 2>/dev/null || true' EXIT
+  # The first city of that machine, from the store, through tests/pol-host.sh:
+  # the compiled layer, with pol's development directory on 127.0.0.1.
   city=$(nix eval --raw "$cfg.environment.etc.\"cclan/pol.json\".text" --apply 't: (builtins.head (builtins.fromJSON t).cities).name')
-  port=$(( $(od -An -N2 -tu2 /dev/urandom | tr -d ' ') % 10000 + 40000 ))
-  # The layer as compiled into cclan/clan.json, data and port moved.
-  "$node/bin/node" -e '
-    const [file, machine, city, dir, port] = process.argv.slice(1);
-    const inv = JSON.parse(require("fs").readFileSync(file, "utf8")).inventory;
-    const c = inv.instances["cclan-pol"].roles.node.machines[machine].settings.cities.find((c) => c.name === city);
-    const walk = (v) => typeof v === "string" ? v.replace("/var/lib/pol/" + city, dir)
-      : Array.isArray(v) ? v.map(walk) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v;
-    const out = walk(c.layer);
-    for (const p of out.patches) if (p.id === "http") p.config.port = Number(port);
-    console.log(JSON.stringify(out));
-  ' "$work/cclan/clan.json" "$first" "$city" "$run/data" "$port" >"$run/layer.json"
-  mkdir -p "$run/data"
-  (cd "$pkg/share/pol" && NODE_ENV=production "$node/bin/node" apps/cli/src/main.ts --profile host --patch "$run/layer.json" >"$run/host.log" 2>&1) &
-  for _ in $(seq 120); do
-    if got=$(curl -fsS --noproxy 127.0.0.1 "http://127.0.0.1:$port/.well-known/pol-city" 2>/dev/null); then break; fi
-    sleep 1
-  done
-  [ -n "${got:-}" ] || { echo "FAIL: $city host did not answer /.well-known/pol-city" >&2; tail -40 "$run/host.log" >&2; exit 1; }
-  echo "ok: $city host answers $got" >&2
+  PATH="$node/bin:$PATH" POL="$pkg/share/pol" bash "$repo/tests/pol-host.sh" "$city" "$work" || { echo "FAIL: $city from the store" >&2; exit 1; }
+  echo "ok: $city runs from the store" >&2
 fi

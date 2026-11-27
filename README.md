@@ -82,18 +82,19 @@ cclan city found tokyo --write        # 記下主機生成的城 DID
 | `nix/pol/` | pol V0.3 的構建（工坊應用與網頁）與 iroh 中繼 |
 | `internal/scaffold/federation/` | 聯邦倉庫模板，`cclan init` 與 `nix flake init` 共用 |
 | `examples/zuzalu/` | 完整範例：公地 hub、共享機器 sg1、獨立託管並開放個人短名的 chiangmai、等待建城的 tokyo、開放入城的快閃城市 lanna、已歸檔的 montenegro，以及生成的 `cclan/` |
-| `tests/eval.sh` | 用真實的 clan 與 pol 生成全部 vars，並對範例的每臺機器求值完整的 NixOS 系統；`BUILD=1` 時另外構建每臺機器 |
+| `tests/eval.sh` | 用真實的 clan 與 pol 生成全部 vars 並檢查每座城的鑰匙，對範例的每臺機器求值完整的 NixOS 系統；`BUILD=1` 時另外構建 pol 並起一座城 |
 | `tests/pol-module.nix` | 不需要 clan-core：以樁替代 clan 的選項，只用 nixpkgs 求值 `@cclan/pol` 的 NixOS 模組，輸出單元、用戶、vars 生成器與 Caddy 設定 |
+| `tests/pol-host.sh` | 把一座城編譯出的 layer 交給真的 pol 主機（pol 檢出或 Nix 構建的那份），用 pol 的本機開發目錄起城，檢查建城與兩個 well-known 端點 |
 | `tests/docker-eval.sh` | 在沒有 Nix 的機器上，於 Docker 裡跑 `BUILD=1 tests/eval.sh` |
 | `docs/` | 實現流程走查、架構設計、聲明格式參考、CLI 參考 |
 
 ## 文檔
 
-每個聲明鍵（規格版本 3，以及從版本 2 遷移）見 [docs/spec.md](docs/spec.md)，每條命令見 [docs/cli.md](docs/cli.md)。[docs/architecture.md](docs/architecture.md) 與 [docs/walkthrough.md](docs/walkthrough.md) 記錄的是 V0.2（sibian-os）時期的設計與走查，開頭標明了哪些已被 pol V0.3 取代；分層、zuzalu.ink 的流程與 clan 原語的對應仍然適用。
+每個聲明鍵（規格版本 3，以及從版本 2 遷移）見 [docs/spec.md](docs/spec.md)，每條命令見 [docs/cli.md](docs/cli.md)。[docs/walkthrough.md](docs/walkthrough.md) 是一份可以從頭照著跑的驗證流程。[docs/architecture.md](docs/architecture.md) 記錄的是 V0.2（sibian-os）時期的設計，開頭標明了哪些已被 pol V0.3 取代；分層、zuzalu.ink 的流程與 clan 原語的對應仍然適用。
 
 ## 開發與驗證
 
-`go test ./...` 覆蓋解析、校驗、編譯（範例的 `cclan/` 是 golden 文件，可用 `go test ./internal/compile -update` 重寫；聯邦模板的用 `go test ./internal/scaffold -update`）、生命週期、提醒、埠的分配、每城 layer 的內容、計劃的影響分析、`cclan web` 的允許清單與令牌，以及每條命令的端到端行為。CI 另外跑 `gofmt`、`go vet` 與範例的 `cclan check`。`nix build .#cclan` 在構建時跑同一套測試。`nix-instantiate --eval --strict --json -E 'import ./tests/pol-module.nix {}'` 只需要 nixpkgs，求值 `@cclan/pol` 在範例 sg1 上的樣子（`machine = "chiangmai-node"` 換成獨立機器）。`tests/eval.sh` 需要 nix、clan 與一份 pol 檢出（`POL=~/src/pol`），它把範例聯邦交給真實的 clan-core：生成全部 vars，再把每臺機器求值到 `system.build.toplevel`，什麼都不部署。
+`go test ./...` 覆蓋解析、校驗、編譯（範例的 `cclan/` 是 golden 文件，可用 `go test ./internal/compile -update` 重寫；聯邦模板的用 `go test ./internal/scaffold -update`）、生命週期、提醒、埠的分配、每城 layer 的內容、計劃的影響分析、`cclan web` 的允許清單與令牌，以及每條命令的端到端行為。CI 另外跑 `gofmt`、`go vet` 與範例的 `cclan check`。`nix build .#cclan` 在構建時跑同一套測試。`nix-instantiate --eval --strict --json -E 'import ./tests/pol-module.nix {}'` 只需要 nixpkgs，求值 `@cclan/pol` 在範例 sg1 上的樣子（`machine = "chiangmai-node"` 換成獨立機器）。`tests/eval.sh` 需要 nix、clan 與一份 pol 檢出（`POL=~/src/pol`），它把範例聯邦交給真實的 clan-core：生成全部 vars，再把每臺機器求值到 `system.build.toplevel`，什麼都不部署，並用 `clan vars get` 確認每座城的 API 鑰匙進了 clan vars；`BUILD=1` 時另外用 Nix 構建 pol 並從商店裡起一座城。完整的手工驗證流程見 [docs/walkthrough.md](docs/walkthrough.md)。
 
 ## 授權
 
