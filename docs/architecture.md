@@ -8,7 +8,7 @@ CClan（Community Clan）讓許多城邦（社區）以聲明式的方式自動�
 
 **zuzalu.ink 是下單臺，不是城邦本身。** 它的首頁與 `/new` 向導（`catalog.js`、`new.js`）說得很清楚：主理人填社區名稱、子網域（`/api/check?sub=` 即時查是否被佔用或保留）、一句話介紹、主要語言，選一個部署方案（活動社群 gathering、駐留社區 village、精簡 minimal，或自己增減應用），選託管方式（共享節點：幾個社區共用一臺；獨立伺服器：一個社區一臺）與機房，填建城的人的城邦身份號（64 位十六進位，或「部署後再填寫」），留聯絡方式，提交。進度頁 `/o/<id>` 依次顯示 已提交、已通過、部署中、待建城、運行中。首頁的「三步上線」寫明分工：主理人配置，**託管方用 NixOS 與 clan 聲明式部署**，主理人打開社區地址、在大使館親手建城。CClan 就是那第二步的自動化。
 
-**pol.4seas.xyz 是一個 pol 節點。** 它的 `/.well-known/sibian` 與 `/_node` 回答得很直接：`software.name` 是 pol，`door.home` 是 4Seas 的城（Zuzalu ChiangMai，58 位居民），規範地址是 `zuchiangmai.com`，`pol.4seas.xyz` 與 `sibian-os.exe.xyz` 是別名。原始碼在 `~/src/sibian-os`：一個節點就是 `serve.py` 加上旁邊的 `server/` 套件、Vite 構建的頁面、一個 iroh 中繼、前面的 Caddy，以及落盤目錄 `~/hub-data`。今天它由 `scripts/node/setup.sh` 以命令式的方式裝在 Debian 上，上線流程寫在 `CLAUDE.md` 裡：只上線 `rad/main` 上的提交、上線前看別人有沒有剛部署、手工備份、rsync、冒煙。
+**zuchiangmai.com 是一個 pol 節點。** 它的 `/.well-known/sibian` 與 `/_node` 回答得很直接：`software.name` 是 pol，`door.home` 是 4Seas 的城（Zuzalu ChiangMai，58 位居民），規範地址是 `zuchiangmai.com`，`pol.4seas.xyz` 與 `sibian-os.exe.xyz` 是別名。原始碼在 `~/src/sibian-os`：一個節點就是 `serve.py` 加上旁邊的 `server/` 套件、Vite 構建的頁面、一個 iroh 中繼、前面的 Caddy，以及落盤目錄 `~/hub-data`。今天它由 `scripts/node/setup.sh` 以命令式的方式裝在 Debian 上，上線流程寫在 `CLAUDE.md` 裡：只上線 `rad/main` 上的提交、上線前看別人有沒有剛部署、手工備份、rsync、冒煙。
 
 這一點推翻了上一版設計的前提。上一版沒能打開這兩個網站，從公開倉庫推斷 zuzalu.ink 是 AT Protocol 網絡、pol.4seas.xyz 是 PDS，於是圍繞 PDS、PLC 目錄與 handle 設計。實際上城邦的身份是每個人自己的 Ed25519 鑰匙（`did:webvh`），城是一條由建城的人簽名的 `polis/found` 記錄，伺服器只替人存簽過名的記錄、不擁有它們。所以這一版把領域模型整個換成 pol 的節點。
 
