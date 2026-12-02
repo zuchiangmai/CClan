@@ -64,6 +64,7 @@ var dataMap = []dataDoc{
 	{"the city's did:zu key", "/var/lib/pol/<city>/city.json on its machine, made there by the host", "the city's system user; never in the repository, never seen by cclan"},
 	{"residents' records, blobs, gardens", "/var/lib/pol/<city> on its machine, and residents' own devices", "the people who signed them, under the city's rules; backups go to the federation's own vault"},
 	{"residents' keys", "residents' own devices", "only them"},
+	{"the repository, for cclan in the browser", "the memory of the operator's `cclan web` tab, without .git and without the files in vars/; a page without a server keeps its own federation in that browser's IndexedDB", "the operator's browser; coordinators' pages get no copy"},
 }
 
 var globalDocs = []flagDoc{
@@ -205,7 +206,7 @@ func init() {
 	sunsetCmd.network = "with --write: clan backups over ssh to the city's machine and the vault"
 	sshCmd.network = "ssh to the machine"
 	sshCmd.input = "an interactive shell"
-	webCmd.network = "listens on --listen (127.0.0.1:8484); contacts nothing itself. With --allow-deploy, a deploy started from the page reaches machines like up --write"
+	webCmd.network = "listens on --listen (127.0.0.1:8484); contacts nothing itself. The operator's page may run clan's reading commands (machines list, vars check, backups list), which reach machines as clan does. With --allow-deploy, a deploy started from the page reaches machines like up --write"
 	webCmd.input = "a browser, until ctrl-c"
 }
 

@@ -17,6 +17,11 @@ buildGoModule (finalAttrs: {
   # cclan uses the Go standard library only.
   vendorHash = null;
 
+  # cclan web carries cclan itself, built for the browser.
+  preBuild = ''
+    CCLAN_VERSION=${finalAttrs.version} sh internal/cli/web/build.sh
+  '';
+
   ldflags = [
     "-s"
     "-w"

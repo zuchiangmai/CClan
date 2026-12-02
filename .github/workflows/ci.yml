@@ -18,3 +18,9 @@ jobs:
       - run: go test ./...
       - name: the example federation is valid and its cclan/ is up to date
         run: go run ./cmd/cclan -C examples/zuzalu check
+      - name: cclan builds for the browser (cclan web runs it as WebAssembly)
+        run: |
+          GOOS=js GOARCH=wasm go vet ./cmd/cclan ./internal/...
+          go generate ./internal/cli
+          test -s internal/cli/web/cclan.wasm.gz
+          go test ./internal/cli -run Web

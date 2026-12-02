@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/subtle"
-	"embed"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -21,12 +20,9 @@ import (
 	"github.com/zuchiangmai/cclan/internal/ui"
 )
 
-//go:embed web/index.html
-var webFiles embed.FS
-
 var webCmd = &command{
 	name:    "web",
-	summary: "Opens cclan in the browser: a terminal, a form to design a community, and deploys",
+	summary: "Opens cclan in the browser: a terminal where cclan runs as WebAssembly, a form to design a community, and deploys",
 	about: "Serves a page with the cclan terminal (the same commands, the same output) and a\n" +
 		"form in which an organizer designs a community: name, domain, apps, services,\n" +
 		"who may join, hosting and coordinators. The form writes the `cclan city new`\n" +
@@ -43,7 +39,14 @@ var webCmd = &command{
 		"button runs `cclan up <city> --write --no-input` in the background, but only if\n" +
 		"the plan is still the one that was shown. API keys never pass through the page:\n" +
 		"while clan vars still has keys to ask for, the deploy stops with exit code 3 and\n" +
-		"the operator runs it once on a terminal. Every write and deploy is logged here.",
+		"the operator runs it once on a terminal. Every write and deploy is logged here.\n\n" +
+		"Built with `go generate ./internal/cli`, cclan web carries cclan itself as\n" +
+		"WebAssembly. The operator's page then runs reading commands in the browser, on\n" +
+		"a copy of the repository without .git and vars/, and hands writes, deploys and\n" +
+		"the network to this server. Its terminal also runs clan's and git's reading\n" +
+		"commands here (clan machines list, clan vars check, git log), streamed as they\n" +
+		"print. The same page served as static files is a cclan that lives only in the\n" +
+		"browser, offline. In the terminal, `help` lists its keys and builtins.",
 	example: []string{
 		"cclan web",
 		"cclan web --allow-write --listen 127.0.0.1:8484",
@@ -151,11 +154,14 @@ func (s *webServer) handler() http.Handler {
 		page, _ := webFiles.ReadFile("web/index.html")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", webCSP)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		_, _ = w.Write(page)
 	})
+	mux.HandleFunc("GET /app/{file}", s.asset)
 	mux.HandleFunc("GET /api/info", s.auth(s.info))
+	mux.HandleFunc("GET /api/fs", s.auth(s.snapshot))
+	mux.HandleFunc("POST /api/exec", s.auth(s.exec))
 	mux.HandleFunc("POST /api/run", s.auth(s.run))
 	mux.HandleFunc("POST /api/deploy", s.auth(s.deploy))
 	mux.HandleFunc("GET /api/jobs/{id}", s.auth(s.jobLog))
@@ -213,6 +219,12 @@ type webInfo struct {
 	Taken       []string            `json:"taken"`
 	Reserved    []string            `json:"reserved"`
 	Problems    []string            `json:"problems,omitempty"`
+	// What the in-browser cclan needs: whether the WebAssembly build is
+	// here, the revision of the repository snapshot (GET /api/fs), and the
+	// programs the host can run for the page (POST /api/exec), operator only.
+	Wasm     bool              `json:"wasm"`
+	Rev      string            `json:"rev,omitempty"`
+	Programs map[string]string `json:"programs,omitempty"`
 }
 
 type webApp struct {
@@ -237,10 +249,33 @@ type webNode struct {
 func (s *webServer) info(w http.ResponseWriter, _ *http.Request, who *webCaller) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	repo, err := spec.Load(s.root)
+	out, err := webInfoOf(s.root)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	out.Write, out.Role, out.City, out.Deploy = s.canWrite(who), who.Role, who.City, s.canDeploy(who, who.City)
+	if j := s.lastJob(who); j != nil {
+		st := j.state(0)
+		out.Job = &st
+	}
+	out.Wasm = hasWasm()
+	if who.Role == roleOperator {
+		if snap, err := s.readTree(); err == nil {
+			out.Rev = snap.Rev
+		}
+		out.Programs = s.programs()
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// webInfoOf is what the form is built from, for the federation at root. The
+// page gets it from the server, and cclan in the browser computes the same
+// for a federation that lives only in the browser.
+func webInfoOf(root string) (webInfo, error) {
+	repo, err := spec.Load(root)
 	out := webInfo{
-		Write: s.canWrite(who), Role: who.Role, City: who.City, Deploy: s.canDeploy(who, who.City),
-		Presets: spec.Presets, DefaultPlan: spec.DefaultPlan,
+		Presets: spec.Presets, DefaultPlan: spec.DefaultPlan, Role: roleOperator,
 		AppServices: map[string][]string{}, Apps: []webApp{}, Services: []webService{}, Nodes: []webNode{},
 	}
 	var ps spec.Problems
@@ -250,8 +285,7 @@ func (s *webServer) info(w http.ResponseWriter, _ *http.Request, who *webCaller)
 			out.Problems = append(out.Problems, p.String())
 		}
 	case err != nil:
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-		return
+		return out, err
 	}
 	fed := repo.Federation
 	out.Federation, out.Display, out.Domain, out.Directory = fed.Name, fed.Display, fed.Domain, fed.Pol.Directory
@@ -278,11 +312,19 @@ func (s *webServer) info(w http.ResponseWriter, _ *http.Request, who *webCaller)
 	for _, n := range fed.Nodes {
 		out.Taken = append(out.Taken, n.Name)
 	}
-	if j := s.lastJob(who); j != nil {
-		st := j.state(0)
-		out.Job = &st
+	return out, nil
+}
+
+// WebInfoJSON is webInfoOf as JSON, for cclan in the browser.
+func WebInfoJSON(root string) string {
+	out, err := webInfoOf(root)
+	if err != nil {
+		b, _ := json.Marshal(map[string]string{"error": err.Error()})
+		return string(b)
 	}
-	writeJSON(w, http.StatusOK, out)
+	out.Write = true
+	b, _ := json.Marshal(out)
+	return string(b)
 }
 
 type webRun struct {

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>cclan web</title>
 <style>
 :root {
@@ -16,7 +16,9 @@
   --red: #ed567a;
   --orange: #ffca80;
   --fuchsia: #ee6ff8;
+  --cyan: #8be9fd;
   --field: #20212b;
+  --sel: rgba(189, 147, 249, .28);
   --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -24,15 +26,23 @@
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
 body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
-header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+header { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .badge { background: var(--purple); color: #282a36; font: 600 13px var(--mono); padding: 2px 8px; }
 .crumb { color: var(--green); font-family: var(--mono); }
 .mode { margin-left: auto; font: 12px var(--mono); color: var(--muted); border: 1px solid var(--line); padding: 2px 8px; }
 .mode.write { color: var(--orange); border-color: var(--orange); }
 .mode.deploy { color: var(--red); border-color: var(--red); }
+header button { padding: 3px 10px; font-size: 12px; }
 /* Two panes that scroll on their own; the page itself never scrolls on a wide screen. */
-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 440px) 1fr; grid-template-rows: minmax(0, 1fr); }
-@media (max-width: 860px) { body { display: block; height: auto; } main { grid-template-columns: 1fr; grid-template-rows: auto; } #term { min-height: 70vh; max-height: 90vh; } }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+main.wide { grid-template-columns: minmax(0, 1fr); }
+main.wide #design, main.wide #coordpanel { display: none; }
+@media (max-width: 860px) {
+  body { display: block; height: auto; }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  #term { height: 82vh; height: 82dvh; }
+  #design, #coordpanel { border-right: 0; border-bottom: 1px solid var(--line); }
+}
 #design { min-height: 0; overflow-y: auto; border-right: 1px solid var(--line); padding: 16px; }
 #design h2 { font-size: 15px; margin: 0 0 4px; }
 #design p.lead { color: var(--muted); margin: 0 0 16px; }
@@ -66,44 +76,106 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 button { background: var(--panel); color: var(--text); border: 1px solid var(--line); padding: 7px 14px; font: 13px var(--mono); cursor: pointer; }
 button.primary { background: var(--purple); color: #282a36; border-color: var(--purple); font-weight: 600; }
 button:disabled { opacity: .45; cursor: not-allowed; }
-#term { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-#quick { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-#quick button { padding: 3px 9px; font-size: 12px; }
-#out { flex: 1; overflow-y: auto; padding: 12px 16px; font: 13px/1.45 var(--mono); white-space: pre-wrap; word-break: break-word; }
-/* On a phone, tables keep their columns and scroll sideways instead of wrapping. */
-@media (max-width: 860px) { #out { white-space: pre; word-break: normal; overflow-x: auto; } }
-#out .prompt { color: var(--muted); }
-#out .cmd { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
-#out .entry { margin-bottom: 14px; }
-/* The Deploy box under a plan, and a deploy's live log. */
-.deploybox { white-space: normal; border: 1px solid var(--line); border-left: 3px solid var(--red); padding: 10px 12px; margin-top: 8px; font-family: var(--sans); }
+
+.deploybox { white-space: normal; border: 1px solid var(--line); border-left: 3px solid var(--red); padding: 10px 12px; margin-top: 8px; font-family: var(--sans); max-width: 70ch; }
 .deploybox p { margin: 0 0 8px; color: var(--muted); }
 .deploybox p strong { color: var(--text); }
 .deploybox.blocked { border-left-color: var(--orange); }
 .deploybox.blocked p { margin: 0; }
 button.danger { background: var(--red); color: #1d1e26; border-color: var(--red); font-weight: 600; }
-.joblog { border-left: 3px solid var(--purple); padding-left: 12px; }
-.joblog.ok { border-left-color: var(--green); }
-.joblog.bad { border-left-color: var(--red); }
-.jobstate { color: var(--muted); }
 #coordpanel { min-height: 0; overflow-y: auto; border-right: 1px solid var(--line); padding: 16px; }
 #coordpanel h2 { font-size: 15px; margin: 0 0 4px; }
 #coordpanel p { color: var(--muted); margin: 0 0 12px; }
 #coordpanel .actions { position: static; flex-direction: column; align-items: stretch; }
-form#prompt { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 10px 16px; font: 13px var(--mono); }
-form#prompt span { color: var(--muted); white-space: nowrap; }
-form#prompt input { flex: 1; background: transparent; border: 0; color: var(--text); font: 13px var(--mono); padding: 4px 0; min-width: 0; }
-form#prompt input:focus { outline: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---- The terminal. */
+#term { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); position: relative; }
+#tbar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--line); font: 12px var(--mono); color: var(--muted); flex-wrap: wrap; }
+#tbar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); display: inline-block; margin-right: 6px; vertical-align: 1px; }
+#tbar .dot.ok { background: var(--green); }
+#tbar .dot.bad { background: var(--red); }
+#tbar .grow { flex: 1; }
+#tbar button { padding: 2px 9px; font-size: 12px; }
+#screen { position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 10px 16px 16px; font: 13px/1.45 var(--mono); cursor: text; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#screen ::selection { background: var(--sel); }
+.blk { margin: 0 0 10px; contain: content; }
+.blk .pl { display: flex; gap: 10px; align-items: baseline; white-space: pre-wrap; word-break: break-all; }
+.blk .pl .meta { margin-left: auto; color: var(--muted); font-size: 11px; white-space: nowrap; flex-shrink: 0; user-select: none; }
+.blk .pl .meta .where { border: 1px solid var(--line); padding: 0 5px; margin-right: 6px; }
+.blk .pl .meta .where.host { color: var(--orange); border-color: rgba(255, 202, 128, .4); }
+.blk .pl .meta .where.browser { color: var(--green); border-color: rgba(4, 181, 117, .4); }
+.blk .pl .meta .bad { color: var(--red); }
+.blk .o { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; font: inherit; }
+.blk .o:empty { display: none; }
+.blk .o .ln { display: block; min-height: 1.45em; }
+/* On a phone, tables keep their columns and scroll sideways instead of wrapping. */
+@media (max-width: 860px) { .blk .o { white-space: pre; word-break: normal; overflow-x: auto; } }
+.blk.err > .pl .cmdtext { text-decoration: underline wavy rgba(237, 86, 122, .5); text-underline-offset: 4px; }
+.blk.job .o { border-left: 3px solid var(--purple); padding-left: 10px; }
+.blk.job.ok .o { border-left-color: var(--green); }
+.blk.job.bad .o { border-left-color: var(--red); }
+.ps1 { color: var(--muted); white-space: pre; }
+.ps1 .u { color: var(--green); }
+.ps1 .p { color: var(--purple); }
+.ps1 .x { color: var(--red); }
+#live { display: flex; flex-wrap: wrap; white-space: pre-wrap; word-break: break-all; position: relative; }
+#live.busy .ps1 { opacity: .45; }
+#ed { flex: 1; min-width: 1ch; }
+#ed .cur { background: var(--text); color: var(--bg); border-radius: 1px; }
+#screen:not(.focus) #ed .cur { background: transparent; color: inherit; outline: 1px solid var(--muted); }
+#screen.focus.idle #ed .cur { animation: blink 1.06s steps(1) infinite; }
+@keyframes blink { 50% { background: transparent; color: inherit; } }
+#ed .ghost { color: #5c5f73; }
+#ed .t-cmd { color: var(--purple); }
+#ed .t-bi { color: var(--green); }
+#ed .t-host { color: var(--orange); }
+#ed .t-bad { color: var(--red); }
+#ed .t-flag { color: var(--cyan); }
+#ed .t-str { color: var(--orange); }
+#ed .t-op { color: var(--fuchsia); }
+#ed .t-sel { background: var(--sel); }
+.cmd { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.blk a { color: var(--cyan); }
+.hl { background: rgba(237, 86, 122, .35); color: var(--text); }
+.tk { color: var(--cyan); } .ts { color: var(--orange); } .tc { color: #6b6e82; } .tn { color: var(--purple); } .th { color: var(--green); font-weight: 600; }
+.lsd { color: var(--purple); font-weight: 600; } .lsj { color: var(--orange); } .lst { color: var(--text); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w, 16ch), 1fr)); column-gap: 2ch; }
+#kbd { position: absolute; left: 0; top: 0; width: 1px; height: 1.4em; opacity: 0; padding: 0; border: 0; resize: none; font: 13px var(--mono); color: transparent; background: transparent; caret-color: transparent; z-index: -1; white-space: pre; overflow: hidden; }
+/* The completion menu: under the cursor, with what each candidate is. */
+#menu { position: absolute; z-index: 5; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); max-height: 260px; overflow-y: auto; min-width: 220px; max-width: min(640px, 92%); font: 12.5px/1.5 var(--mono); }
+#menu div { display: flex; gap: 14px; padding: 2px 10px; cursor: pointer; white-space: nowrap; }
+#menu div b { font-weight: 400; color: var(--text); }
+#menu div span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; margin-left: auto; }
+#menu div.on { background: var(--purple); }
+#menu div.on b, #menu div.on span { color: #282a36; }
+#search { color: var(--muted); }
+#search b { color: var(--orange); font-weight: 400; }
+/* Keys a phone keyboard does not have. */
+#keys { display: none; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); overflow-x: auto; }
+#keys button { padding: 6px 12px; font-size: 13px; flex-shrink: 0; }
+@media (pointer: coarse) { #keys { display: flex; } }
+/* The editor. */
+#editor { position: absolute; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; }
+#editor .eh { display: flex; gap: 10px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--line); font: 12px var(--mono); color: var(--muted); }
+#editor .eh b { color: var(--text); font-weight: 400; }
+#editor .eh .grow { flex: 1; }
+#editor .eh button { padding: 2px 10px; font-size: 12px; }
+#editor textarea { flex: 1; width: 100%; border: 0; resize: none; background: var(--bg); color: var(--text); font: 13px/1.5 var(--mono); padding: 12px 16px; tab-size: 2; outline: none; }
+#editor .ef { padding: 6px 12px; border-top: 1px solid var(--line); font: 12px var(--mono); color: var(--muted); min-height: 30px; white-space: pre-wrap; }
+#drop { position: absolute; inset: 8px; border: 2px dashed var(--purple); background: rgba(29, 30, 38, .9); z-index: 20; display: flex; align-items: center; justify-content: center; font: 14px var(--mono); color: var(--purple); pointer-events: none; }
+/* Ligatures would turn the ==== under table headers and the # => of examples into other glyphs. */
+#screen, #screen *, #editor textarea, .cmdline, #menu { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 </style>
 </head>
 <body>
 <header>
   <span class="badge">cclan</span>
   <span class="crumb" id="crumb">• web</span>
-  <span class="mode" id="mode">read only</span>
+  <button type="button" id="side" aria-pressed="true" title="Show or hide the form (ctrl-\)">Design</button>
+  <span class="mode" id="mode">starting</span>
 </header>
-<main>
+<main id="main">
   <section id="design" aria-labelledby="design-title">
     <h2 id="design-title">Design a community</h2>
     <p class="lead">Each community is its own pol city with its own DID, domain and data. This form writes the <code>cclan city new</code> command it stands for and deploys nothing; a deploy starts from the plan <code>up &lt;city&gt;</code> shows in the terminal, where the operator allows it.</p>
@@ -195,30 +267,74 @@ form#prompt input:focus { outline: none; }
     <p id="coorddeploy"></p>
   </section>
 
+
   <section id="term" aria-label="cclan terminal">
-    <div id="quick"></div>
-    <div id="out" role="log" aria-live="polite"></div>
-    <form id="prompt" autocomplete="off">
-      <span id="ps1">cclan:~$ cclan</span>
-      <label class="sr" for="line">command</label>
-      <input id="line" spellcheck="false" autocapitalize="off" placeholder="city ls">
-    </form>
+    <div id="tbar">
+      <span id="status"><span class="dot"></span>loading cclan</span>
+      <span class="grow"></span>
+      <button type="button" id="b-open" hidden title="Load a federation folder from this computer into the browser">Open folder</button>
+      <button type="button" id="b-down" hidden title="Download the federation as a .tar">Download</button>
+      <button type="button" id="b-help">Keys</button>
+    </div>
+    <div id="screen" role="log" aria-live="polite">
+      <div id="lines"></div>
+      <div id="live" class="busy"><span class="ps1" id="ps1"></span><span id="ed"></span></div>
+      <div id="menu" hidden role="listbox"></div>
+    </div>
+    <textarea id="kbd" aria-label="command line" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" rows="1"></textarea>
+    <div id="keys">
+      <button type="button" data-k="Tab">Tab</button>
+      <button type="button" data-k="^C">^C</button>
+      <button type="button" data-k="ArrowUp">↑</button>
+      <button type="button" data-k="ArrowDown">↓</button>
+      <button type="button" data-k="ArrowLeft">←</button>
+      <button type="button" data-k="ArrowRight">→</button>
+      <button type="button" data-k="^R">^R</button>
+      <button type="button" data-k="Escape">Esc</button>
+      <button type="button" data-k="-">-</button>
+      <button type="button" data-k="|">|</button>
+    </div>
+    <div id="editor" hidden>
+      <div class="eh"><b id="e-name"></b><span id="e-state"></span><span class="grow"></span><button type="button" id="e-save">Save ^S</button><button type="button" id="e-close">Close Esc</button></div>
+      <textarea id="e-text" spellcheck="false" autocapitalize="off"></textarea>
+      <div class="ef" id="e-foot"></div>
+    </div>
+    <div id="drop" hidden>drop a federation folder to load it into the browser</div>
+    <input type="file" id="picker" webkitdirectory multiple hidden>
   </section>
 </main>
 <script>
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const RED = "\x1b[38;2;237;86;122m", ORANGE = "\x1b[38;2;255;202;128m", GREEN = "\x1b[38;2;4;181;117m", DIM = "\x1b[38;2;92;92;92m", PURPLE = "\x1b[38;2;189;147;249m", FUCHSIA = "\x1b[38;2;238;111;248m", BOLD = "\x1b[1m", R = "\x1b[0m";
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("cclan." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem("cclan." + k, JSON.stringify(v)); } catch (e) { /* private window */ } },
+  };
+
+  // ================================================================ session
+  // Where this page is: served by `cclan web` (a token in the address), or a
+  // static copy of these files, where cclan and the federation live only in
+  // this browser.
   let token = "";
   try {
     const m = location.hash.match(/t=([0-9a-zA-Z_-]+)/);
-    if (m) { token = m[1]; sessionStorage.setItem("cclan-token", token); history.replaceState(null, "", location.pathname); }
+    if (m) { token = m[1]; sessionStorage.setItem("cclan-token", token); history.replaceState(null, "", location.pathname + location.search); }
     else token = sessionStorage.getItem("cclan-token") || "";
   } catch (e) { /* storage may be blocked; the token in the address still works once */ }
 
-  let info = null;
-  const history_ = [];
-  let hpos = 0;
+  const S = {
+    mode: "boot",        // "server" (cclan web), "local" (this browser only), "off" (no token)
+    info: null,
+    local: false,        // cclan runs in this browser
+    mount: "/zuzalu",
+    cwd: "/zuzalu",
+    tree: null,          // `cclan --json`: commands, flags
+    cities: [],
+    rev: "",
+  };
 
   async function api(path, body) {
     const res = await fetch(path, {
@@ -227,157 +343,1525 @@ form#prompt input:focus { outline: none; }
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = await res.json().catch(() => ({ error: res.statusText }));
-    if (!res.ok) throw new Error(data.error || res.statusText);
+    if (!res.ok) { const e = new Error(data.error || res.statusText); e.status = res.status; throw e; }
     return data;
   }
 
-  // ---- ANSI to HTML: the truecolor codes ui.go writes.
-  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  function ansi(text) {
-    let html = "", fg = null, bg = null, bold = false;
-    const parts = text.split(/\x1b\[([0-9;]*)m/);
-    for (let i = 0; i < parts.length; i++) {
-      if (i % 2 === 1) {
-        const codes = parts[i].split(";").map(Number);
-        for (let j = 0; j < codes.length; j++) {
-          const c = codes[j];
-          if (c === 0 || isNaN(c)) { fg = bg = null; bold = false; }
-          else if (c === 1) bold = true;
-          else if ((c === 38 || c === 48) && codes[j + 1] === 2) {
-            const rgb = codes.slice(j + 2, j + 5);
-            if (c === 38) fg = rgb; else bg = rgb;
-            j += 4;
-          }
-        }
+  // ================================================================ worker
+  // cclan itself, compiled to WebAssembly, in a worker with a file system.
+  let worker = null, wseq = 0;
+  const wwait = new Map();   // id => {resolve, out}
+  let workerInit = null;     // the init message, to start again after ctrl-c on a stuck command
+
+  function startWorker(init) {
+    workerInit = init;
+    worker = new Worker("app/worker.js");
+    return new Promise((ok, bad) => {
+      worker.onmessage = (ev) => {
+        const m = ev.data;
+        if (m.t === "ready") { ok(m); return; }
+        if (m.t === "fatal" && !m.id) { bad(new Error(m.error)); return; }
+        onWorker(m);
+      };
+      worker.onerror = (e) => bad(new Error(e.message || "the worker failed"));
+      worker.postMessage(init);
+    });
+  }
+
+  function onWorker(m) {
+    const w = wwait.get(m.id);
+    if (m.t === "out" && w) w.out(m.fd, m.data);
+    else if (m.t === "exit" && w) { wwait.delete(m.id); w.resolve({ code: m.code, ms: m.ms }); }
+    else if (m.t === "fsr" && w) { wwait.delete(m.id); if (m.err) w.reject(new Error(m.err)); else w.resolve(m.val); }
+    else if (m.t === "fatal" && w) { wwait.delete(m.id); (w.reject || w.resolve)(w.reject ? new Error(m.error) : { code: 70 }); }
+    else if (m.t === "saved" && !m.ok) status("bad", "could not save in this browser's storage");
+  }
+
+  function fsop(op, args) {
+    const id = "f" + (++wseq);
+    return new Promise((resolve, reject) => {
+      wwait.set(id, { resolve, reject });
+      worker.postMessage({ t: "fs", id, op, args });
+    });
+  }
+
+  // wasmRun runs cclan in the worker. ctrl-c cancels its context; a command
+  // that does not stop within a second loses its worker, which starts again.
+  function wasmRun(argv, io) {
+    const id = "r" + (++wseq);
+    return new Promise((resolve) => {
+      wwait.set(id, { resolve, out: io.write });
+      const env = { COLUMNS: String(cols()) };
+      if (io.piped) env.NO_COLOR = "1";
+      if (S.mode === "local") env.CCLAN_OFFLINE = "1";
+      worker.postMessage({ t: "run", id, argv, cwd: S.cwd, stdin: io.stdin || "", env });
+      io.onCancel(() => {
+        worker.postMessage({ t: "cancel", id });
+        setTimeout(async () => {
+          if (!wwait.has(id)) return;
+          wwait.delete(id);
+          worker.terminate();
+          io.write(2, ORANGE + "cclan did not stop; starting it again" + R + "\n");
+          resolve({ code: 130, ms: 0 });
+          try { await startWorker(S.mode === "server" ? await snapshotInit() : workerInit); } catch (e) { status("bad", e.message); }
+        }, 1000);
+      });
+    });
+  }
+
+  async function snapshotInit() {
+    const t = await api("api/fs");
+    S.rev = t.rev;
+    S.mount = t.root;
+    return Object.assign({}, workerInit, { files: t.files, dirs: t.dirs, mount: t.root });
+  }
+
+  // resync loads the repository again after the host changed it.
+  async function resync(force) {
+    if (S.mode !== "server" || !S.local) return;
+    try {
+      const info = await api("api/info");
+      if (!force && info.rev === S.rev) return;
+      const t = await api("api/fs");
+      S.rev = t.rev;
+      await fsop("load", { mount: t.root, files: t.files, dirs: t.dirs });
+    } catch (e) { /* the next command says it */ }
+  }
+
+  // ================================================================ output
+  // An ANSI stream into a block: SGR colors (16, 256 and truecolor), bold,
+  // dim, italic, underline, \r and erase-line, so clan's and nix's progress
+  // lines rewrite themselves instead of piling up.
+  const PAL16 = ["#282a36", "#ed567a", "#04b575", "#ffca80", "#bd93f9", "#ee6ff8", "#8be9fd", "#f1efe6", "#5c5c5c", "#ff7a99", "#5af78e", "#f4f99d", "#caa9fa", "#ff92d0", "#9aedfe", "#ffffff"];
+  function pal256(n) {
+    if (n < 16) return PAL16[n];
+    if (n < 232) { n -= 16; const c = (v) => (v ? v * 40 + 55 : 0); return "rgb(" + c(Math.floor(n / 36)) + "," + c(Math.floor(n / 6) % 6) + "," + c(n % 6) + ")"; }
+    const g = (n - 232) * 10 + 8; return "rgb(" + g + "," + g + "," + g + ")";
+  }
+  const MAXLINES = 4000;
+
+  class Ansi {
+    constructor(el) {
+      this.el = el; this.st = {}; this.q = ""; this.line = null; this.lines = 0; this.pend = "";
+    }
+    write(s) { this.q += s; scheduleFlush(this); }
+    newLine() {
+      this.line = document.createElement("span");
+      this.line.className = "ln";
+      this.el.appendChild(this.line);
+      if (++this.lines > MAXLINES) { this.el.firstChild.remove(); this.lines--; }
+    }
+    flush() {
+      let s = this.pend + this.q;
+      this.q = ""; this.pend = "";
+      // keep an escape sequence cut in half for the next chunk
+      const cut = s.lastIndexOf("\x1b");
+      if (cut >= 0 && !/^\x1b(\[[0-9;?]*[A-Za-z]|\][^\x07]*\x07)/.test(s.slice(cut))) { this.pend = s.slice(cut); s = s.slice(0, cut); }
+      const re = /\x1b\[([0-9;?]*)([A-Za-z])|\x1b\][^\x07]*\x07|\r\n|\r|\n/g;
+      let last = 0, m;
+      while ((m = re.exec(s))) {
+        if (m.index > last) this.text(s.slice(last, m.index));
+        last = re.lastIndex;
+        const t = m[0];
+        if (t === "\n" || t === "\r\n") this.newLine();
+        else if (t === "\r") { if (this.line) this.line.textContent = ""; }
+        else if (m[2] === "m") this.sgr(m[1]);
+        else if (m[2] === "K") { if (this.line) this.line.textContent = ""; }
+      }
+      if (last < s.length) this.text(s.slice(last));
+    }
+    sgr(p) {
+      const c = p === "" ? [0] : p.split(";").map(Number);
+      const st = this.st;
+      for (let i = 0; i < c.length; i++) {
+        const n = c[i];
+        if (n === 0) { for (const k in st) delete st[k]; }
+        else if (n === 1) st.b = 1; else if (n === 2) st.d = 1; else if (n === 3) st.i = 1; else if (n === 4) st.u = 1; else if (n === 7) st.r = 1;
+        else if (n === 22) { delete st.b; delete st.d; } else if (n === 23) delete st.i; else if (n === 24) delete st.u; else if (n === 27) delete st.r;
+        else if (n >= 30 && n <= 37) st.fg = PAL16[n - 30]; else if (n >= 90 && n <= 97) st.fg = PAL16[n - 82]; else if (n === 39) delete st.fg;
+        else if (n >= 40 && n <= 47) st.bg = PAL16[n - 40]; else if (n >= 100 && n <= 107) st.bg = PAL16[n - 92]; else if (n === 49) delete st.bg;
+        else if ((n === 38 || n === 48) && c[i + 1] === 5) { st[n === 38 ? "fg" : "bg"] = pal256(c[i + 2]); i += 2; }
+        else if ((n === 38 || n === 48) && c[i + 1] === 2) { st[n === 38 ? "fg" : "bg"] = "rgb(" + c[i + 2] + "," + c[i + 3] + "," + c[i + 4] + ")"; i += 4; }
+      }
+    }
+    text(t) {
+      if (!this.line) this.newLine();
+      const st = this.st;
+      let style = "";
+      let fg = st.fg, bg = st.bg;
+      if (st.r) { const x = fg; fg = bg || "var(--bg)"; bg = x || "var(--text)"; }
+      if (fg) style += "color:" + fg + ";";
+      if (bg) style += "background:" + bg + ";";
+      if (st.b) style += "font-weight:700;";
+      if (st.d) style += "opacity:.6;";
+      if (st.i) style += "font-style:italic;";
+      if (st.u) style += "text-decoration:underline;";
+      const isCmd = fg === "rgb(238,111,248)" && /^\s*(cclan|clan|git)\s/.test(t);
+      if (!style && !/https?:\/\//.test(t)) { this.line.appendChild(document.createTextNode(t)); return; }
+      const span = document.createElement("span");
+      if (style) span.setAttribute("style", style);
+      if (isCmd) { span.className = "cmd"; span.tabIndex = 0; span.title = "click to put it on the command line"; }
+      if (/https?:\/\//.test(t) && !isCmd) {
+        let k = 0;
+        t.replace(/https?:\/\/[^\s'"`<>)\]]+/g, (u, at) => {
+          if (at > k) span.appendChild(document.createTextNode(t.slice(k, at)));
+          const a = document.createElement("a");
+          a.href = u; a.textContent = u; a.target = "_blank"; a.rel = "noopener noreferrer";
+          span.appendChild(a);
+          k = at + u.length;
+        });
+        if (k < t.length) span.appendChild(document.createTextNode(t.slice(k)));
+      } else span.textContent = t;
+      this.line.appendChild(span);
+    }
+  }
+
+  // Writes are gathered and drawn once per frame, however fast they come.
+  const dirtyOut = new Set();
+  let frame = 0;
+  function scheduleFlush(a) {
+    dirtyOut.add(a);
+    if (!frame) frame = requestAnimationFrame(flushAll);
+  }
+  function flushAll() {
+    frame = 0;
+    const stick = atBottom();
+    for (const a of dirtyOut) a.flush();
+    dirtyOut.clear();
+    if (stick) toBottom();
+  }
+  function flushNow() { if (frame) { cancelAnimationFrame(frame); flushAll(); } }
+
+  const screen = $("screen"), lines = $("lines");
+  const atBottom = () => screen.scrollHeight - screen.scrollTop - screen.clientHeight < 40;
+  const toBottom = () => { screen.scrollTop = screen.scrollHeight; };
+  function cols() {
+    const w = screen.clientWidth - 32;
+    return Math.max(40, Math.min(160, Math.floor(w / 7.8)));
+  }
+
+  const MAXBLOCKS = 1500;
+  function block(cmdline, where) {
+    const b = document.createElement("div");
+    b.className = "blk";
+    const pl = document.createElement("div");
+    pl.className = "pl";
+    const ps = document.createElement("span");
+    ps.className = "ps1";
+    ps.innerHTML = ps1Html();
+    const c = document.createElement("span");
+    c.className = "cmdtext";
+    c.innerHTML = cmdline === null ? "" : highlight(cmdline, -1).html;
+    const meta = document.createElement("span");
+    meta.className = "meta";
+    pl.append(ps, c, meta);
+    const o = document.createElement("pre");
+    o.className = "o";
+    b.append(pl, o);
+    lines.appendChild(b);
+    while (lines.childElementCount > MAXBLOCKS) lines.firstElementChild.remove();
+    const out = new Ansi(o);
+    toBottom();
+    return {
+      el: b, out, meta,
+      write: (fd, s) => out.write(s),
+      done(code, ms, where) {
+        flushNow();
+        const parts = [];
+        if (where) parts.push('<span class="where ' + where + '">' + (where === "host" ? "host" : "browser") + "</span>");
+        if (ms !== undefined) parts.push(ms < 1000 ? (ms < 10 ? ms.toFixed(1) : Math.round(ms)) + " ms" : (ms / 1000).toFixed(2) + " s");
+        if (code) parts.push('<span class="bad">exit ' + code + "</span>");
+        meta.innerHTML = parts.join(" ");
+        if (code && code !== 130) b.classList.add("err");
+      },
+    };
+  }
+
+  // printing outside a command: a block without a command line
+  function note(text) {
+    const b = block(null);
+    b.el.querySelector(".pl").remove();
+    b.out.write(text);
+    flushNow();
+    return b;
+  }
+
+  // ================================================================ status
+  function status(kind, text) {
+    $("status").innerHTML = '<span class="dot ' + (kind || "") + '"></span>' + esc(text);
+  }
+
+  // ================================================================ line editor
+  const kbd = $("kbd"), ed = $("ed"), live = $("live"), menu = $("menu");
+  const E = {
+    buf: "", cur: 0,
+    hist: store.get("history", []), hpos: -1, draft: "", hprefix: "",
+    kill: "",
+    busy: false, queue: [],
+    ask: null,           // {resolve}: a question, such as a deploy's confirmation
+    search: null,        // {q, idx}: ctrl-r
+    comp: null,          // {items, sel, start, end, orig}
+    lastExit: 0,
+  };
+
+  function ps1Html() {
+    const where = S.cwd === S.mount ? "~" : S.cwd.startsWith(S.mount + "/") ? "~" + S.cwd.slice(S.mount.length) : S.cwd;
+    const fed = (S.info && S.info.federation) || "cclan";
+    const who = S.info && S.info.role === "coordinator" ? S.info.city : fed;
+    return '<span class="u">' + esc(who) + '</span>:<span class="p">' + esc(where) + "</span>" + (E.lastExit ? '<span class="x"> [' + E.lastExit + "]</span>" : "") + "$ ";
+  }
+
+  function setBuf(b, c) {
+    E.buf = b;
+    E.cur = c === undefined ? b.length : Math.max(0, Math.min(b.length, c));
+    kbd.value = E.buf;
+    try { kbd.setSelectionRange(E.cur, E.cur); } catch (e) {}
+    render();
+  }
+
+  // The tokens of a line, for colors and for completion.
+  function lex(s) {
+    const out = [];
+    let i = 0;
+    while (i < s.length) {
+      const st = i;
+      if (s[i] === " " || s[i] === "\t") { while (i < s.length && (s[i] === " " || s[i] === "\t")) i++; out.push({ t: "ws", s: s.slice(st, i), st }); continue; }
+      const op = s.slice(i).match(/^(&&|\|\||>>|[|;>])/);
+      if (op) { i += op[0].length; out.push({ t: "op", s: op[0], st }); continue; }
+      let q = "", word = "", quoted = false;
+      while (i < s.length) {
+        const ch = s[i];
+        if (q) { if (ch === q) q = ""; else if (ch === "\\" && q === '"' && i + 1 < s.length) { i++; word += s[i]; } else word += ch; i++; continue; }
+        if (ch === "'" || ch === '"') { q = ch; quoted = true; i++; continue; }
+        if (ch === "\\" && i + 1 < s.length) { word += s[i + 1]; i += 2; continue; }
+        if (ch === " " || ch === "\t" || /^(&&|\|\||>>|[|;>])/.test(s.slice(i))) break;
+        word += ch; i++;
+      }
+      out.push({ t: "w", s: s.slice(st, i), v: word, st, quoted, open: !!q });
+    }
+    return out;
+  }
+
+  const BUILTINS = {};
+  const HOSTPROGS = new Set(["clan", "git", "nix", "ssh"]);
+  function topNames() { return S.tree ? S.tree.commands.map((c) => c.command) : []; }
+  function kindOf(word) {
+    if (BUILTINS[word]) return "bi";
+    if (word === "cclan" || topNames().includes(word) || (word.startsWith("-") && word.length > 1)) return "cmd";
+    if (HOSTPROGS.has(word)) return "host";
+    return "";
+  }
+
+  // highlight renders a line with colors, the cursor at cur (or none).
+  function highlight(s, cur) {
+    const toks = lex(s);
+    const all = topNames().concat(Object.keys(BUILTINS), ["cclan", ...HOSTPROGS]);
+    let html = "", first = true;
+    const seg = (text, cls) => (text ? (cls ? '<span class="' + cls + '">' + esc(text) + "</span>" : esc(text)) : "");
+    for (const t of toks) {
+      let cls = "";
+      if (t.t === "op") { cls = "t-op"; first = true; }
+      else if (t.t === "w") {
+        if (first) {
+          const k = kindOf(t.v);
+          cls = k ? "t-" + k : t.v && !all.some((n) => n.startsWith(t.v)) ? "t-bad" : "";
+          first = false;
+        } else if (t.v.startsWith("-")) cls = "t-flag";
+        else if (t.quoted) cls = "t-str";
+      }
+      const at = cur - t.st;
+      if (at >= 0 && at < t.s.length) {
+        html += seg(t.s.slice(0, at), cls) + '<span class="cur">' + esc(t.s[at]) + "</span>" + seg(t.s.slice(at + 1), cls);
+      } else html += seg(t.s, cls);
+    }
+    if (cur === s.length) html += '<span class="cur"> </span>';
+    return { html };
+  }
+
+  function suggestion() {
+    if (!E.buf || E.cur !== E.buf.length || E.search || E.ask) return "";
+    for (let i = E.hist.length - 1; i >= 0; i--) {
+      const h = E.hist[i];
+      if (h.length > E.buf.length && h.startsWith(E.buf)) return h.slice(E.buf.length);
+    }
+    return "";
+  }
+
+  function render() {
+    if (E.search) {
+      const m = E.search.idx >= 0 ? E.hist[E.search.idx] : "";
+      $("ps1").innerHTML = '<span id="search">(reverse-i-search)`<b>' + esc(E.search.q) + "</b>': </span>";
+      ed.innerHTML = m ? highlight(m, m.indexOf(E.search.q)).html : '<span class="cur"> </span>';
+      return;
+    }
+    $("ps1").innerHTML = E.ask ? '<span class="x">' + esc(E.ask.prompt) + "</span>" : ps1Html();
+    const g = suggestion();
+    ed.innerHTML = (E.ask && E.ask.secret ? "" : highlight(E.buf, E.cur).html) + (g ? '<span class="ghost">' + esc(g) + "</span>" : "");
+    live.classList.toggle("busy", E.busy && !E.ask);
+    placeKbd();
+  }
+
+  // The hidden textarea follows the cursor so a phone's or an IME's window
+  // opens where the text goes.
+  function placeKbd() {
+    const c = ed.querySelector(".cur");
+    if (!c) return;
+    const r = c.getBoundingClientRect(), t = $("term").getBoundingClientRect();
+    kbd.style.left = Math.max(0, r.left - t.left) + "px";
+    kbd.style.top = Math.max(0, r.top - t.top) + "px";
+  }
+
+  function focusKbd() { kbd.focus({ preventScroll: true }); }
+
+  kbd.addEventListener("focus", () => { screen.classList.add("focus"); });
+  kbd.addEventListener("blur", () => { screen.classList.remove("focus"); });
+  let idleTimer = 0;
+  function typing() {
+    screen.classList.remove("idle");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => screen.classList.add("idle"), 600);
+  }
+
+  kbd.addEventListener("input", () => {
+    typing();
+    if (E.search) { E.search.q = kbd.value; searchFrom(E.hist.length - 1); return; }
+    let v = kbd.value;
+    if (v.includes("\n")) {
+      // a paste of several lines runs them one after another
+      const parts = v.split(/\r?\n/);
+      const last = parts.pop();
+      setBuf(parts.shift());
+      const first = E.buf;
+      E.queue.push(...parts.filter((p) => p.trim()));
+      submit(first);
+      setBuf(last);
+      return;
+    }
+    closeMenu();
+    E.buf = v;
+    E.cur = kbd.selectionStart;
+    E.hpos = -1;
+    render();
+  });
+
+  document.addEventListener("selectionchange", () => {
+    if (document.activeElement === kbd && !E.search && kbd.selectionStart === kbd.selectionEnd && kbd.selectionStart !== E.cur && kbd.value === E.buf) {
+      E.cur = kbd.selectionStart;
+      render();
+    }
+  });
+
+  const wordLeft = (s, i) => { while (i > 0 && /\s/.test(s[i - 1])) i--; while (i > 0 && !/[\s/=,]/.test(s[i - 1])) i--; return i; };
+  const wordRight = (s, i) => { while (i < s.length && /[\s/=,]/.test(s[i])) i++; while (i < s.length && !/[\s/=,]/.test(s[i])) i++; return i; };
+
+  kbd.addEventListener("keydown", (ev) => {
+    typing();
+    if (ev.isComposing || ev.keyCode === 229) return;
+    if (key(ev)) ev.preventDefault();
+  });
+
+  // key handles one key press; true means it was ours.
+  function key(ev) {
+    const k = ev.key, ctrl = ev.ctrlKey && !ev.altKey && !ev.metaKey, alt = ev.altKey && !ev.ctrlKey && !ev.metaKey;
+    const plain = !ev.ctrlKey && !ev.altKey && !ev.metaKey;
+
+    if (E.comp) {
+      if (k === "Tab" || (k === "ArrowDown" && plain) || (ctrl && k === "n")) { moveMenu(ev.shiftKey ? -1 : 1); return true; }
+      if ((k === "ArrowUp" && plain) || (ctrl && k === "p")) { moveMenu(-1); return true; }
+      if (k === "Escape" || (ctrl && k === "g")) { setBuf(E.comp.orig, E.comp.origCur); closeMenu(); return true; }
+      if (k === "Enter") { acceptMenu(); return true; }
+      closeMenu();
+    }
+
+    if (E.search) {
+      if (ctrl && k === "r") { searchFrom(E.search.idx - 1); return true; }
+      if (k === "Enter") { const m = E.hist[E.search.idx] || ""; E.search = null; setBuf(m); submit(); return true; }
+      if (ctrl && (k === "g" || k === "c")) { E.search = null; setBuf(E.buf, E.cur); return true; }
+      if (k === "Backspace") { E.search.q = E.search.q.slice(0, -1); kbd.value = E.search.q; searchFrom(E.hist.length - 1); return true; }
+      if (k === "Escape" || k.startsWith("Arrow") || k === "Tab" || k === "Home" || k === "End" || ctrl) {
+        const m = E.hist[E.search.idx] || E.buf;
+        E.search = null;
+        setBuf(m);
+        return true;
+      }
+      return false; // typing goes to the query through input
+    }
+
+    if (k === "Enter" && !ev.shiftKey) { submit(); return true; }
+    if (k === "Tab") { if (!E.ask) complete(); return true; }
+    if (ctrl && k === "c") { interrupt(); return true; }
+    if (ctrl && k === "d") { if (!E.buf) { if (E.ask) answer(null); else note(DIM + "this terminal stays open; close the tab to leave" + R + "\n"); } else setBuf(E.buf.slice(0, E.cur) + E.buf.slice(E.cur + 1), E.cur); return true; }
+    if (ctrl && k === "l") { clearScreen(); return true; }
+    if (ctrl && k === "r") { if (!E.ask) { E.search = { q: "", idx: E.hist.length - 1 }; kbd.value = ""; render(); } return true; }
+    if ((ctrl && k === "a") || (k === "Home" && plain)) { setBuf(E.buf, 0); return true; }
+    if ((ctrl && k === "e") || (k === "End" && plain)) { acceptGhost() || setBuf(E.buf, E.buf.length); return true; }
+    if (ctrl && k === "b") { setBuf(E.buf, E.cur - 1); return true; }
+    if (ctrl && k === "f") { if (!acceptGhost()) setBuf(E.buf, E.cur + 1); return true; }
+    if (k === "ArrowRight" && plain && E.cur === E.buf.length) { return acceptGhost(); }
+    if ((alt && (k === "b" || k === "ArrowLeft")) || (ctrl && k === "ArrowLeft")) { setBuf(E.buf, wordLeft(E.buf, E.cur)); return true; }
+    if ((alt && (k === "f" || k === "ArrowRight")) || (ctrl && k === "ArrowRight")) { if (E.cur === E.buf.length) acceptGhostWord(); else setBuf(E.buf, wordRight(E.buf, E.cur)); return true; }
+    if ((ctrl && k === "w") || (alt && k === "Backspace") || (ctrl && k === "Backspace")) { const s = wordLeft(E.buf, E.cur); E.kill = E.buf.slice(s, E.cur); setBuf(E.buf.slice(0, s) + E.buf.slice(E.cur), s); return true; }
+    if (alt && k === "d") { const e = wordRight(E.buf, E.cur); E.kill = E.buf.slice(E.cur, e); setBuf(E.buf.slice(0, E.cur) + E.buf.slice(e), E.cur); return true; }
+    if (ctrl && k === "u") { E.kill = E.buf.slice(0, E.cur); setBuf(E.buf.slice(E.cur), 0); return true; }
+    if (ctrl && k === "k") { E.kill = E.buf.slice(E.cur); setBuf(E.buf.slice(0, E.cur), E.cur); return true; }
+    if (ctrl && k === "y") { setBuf(E.buf.slice(0, E.cur) + E.kill + E.buf.slice(E.cur), E.cur + E.kill.length); return true; }
+    if (ctrl && k === "t" && E.cur > 0 && E.buf.length > 1) { let i = E.cur === E.buf.length ? E.cur - 1 : E.cur; const b = E.buf; setBuf(b.slice(0, i - 1) + b[i] + b[i - 1] + b.slice(i + 1), i + 1); return true; }
+    if ((k === "ArrowUp" && plain) || (ctrl && k === "p")) { if (!E.ask) histMove(-1); return true; }
+    if ((k === "ArrowDown" && plain) || (ctrl && k === "n")) { if (!E.ask) histMove(1); return true; }
+    if (k === "Escape") { if (E.buf) setBuf(""); return true; }
+    if (ctrl && k === "\\") { toggleSide(); return true; }
+    return false;
+  }
+
+  function acceptGhost() {
+    const g = suggestion();
+    if (!g) return false;
+    setBuf(E.buf + g);
+    return true;
+  }
+  function acceptGhostWord() {
+    const g = suggestion();
+    if (!g) return;
+    const m = g.match(/^\s*\S+/);
+    setBuf(E.buf + (m ? m[0] : g));
+  }
+
+  // History: up and down walk the lines that start with what is typed.
+  function histMove(d) {
+    if (E.hpos === -1) { E.draft = E.buf; E.hprefix = E.buf; E.hpos = E.hist.length; }
+    let i = E.hpos;
+    for (;;) {
+      i += d;
+      if (i < 0) return;
+      if (i >= E.hist.length) { E.hpos = -1; setBuf(E.draft); return; }
+      if (E.hist[i].startsWith(E.hprefix) && E.hist[i] !== E.buf) break;
+    }
+    E.hpos = i;
+    const keep = E.hpos;
+    setBuf(E.hist[i]);
+    E.hpos = keep;
+  }
+
+  function searchFrom(i) {
+    const q = E.search.q;
+    while (i >= 0 && !(q && E.hist[i].includes(q))) i--;
+    if (i >= 0 || !q) E.search.idx = i;
+    render();
+  }
+
+  function remember(line) {
+    if (!line.trim() || line.startsWith(" ")) return;
+    E.hist = E.hist.filter((h) => h !== line);
+    E.hist.push(line);
+    if (E.hist.length > 1000) E.hist = E.hist.slice(-1000);
+    store.set("history", E.hist);
+  }
+
+  function clearScreen() { lines.textContent = ""; render(); }
+
+  // ---- completion
+  function commandAt(words) {
+    // the cclan command named by words, and how many of them it took
+    if (!S.tree) return { cmd: null, used: 0 };
+    let list = S.tree.commands, cmd = null, used = 0;
+    for (const w of words) {
+      if (w.startsWith("-")) { used++; continue; }
+      const next = list && list.find((c) => c.command.split(" ").pop() === w);
+      if (!next) break;
+      cmd = next; list = next.commands; used++;
+    }
+    return { cmd, used };
+  }
+
+  const VALUE_FLAGS = { node: "node", plan: "plan", from: "path", C: "dir", lang: "lang", services: "service", apps: "app", against: "rev" };
+  const CLAN_SUBS = [["--version", "clan's version"], ["machines list", "the federation's machines"], ["show", "the clan"], ["vars check", "are a machine's vars complete"], ["backups list", "a machine's backups"]];
+  const GIT_SUBS = [["log --oneline -n 20", "recent history"], ["status", "what changed"], ["diff", "unstaged changes"], ["show", "the last commit"], ["branch", "the branch"]];
+
+  async function candidates(toks, idx, word) {
+    // words of the current simple command, before the one being completed
+    let start = 0;
+    for (let i = 0; i < idx; i++) if (toks[i].t === "op") start = i + 1;
+    const before = toks.slice(start, idx).filter((t) => t.t === "w").map((t) => t.v);
+    const items = [];
+    const add = (name, desc, kind) => { if (name.startsWith(word)) items.push({ name, desc: desc || "", kind }); };
+    if (before.length === 0) {
+      for (const [n, b] of Object.entries(BUILTINS)) add(n, b.help, "bi");
+      add("cclan", "the cclan command", "cmd");
+      if (S.tree) for (const c of S.tree.commands) add(c.command, c.summary, "cmd");
+      if (hostOK()) for (const h of ["clan", "git", "nix"]) add(h, "on the host", "host");
+      return dedupe(items);
+    }
+    const head = before[0];
+    let words = head === "cclan" ? before.slice(1) : before;
+    if (head === "cclan" || kindOf(head) === "cmd") {
+      const prev = words[words.length - 1] || "";
+      const flagName = prev.replace(/^-+/, "").split("=")[0];
+      const { cmd, used } = commandAt(words);
+      if (prev.startsWith("-") && !prev.includes("=") && VALUE_FLAGS[flagName] && isValueFlag(cmd, flagName)) return valueItems(VALUE_FLAGS[flagName], word);
+      if (word.startsWith("-")) {
+        const flags = (cmd && cmd.flags || []).concat(S.tree ? S.tree.globals : []);
+        if (cmd && cmd.write) flags.push({ name: "write", usage: "carry it out; without it, only the plan" });
+        for (const f of flags) add("--" + f.name, f.usage, "flag");
+        return dedupe(items);
+      }
+      const subs = cmd ? cmd.commands : S.tree && used === 0 ? S.tree.commands : null;
+      if (subs && subs.length && (used === words.length)) for (const s of subs) add(s.command.split(" ").pop(), s.summary, "cmd");
+      if (cmd && /city|name|owner/.test(cmd.args || "")) for (const c of S.cities) add(c, "city", "city");
+      if (cmd && /node/.test(cmd.command) && S.info) for (const n of S.info.nodes || []) add(n.name, n.region || "node", "node");
+      if (cmd && cmd.command === "init") add("", "");
+      return dedupe(items);
+    }
+    if (head === "clan" && before.length === 1) { for (const [n, d] of CLAN_SUBS) add(n, d, "host"); return items; }
+    if (head === "git" && before.length === 1) { for (const [n, d] of GIT_SUBS) add(n, d, "host"); return items; }
+    if (head === "clan" && (before[1] === "vars" || before[1] === "backups") && before.length === 3) {
+      for (const n of (S.info && S.info.machines) || []) add(n, "machine", "node");
+    }
+    const b = BUILTINS[head];
+    if (b && b.args === "none") return [];
+    if (b && b.args === "builtin") { for (const n of Object.keys(BUILTINS)) add(n, BUILTINS[n].help, "bi"); return items; }
+    return pathItems(word, b && b.args === "dir");
+  }
+
+  function isValueFlag(cmd, name) {
+    const f = (cmd && cmd.flags || []).concat(S.tree ? S.tree.globals : []).find((x) => x.name === name);
+    return f && f.type === "string";
+  }
+
+  function valueItems(kind, word) {
+    const out = [];
+    const add = (n, d) => { if (n.startsWith(word)) out.push({ name: n, desc: d || "", kind: "val" }); };
+    const info = S.info || {};
+    if (kind === "node") for (const n of info.nodes || []) add(n.name, (n.region || "") + " " + n.cities + (n.capacity ? "/" + n.capacity : "") + " cities");
+    if (kind === "plan") { for (const p of Object.keys(info.presets || {})) add(p, (info.presets[p] || []).join(" ")); add("custom", "with --apps"); }
+    if (kind === "lang") for (const l of ["en", "de", "hi", "zh-TW", "zh-CN", "ja", "ko", "th", "es", "fr"]) add(l);
+    if (kind === "service") for (const s of info.services || []) add(s.id, s.name);
+    if (kind === "app") for (const a of info.apps || []) if (a.status !== "base") add(a.id, a.name);
+    if (kind === "rev") for (const r of ["HEAD", "HEAD~1", "origin/main"]) add(r);
+    if (kind === "path" || kind === "dir") return pathItems(word, kind === "dir");
+    return out;
+  }
+
+  async function pathItems(word, dirsOnly) {
+    if (!worker) return [];
+    const slash = word.lastIndexOf("/");
+    const dirPart = slash >= 0 ? word.slice(0, slash + 1) : "";
+    const base = slash >= 0 ? word.slice(slash + 1) : word;
+    let entries;
+    try { entries = await fsop("ls", { path: abs(dirPart.replace(/^~(?=\/|$)/, S.mount) || ".") }); } catch (e) { return []; }
+    return entries.filter((e) => e.name.startsWith(base) && (!dirsOnly || e.dir) && (base.startsWith(".") || !e.name.startsWith(".")))
+      .map((e) => ({ name: dirPart + e.name + (e.dir ? "/" : ""), desc: e.dir ? "dir" : size(e.size), kind: e.dir ? "dir" : "file", dir: e.dir }));
+  }
+
+  function dedupe(items) {
+    const seen = new Set();
+    return items.filter((i) => i.name && !seen.has(i.name) && seen.add(i.name));
+  }
+
+  const quoteWord = (s) => /^[A-Za-z0-9._:\/@+,=~-]*$/.test(s) ? s : "'" + s.replace(/'/g, "'\\''") + "'";
+
+  async function complete() {
+    const toks = lex(E.buf.slice(0, E.cur));
+    let idx = toks.length, word = "", start = E.cur;
+    const last = toks[toks.length - 1];
+    if (last && last.t === "w") { idx = toks.length - 1; word = last.v; start = last.st; }
+    const items = await candidates(lex(E.buf.slice(0, E.cur)), idx, word);
+    if (!items.length) return;
+    const end = E.cur;
+    if (items.length === 1) {
+      const it = items[0];
+      const ins = quoteWord(it.name) + (it.dir ? "" : " ");
+      setBuf(E.buf.slice(0, start) + ins + E.buf.slice(end), start + ins.length);
+      return;
+    }
+    // the longest common prefix first, the menu when there is none to add
+    let pre = items[0].name;
+    for (const it of items) while (!it.name.startsWith(pre)) pre = pre.slice(0, -1);
+    if (pre.length > word.length) {
+      const ins = quoteWord(pre);
+      setBuf(E.buf.slice(0, start) + ins + E.buf.slice(end), start + ins.length);
+      return;
+    }
+    E.comp = { items, sel: -1, start, end, orig: E.buf, origCur: E.cur };
+    showMenu();
+    moveMenu(1);
+  }
+
+  function showMenu() {
+    menu.innerHTML = "";
+    E.comp.items.forEach((it, i) => {
+      const d = document.createElement("div");
+      d.setAttribute("role", "option");
+      d.innerHTML = "<b>" + esc(it.name) + "</b><span>" + esc(it.desc || "") + "</span>";
+      d.addEventListener("mousedown", (ev) => { ev.preventDefault(); E.comp.sel = i; acceptMenu(); });
+      menu.appendChild(d);
+    });
+    menu.hidden = false;
+    const c = ed.querySelector(".cur") || ed;
+    const r = c.getBoundingClientRect(), s = screen.getBoundingClientRect();
+    const left = Math.min(r.left - s.left, s.width - 240);
+    menu.style.left = Math.max(8, left) + "px";
+    menu.style.top = (r.bottom - s.top + screen.scrollTop + 4) + "px";
+    const mh = menu.offsetHeight;
+    if (r.bottom + mh + 8 > s.bottom && r.top - mh - 8 > s.top) menu.style.top = (r.top - s.top + screen.scrollTop - mh - 4) + "px";
+    else if (r.bottom + mh + 8 > s.bottom) screen.scrollTop += r.bottom + mh + 8 - s.bottom;
+  }
+
+  function moveMenu(d) {
+    const c = E.comp, n = c.items.length;
+    c.sel = (c.sel + d + n) % n;
+    [...menu.children].forEach((el, i) => el.classList.toggle("on", i === c.sel));
+    const el = menu.children[c.sel];
+    if (el) {
+      if (el.offsetTop < menu.scrollTop) menu.scrollTop = el.offsetTop;
+      else if (el.offsetTop + el.offsetHeight > menu.scrollTop + menu.clientHeight) menu.scrollTop = el.offsetTop + el.offsetHeight - menu.clientHeight;
+    }
+    const it = c.items[c.sel];
+    const ins = quoteWord(it.name);
+    E.buf = c.orig.slice(0, c.start) + ins + c.orig.slice(c.end);
+    E.cur = c.start + ins.length;
+    kbd.value = E.buf;
+    render();
+  }
+
+  function acceptMenu() {
+    const c = E.comp;
+    if (!c) return;
+    const it = c.items[Math.max(0, c.sel)];
+    const ins = quoteWord(it.name) + (it.dir ? "" : " ");
+    closeMenu();
+    setBuf(c.orig.slice(0, c.start) + ins + c.orig.slice(c.end), c.start + ins.length);
+  }
+
+  function closeMenu() { if (E.comp) { E.comp = null; menu.hidden = true; } }
+
+  // ================================================================ running
+  let current = null; // {cancel()}
+
+  function interrupt() {
+    if (E.ask) { answer(null); return; }
+    if (current) { current.cancel(); return; }
+    const b = block(E.buf + "^C");
+    b.done(0);
+    setBuf("");
+  }
+
+  // ask puts a question on the command line and waits for the answer.
+  function ask(prompt, io) {
+    return new Promise((resolve) => {
+      E.ask = { prompt, resolve, io };
+      setBuf("");
+      render();
+      toBottom();
+    });
+  }
+  function answer(v) {
+    const a = E.ask;
+    E.ask = null;
+    if (a.io) a.io.write(1, ORANGE + a.prompt + R + (v === null ? "^C" : v) + "\n");
+    setBuf("");
+    a.resolve(v);
+  }
+
+  function submit(text) {
+    closeMenu();
+    if (E.ask) { answer(text !== undefined ? text : E.buf); return; }
+    const line = text !== undefined ? text : E.buf;
+    E.hpos = -1;
+    if (E.busy) { E.queue.push(line); setBuf(""); return; }
+    setBuf("");
+    runLine(line);
+  }
+
+  // runLine runs one command line and then whatever was typed meanwhile.
+  async function runLine(line) {
+    remember(line);
+    if (!line.trim()) { const b = block(""); b.done(); return { code: E.lastExit }; }
+    E.busy = true;
+    render();
+    let res = { code: 0 };
+    try { res = await shell(line); } catch (e) { note(RED + "error: " + R + e.message + "\n"); res = { code: 1 }; }
+    E.lastExit = res.code;
+    E.busy = false;
+    render();
+    toBottom();
+    if (E.queue.length) setTimeout(() => runLine(E.queue.shift()), 0);
+    else if (afterRun) afterRun();
+    return res;
+  }
+  let afterRun = null;
+
+  // ---- the shell: ; && || | > >>
+  function parse(line) {
+    const toks = lex(line);
+    const list = [];  // [{op, pipeline: [{argv, redirect}]}]
+    let pipeline = [], argv = [], redirect = null, op = ";", expectFile = null;
+    const endCmd = () => {
+      if (argv.length || redirect) pipeline.push({ argv, redirect });
+      argv = []; redirect = null;
+    };
+    for (const t of toks) {
+      if (t.t === "ws") continue;
+      if (t.t === "w") {
+        if (t.open) throw new Error("the line ends inside a quote");
+        if (expectFile) { redirect = { file: t.v, append: expectFile === ">>" }; expectFile = null; continue; }
+        argv.push(t.v === "$?" ? String(E.lastExit) : t.v);
         continue;
       }
-      if (!parts[i]) continue;
-      const style = [];
-      if (fg) style.push("color:rgb(" + fg.join(",") + ")");
-      if (bg) style.push("background:rgb(" + bg.join(",") + ")");
-      if (bold) style.push("font-weight:700");
-      const isCmd = fg && fg[0] === 238 && fg[1] === 111 && fg[2] === 248;
-      const content = esc(parts[i]);
-      html += style.length ? '<span' + (isCmd ? ' class="cmd" tabindex="0"' : "") + ' style="' + style.join(";") + '">' + content + "</span>" : content;
+      if (t.s === ">" || t.s === ">>") { expectFile = t.s; continue; }
+      if (expectFile) throw new Error("a file name must follow " + expectFile);
+      if (t.s === "|") { if (!argv.length) throw new Error("nothing before |"); endCmd(); continue; }
+      endCmd();
+      if (pipeline.length) list.push({ op, pipeline });
+      else if (t.s !== ";") throw new Error("nothing before " + t.s);
+      pipeline = []; op = t.s;
     }
-    return html;
+    if (expectFile) throw new Error("a file name must follow " + expectFile);
+    endCmd();
+    if (pipeline.length) list.push({ op, pipeline });
+    return list;
   }
 
-  function print(line, result) {
-    const div = document.createElement("div");
-    div.className = "entry";
-    div.innerHTML = '<span class="prompt">$ cclan ' + esc(line) + "</span>\n" + ansi(result.out || "");
-    if (result.deploy) div.appendChild(deployBox(result.deploy));
-    $("out").appendChild(div);
-    $("out").scrollTop = $("out").scrollHeight;
-    return div;
+  async function shell(line) {
+    let list;
+    const b = block(line);
+    const t0 = performance.now();
+    try { list = parse(line); } catch (e) {
+      b.write(2, RED + "ccsh: " + R + e.message + "\n");
+      b.done(2, undefined);
+      return { code: 2 };
+    }
+    let code = 0, where = new Set(), cancelled = false;
+    current = { cancel() { cancelled = true; if (this.inner) this.inner(); } };
+    try {
+      for (const { op, pipeline } of list) {
+        if (cancelled) break;
+        if (op === "&&" && code !== 0) continue;
+        if (op === "||" && code === 0) continue;
+        let input = null;
+        for (let i = 0; i < pipeline.length; i++) {
+          const { argv, redirect } = pipeline[i];
+          const lastStage = i === pipeline.length - 1;
+          const captured = !lastStage || !!redirect;
+          let buf = "";
+          const io = {
+            stdin: input, piped: captured, block: b,
+            write: captured ? (fd, s) => { if (fd === 1) buf += s; else b.write(2, s); } : (fd, s) => b.write(fd, s),
+            onCancel(f) { current.inner = f; },
+            where(w) { where.add(w); },
+          };
+          if (!argv.length) { code = 0; }
+          else code = await exec(argv, io);
+          current.inner = null;
+          if (redirect) {
+            try { await writeFileFromShell(redirect.file, buf, redirect.append); }
+            catch (e) { b.write(2, RED + "ccsh: " + R + e.message + "\n"); code = 1; }
+          }
+          input = buf;
+          if (cancelled) { code = 130; break; }
+        }
+      }
+    } finally { current = null; }
+    if (cancelled) b.write(2, DIM + "^C" + R + "\n");
+    const w = where.has("host") ? "host" : where.has("browser") ? "browser" : "";
+    b.done(code, performance.now() - t0, w);
+    return { code };
   }
 
-  // ---- Deploying: only after a plan was shown, and only that plan.
-  function deployBox(offer) {
+  async function exec(argv, io) {
+    const [name, ...args] = argv;
+    if (BUILTINS[name] && name !== "help") return BUILTINS[name].run(args, io);
+    if (name === "help" && args.length === 0) return BUILTINS.help.run(args, io);
+    if (name === "cclan") return cclan(args, io);
+    if (kindOf(name) === "cmd" || name.startsWith("-")) return cclan(argv, io);
+    if (HOSTPROGS.has(name)) return hostProgram(name, args, io);
+    io.write(2, RED + "ccsh: command not found: " + R + name + "\n");
+    const near = closest(name, topNames().concat(Object.keys(BUILTINS), ["cclan", "clan", "git"]));
+    if (near) io.write(2, "did you mean " + FUCHSIA + near + R + "?\n");
+    return 127;
+  }
+
+  function closest(w, names) {
+    let best = "", bd = 3;
+    for (const n of names) {
+      const d = lev(w, n);
+      if (d < bd) { bd = d; best = n; }
+    }
+    return best;
+  }
+  function lev(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+
+  // ---- cclan: in the browser when it can, on the host when it must
+  const HOST_ONLY = new Set(["doctor", "ssh", "web"]);
+
+  function route(args) {
+    const words = [];
+    let write = false;
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i];
+      if (a === "--write" || a === "-write") write = true;
+      else if (a === "-C" || a === "--C" || a === "--dir" || /^--?(C|dir)=/.test(a)) return { where: "host", key: "", pos: [], write };
+      else if (a === "--now" || a === "-now") i++;
+      else if (!a.startsWith("-")) words.push(a);
+    }
+    const { cmd, used } = commandAt(words);
+    const key = cmd ? cmd.command : "";
+    const pos = words.slice(used);
+    if (!S.local) return { where: "host", key, pos, write };
+    if (S.mode === "local") return { where: "browser", key, pos, write };
+    if (key === "up" && write && S.info && S.info.deploy) return { where: "deploy", key, pos, write };
+    // the plan of one city is what the Deploy button confirms: the host makes it
+    if (key === "up" && pos.length === 1 && S.info && S.info.deploy) return { where: "host", key, pos, write };
+    if (write || (cmd && (cmd.network || cmd.input)) || HOST_ONLY.has(key.split(" ")[0])) return { where: "host", key, pos, write };
+    return { where: "browser", key, pos, write };
+  }
+
+  async function cclan(args, io) {
+    const r = route(args);
+    if (r.where === "browser") {
+      io.where("browser");
+      const res = await wasmRun(args, io);
+      if (r.write) afterWrite();
+      return res.code;
+    }
+    if (r.where === "deploy") { io.where("host"); return deploy(r, io); }
+    io.where("host");
+    return remote(args, io, r);
+  }
+
+  // remote runs a command line on the `cclan web` server.
+  async function remote(args, io, r) {
+    let res;
+    try {
+      res = await api("api/run", { line: args.map(quoteWord).join(" "), stdin: io.stdin || "" });
+    } catch (e) {
+      io.write(2, RED + "error: " + R + e.message + "\n");
+      return 1;
+    }
+    let out = res.out || "";
+    if (io.piped) out = out.replace(/\x1b\[[0-9;]*m/g, "");
+    io.write(1, out);
+    if (res.deploy && !io.piped) offerBox(io.block, res.deploy);
+    if (r && r.write && res.code === 0) await afterWrite();
+    return res.code;
+  }
+
+  async function afterWrite() {
+    await resync();
+    await refresh();
+  }
+
+  // ---- deploying: the plan, a confirmation typed here, then the host
+  async function deploy(r, io) {
+    if (r.pos.length !== 1) {
+      io.write(2, RED + "error: " + R + "the page deploys one city at a time: " + FUCHSIA + "up <city> --write" + R + "\n");
+      return 2;
+    }
+    const city = r.pos[0];
+    let res;
+    try { res = await api("api/run", { line: "up " + quoteWord(city), stdin: "" }); } catch (e) { io.write(2, RED + "error: " + R + e.message + "\n"); return 1; }
+    io.write(1, res.out || "");
+    if (res.code !== 0) return res.code;
+    const off = res.deploy;
+    if (!off) {
+      io.write(2, ORANGE + "this page may not deploy (" + city + ")" + R + ": the operator starts " + FUCHSIA + "cclan web --allow-deploy" + R + "\n");
+      return 1;
+    }
+    if (off.blocked) { io.write(2, ORANGE + "not deployable from here: " + R + off.blocked + "\n"); return 3; }
+    flushNow();
+    const typed = await ask("deploy (" + city + "), " + off.steps.length + " steps on the host? type " + city + " to confirm: ", io);
+    if (typed === null || typed.trim() !== city) { io.write(2, DIM + "not deployed" + R + "\n"); return 1; }
+    let job;
+    try { job = await api("api/deploy", { city, plan: off.plan }); } catch (e) { io.write(2, RED + "error: " + R + e.message + "\n"); return 1; }
+    return followJob(job, io);
+  }
+
+  function offerBox(b, offer) {
     const box = document.createElement("div");
     box.className = "deploybox";
     if (offer.blocked) {
       box.classList.add("blocked");
       box.innerHTML = "<p>Not deployable from here: " + esc(offer.blocked) + ".</p>";
-      return box;
+    } else {
+      box.innerHTML = "<p>Deploy <strong>(" + esc(offer.city) + ")</strong>: the " + offer.steps.length +
+        " steps above run on the host as <code>cclan up " + esc(offer.city) + " --write --no-input</code>, plan <code>" + esc(offer.plan) +
+        "</code>. If anything changed since this plan, the deploy is refused. Typing <code>up " + esc(offer.city) + " --write</code> does the same.</p>";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "danger";
+      btn.textContent = "Deploy " + offer.city;
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        let job;
+        try { job = await api("api/deploy", { city: offer.city, plan: offer.plan }); }
+        catch (e) { btn.disabled = false; note(RED + "error: " + R + e.message + "\n"); return; }
+        btn.textContent = "Deploying";
+        const jb = block("up " + offer.city + " --write --no-input");
+        const code = await followJob(job, { write: jb.write, block: jb });
+        jb.done(code, undefined, "host");
+        btn.textContent = code === 0 ? "Deployed" : "Deploy stopped";
+      });
+      box.appendChild(btn);
     }
-    box.innerHTML = "<p>Deploy <strong>(" + esc(offer.city) + ")</strong>: the " + offer.steps.length +
-      " steps above run from this cclan web, on the operator's computer, as <code>cclan up " + esc(offer.city) + " --write --no-input</code>, with plan <code>" + esc(offer.plan) +
-      "</code>. If anything changed since this plan, the deploy is refused.</p>";
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "danger";
-    b.textContent = "Deploy " + offer.city;
-    b.addEventListener("click", async () => {
-      b.disabled = true;
-      try {
-        const job = await api("/api/deploy", { city: offer.city, plan: offer.plan });
-        b.textContent = "Deploying";
-        follow(job, (code) => { b.textContent = code === 0 ? "Deployed" : "Deploy stopped"; });
-      } catch (e) {
-        b.disabled = false;
-        print("up " + offer.city + " --write", { out: "\x1b[38;2;237;86;122merror:\x1b[0m " + e.message + "\n" });
-      }
-    });
-    box.appendChild(b);
-    return box;
+    b.el.appendChild(box);
   }
 
   let following = "";
-  function follow(job, done) {
-    if (following === job.id) return;
+  async function followJob(job, io) {
+    if (following === job.id) return 0;
     following = job.id;
-    const div = print("up " + job.city + " --write --no-input", { out: "" });
-    div.classList.add("joblog");
-    const log = document.createElement("span");
-    const state = document.createElement("div");
-    state.className = "jobstate";
-    div.appendChild(log);
-    div.appendChild(state);
-    let next = 0;
-    const tick = async () => {
+    io.block.el.classList.add("job");
+    let next = 0, detached = false;
+    if (current) current.inner = () => { detached = true; };
+    for (;;) {
       let j;
-      try { j = await api("/api/jobs/" + job.id + "?from=" + next); }
-      catch (e) { state.textContent = "lost the deploy log: " + e.message; return; }
+      try { j = await api("api/jobs/" + job.id + "?from=" + next); }
+      catch (e) { io.write(2, RED + "lost the deploy log: " + R + e.message + "\n"); following = ""; return 1; }
       next = j.next;
-      if (j.out) log.innerHTML += ansi(j.out);
-      const out = $("out");
-      out.scrollTop = out.scrollHeight;
-      if (!j.done) {
-        state.textContent = "deploying, started by the " + j.who + " at " + new Date(j.started).toLocaleTimeString();
-        setTimeout(tick, 1000);
-        return;
+      if (j.out) io.write(1, j.out);
+      if (j.done) {
+        following = "";
+        io.block.el.classList.add(j.code === 0 ? "ok" : "bad");
+        io.write(2, (j.code === 0 ? GREEN + "deployed" : j.code === 3 ? ORANGE + "stopped: a person must run this on a terminal" : RED + "failed") + R + " (exit " + j.code + ")\n");
+        refresh();
+        return j.code;
       }
-      div.classList.add(j.code === 0 ? "ok" : "bad");
-      state.textContent = j.code === 0 ? "deployed (exit 0)" : j.code === 3 ? "stopped: a person must run this on a terminal (exit 3)" : "failed (exit " + j.code + ")";
-      following = "";
-      if (done) done(j.code);
-      refreshInfo();
-    };
-    tick();
+      if (detached) { following = ""; io.write(2, DIM + "the deploy goes on on the host; " + R + FUCHSIA + "jobs" + R + DIM + " follows it again" + R + "\n"); return 130; }
+      await new Promise((ok) => setTimeout(ok, 700));
+    }
   }
 
-  async function runLine(line, opts) {
+  // ---- programs on the host: clan, git, nix
+  const hostOK = () => S.mode === "server" && S.info && S.info.role === "operator";
+
+  async function hostProgram(name, args, io) {
+    if (!hostOK()) {
+      io.write(2, ORANGE + name + R + " runs on the machine that holds the keys. " + (S.mode === "local"
+        ? "This page lives only in your browser; run " + FUCHSIA + "cclan web" + R + " in your federation and open the address it prints, and " + name + " runs there for this terminal.\n"
+        : "It runs for the operator's page only.\n"));
+      return 127;
+    }
+    io.where("host");
+    const ctl = new AbortController();
+    io.onCancel(() => ctl.abort());
+    let res;
     try {
-      const r = await api("/api/run", { line: line, stdin: "" });
-      if (!(opts && opts.quiet)) print(line, r);
-      return r;
-    } catch (e) {
-      print(line, { out: "\x1b[38;2;237;86;122merror:\x1b[0m " + e.message + "\n" });
-      return { code: 1, out: "" };
+      res = await fetch("api/exec", { method: "POST", headers: { "Content-Type": "application/json", "X-CClan-Token": token }, body: JSON.stringify({ name, args }), signal: ctl.signal });
+    } catch (e) { io.write(2, RED + name + ": " + R + e.message + "\n"); return 130; }
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({ error: res.statusText }));
+      io.write(2, RED + "error: " + R + (j.error || res.statusText) + "\n");
+      return 126;
     }
+    const reader = res.body.getReader(), td = new TextDecoder();
+    let buf = "", code = 0;
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (value) buf += td.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          const l = JSON.parse(buf.slice(0, i));
+          buf = buf.slice(i + 1);
+          if (l.o) io.write(1, io.piped ? l.o.replace(/\x1b\[[0-9;]*m/g, "") : l.o);
+          if (l.e) io.write(2, l.e);
+          if (l.error) io.write(2, RED + l.error + R + "\n");
+          if (l.exit !== undefined) code = l.exit;
+        }
+        if (done) break;
+      }
+    } catch (e) { io.write(2, DIM + "^C, the host stops " + name + R + "\n"); return 130; }
+    return code;
   }
 
-  $("prompt").addEventListener("submit", (ev) => {
+  // ================================================================ builtins
+  const abs = (p) => {
+    if (!p || p === "~") return S.mount;
+    if (p.startsWith("~/")) p = S.mount + p.slice(1);
+    const parts = (p.startsWith("/") ? p : S.cwd + "/" + p).split("/");
+    const out = [];
+    for (const x of parts) { if (!x || x === ".") continue; if (x === "..") out.pop(); else out.push(x); }
+    return "/" + out.join("/");
+  };
+  const size = (n) => n < 1024 ? n + " B" : n < 1 << 20 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB";
+  const needFS = (io) => { if (!worker) { io.write(2, ORANGE + "this page has no file system: the operator's page runs cclan in the browser" + R + "\n"); return false; } return true; };
+  const readOnly = (io, what) => {
+    if (S.mode === "server") {
+      io.write(2, ORANGE + what + R + ": this is a copy of the repository on the host, for reading; change it with cclan commands, which run there\n");
+      return true;
+    }
+    return false;
+  };
+  // opts reads single-letter flags; those in valued take a number after them.
+  function opts(args, known, valued) {
+    const o = {}, rest = [];
+    valued = valued || "";
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i];
+      if (rest.length === 0 && /^-[a-zA-Z0-9]+$/.test(a) && [...a.slice(1)].every((c) => known.includes(c) || /\d/.test(c))) {
+        if (/^-\d+$/.test(a) && valued) { o[valued[0]] = parseInt(a.slice(1), 10); continue; }
+        for (const c of a.slice(1)) {
+          if (valued.includes(c)) o[c] = parseInt(args[++i], 10); else o[c] = true;
+        }
+      } else rest.push(a);
+    }
+    return [o, rest];
+  }
+  async function inputOf(files, io) {
+    if (!files.length) return io.stdin || "";
+    let out = "";
+    for (const f of files) out += await fsop("read", { path: abs(f) });
+    return out;
+  }
+  async function writeFileFromShell(file, text, append) {
+    if (S.mode === "server") throw new Error(file + ": this copy of the repository is read only; the host holds it");
+    if (append) { try { text = (await fsop("read", { path: abs(file) })) + text; } catch (e) {} }
+    await fsop("write", { path: abs(file), text });
+  }
+
+  // Colors for files cat shows on the terminal: TOML and JSON.
+  function colorize(name, text) {
+    if (/\.toml$/.test(name)) {
+      return text.split("\n").map((l) => {
+        if (/^\s*#/.test(l)) return "<span class=tc>" + esc(l) + "</span>";
+        if (/^\s*\[/.test(l)) return "<span class=th>" + esc(l) + "</span>";
+        const m = l.match(/^(\s*[A-Za-z0-9_.-]+)(\s*=\s*)(.*)$/);
+        if (m) return "<span class=tk>" + esc(m[1]) + "</span>" + esc(m[2]) + valueHtml(m[3]);
+        return esc(l);
+      }).join("\n");
+    }
+    if (/\.json$/.test(name)) {
+      return esc(text).replace(/(&quot;(?:[^&\\]|\\.|&(?!quot;))*&quot;)(\s*:)?|\b(true|false|null)\b|-?\b\d+(\.\d+)?\b/g, (m, s, colon, kw) =>
+        s ? (colon ? "<span class=tk>" + s + "</span>" + colon : "<span class=ts>" + s + "</span>") : "<span class=tn>" + m + "</span>");
+    }
+    return null;
+  }
+  function valueHtml(v) {
+    return esc(v).replace(/(&quot;(?:[^&\\]|\\.|&(?!quot;))*&quot;)|(#.*$)|\b(true|false)\b|\b\d[\d-:T.]*\b/g, (m, s, c) =>
+      s ? "<span class=ts>" + s + "</span>" : c ? "<span class=tc>" + c + "</span>" : "<span class=tn>" + m + "</span>");
+  }
+  function html(io, h) {
+    flushNow();
+    const div = document.createElement("div");
+    div.innerHTML = h;
+    io.block.out.el.appendChild(div);
+  }
+
+  const B = (help, args, run) => ({ help, args, run });
+  Object.assign(BUILTINS, {
+    help: B("this help, and the keys", "builtin", async (args, io) => {
+      io.write(1, BOLD + "ccsh" + R + ", the shell of cclan web. " + DIM + "cclan runs " + (S.local ? "in this browser, as WebAssembly, on a copy of the repository" : "on the server") + R + "\n\n");
+      io.write(1, BOLD + "cclan" + R + "\n  " + FUCHSIA + "cclan" + R + "                 the commands; " + FUCHSIA + "city ls" + R + " is short for " + FUCHSIA + "cclan city ls" + R + "\n");
+      io.write(1, "  " + FUCHSIA + "clan" + R + ", " + FUCHSIA + "git" + R + "             run on the host, for the operator: " + FUCHSIA + "clan machines list" + R + ", " + FUCHSIA + "git log" + R + "\n\n");
+      io.write(1, BOLD + "builtins" + R + "\n");
+      for (const [n, b] of Object.entries(BUILTINS)) io.write(1, "  " + n.padEnd(22) + DIM + b.help + R + "\n");
+      io.write(1, "\n" + BOLD + "shell" + R + "\n  a | b   a ; b   a && b   a || b   a > file   a >> file   $?\n\n");
+      io.write(1, BOLD + "keys" + R + "\n");
+      const keys = [["Tab", "complete: commands, flags, cities, nodes, files; again for the menu"], ["→  ctrl-f  End", "take the grey suggestion from history"], ["alt-f", "take one word of it"],
+        ["↑ ↓", "history, of lines that start with what is typed"], ["ctrl-r", "search history"], ["ctrl-c", "stop the command (a deploy goes on on the host)"],
+        ["ctrl-a  ctrl-e", "start, end of line"], ["alt-b  alt-f", "word left, right"], ["ctrl-w  alt-d", "delete word left, right"], ["ctrl-u  ctrl-k  ctrl-y", "cut before, after, paste"],
+        ["ctrl-l", "clear the screen"], ["ctrl-\\", "show or hide the form"], ["click a command", "it goes on the command line"]];
+      for (const [k, d] of keys) io.write(1, "  " + ORANGE + k.padEnd(22) + R + d + "\n");
+      return 0;
+    }),
+    clear: B("clear the screen", "none", async () => { lines.textContent = ""; return 0; }),
+    cd: B("change directory; ~ is the federation", "dir", async (args, io) => {
+      if (!needFS(io)) return 1;
+      let to = args[0] === "-" ? (S.oldcwd || S.cwd) : abs(args[0] || "~");
+      try {
+        const st = await fsop("stat", { path: to });
+        if (!st.dir) throw new Error("not a directory");
+      } catch (e) { io.write(2, "cd: " + (args[0] || "~") + ": no such directory\n"); return 1; }
+      S.oldcwd = S.cwd; S.cwd = to;
+      return 0;
+    }),
+    pwd: B("print the directory", "none", async (args, io) => { io.write(1, S.cwd + "\n"); return 0; }),
+    ls: B("list files: -l long, -a all", "path", async (args, io) => {
+      if (!needFS(io)) return 1;
+      const [o, rest] = opts(args, "la1");
+      const paths = rest.length ? rest : ["."];
+      let code = 0;
+      for (const p of paths) {
+        let es;
+        try { es = await fsop("ls", { path: abs(p) }); } catch (e) { io.write(2, "ls: " + p + ": no such file or directory\n"); code = 1; continue; }
+        es = es.filter((e) => o.a || !e.name.startsWith("."));
+        if (paths.length > 1) io.write(1, p + ":\n");
+        if (io.piped || o["1"]) { for (const e of es) io.write(1, e.name + "\n"); continue; }
+        if (o.l) {
+          for (const e of es) {
+            const t = new Date(e.mtime);
+            io.write(1, (e.dir ? "d" : "-") + (e.dir ? "rwxr-xr-x" : "rw-r--r--") + "  " + (e.dir ? e.size + " entries" : size(e.size)).padStart(11) + "  " +
+              t.toISOString().slice(0, 16).replace("T", " ") + "  " + (e.dir ? PURPLE + BOLD + e.name + "/" + R : (/\.json$/.test(e.name) ? ORANGE : "") + e.name + R) + "\n");
+          }
+          continue;
+        }
+        const w = Math.max(8, ...es.map((e) => e.name.length + (e.dir ? 1 : 0))) + 1;
+        html(io, '<div class="grid" style="--w:' + w + 'ch">' + es.map((e) =>
+          '<span class="' + (e.dir ? "lsd" : /\.json$/.test(e.name) ? "lsj" : "lst") + '">' + esc(e.name) + (e.dir ? "/" : "") + "</span>").join("") + "</div>");
+      }
+      return code;
+    }),
+    cat: B("show files, colored", "path", async (args, io) => {
+      if (!args.length) { io.write(1, io.stdin || ""); return 0; }
+      if (!needFS(io)) return 1;
+      let code = 0;
+      for (const f of args) {
+        let t;
+        try { t = await fsop("read", { path: abs(f) }); } catch (e) { io.write(2, "cat: " + f + ": " + (/EISDIR/.test(e.message) ? "is a directory" : "no such file") + "\n"); code = 1; continue; }
+        const h = io.piped ? null : colorize(f, t);
+        if (h !== null) html(io, '<pre class="o">' + h + "</pre>");
+        else io.write(1, t);
+      }
+      return code;
+    }),
+    tree: B("the files under a directory", "dir", async (args, io) => {
+      if (!needFS(io)) return 1;
+      const root = abs(args[0] || ".");
+      let n = 0;
+      const walk = async (p, pre) => {
+        const es = (await fsop("ls", { path: p })).filter((e) => !e.name.startsWith("."));
+        for (let i = 0; i < es.length; i++) {
+          const e = es[i], lastOne = i === es.length - 1;
+          io.write(1, pre + (lastOne ? "└── " : "├── ") + (e.dir && !io.piped ? PURPLE + BOLD + e.name + R : e.name) + "\n");
+          n++;
+          if (e.dir) await walk(p + "/" + e.name, pre + (lastOne ? "    " : "│   "));
+        }
+      };
+      io.write(1, (io.piped ? "" : PURPLE + BOLD) + (args[0] || ".") + R + "\n");
+      try { await walk(root, ""); } catch (e) { io.write(2, "tree: " + (args[0] || ".") + ": no such directory\n"); return 1; }
+      io.write(1, DIM + n + " entries" + R + "\n");
+      return 0;
+    }),
+    echo: B("print the words", "path", async (args, io) => { io.write(1, args.join(" ") + "\n"); return 0; }),
+    head: B("the first lines: -n N", "path", async (args, io) => {
+      const [o, rest] = opts(args, "n", "n");
+      const t = await inputOf(rest, io).catch((e) => { io.write(2, "head: " + e.message + "\n"); return null; });
+      if (t === null) return 1;
+      io.write(1, t.split("\n").slice(0, o.n || 10).join("\n") + "\n");
+      return 0;
+    }),
+    tail: B("the last lines: -n N", "path", async (args, io) => {
+      const [o, rest] = opts(args, "n", "n");
+      const t = await inputOf(rest, io).catch((e) => { io.write(2, "tail: " + e.message + "\n"); return null; });
+      if (t === null) return 1;
+      const ls = t.replace(/\n$/, "").split("\n");
+      io.write(1, ls.slice(-(o.n || 10)).join("\n") + "\n");
+      return 0;
+    }),
+    grep: B("lines that match: -i -v -n -c", "path", async (args, io) => {
+      const [o, rest] = opts(args, "ivnc");
+      if (!rest.length) { io.write(2, "usage: grep [-ivnc] pattern [file...]\n"); return 2; }
+      let re;
+      try { re = new RegExp(rest[0], o.i ? "i" : ""); } catch (e) { io.write(2, "grep: " + e.message + "\n"); return 2; }
+      const reG = new RegExp(re.source, o.i ? "gi" : "g");
+      const files = rest.slice(1);
+      let n = 0;
+      const one = (text, label) => {
+        text.replace(/\n$/, "").split("\n").forEach((l, i) => {
+          const plain = l.replace(/\x1b\[[0-9;]*m/g, "");
+          if (re.test(plain) === !!o.v) return;
+          n++;
+          if (o.c) return;
+          const shown = io.piped || o.v ? plain : plain.replace(reG, (m) => (m ? RED + BOLD + m + R : m));
+          io.write(1, (label ? PURPLE + label + R + ":" : "") + (o.n ? GREEN + (i + 1) + R + ":" : "") + shown + "\n");
+        });
+      };
+      if (!files.length) one(io.stdin || "", "");
+      for (const f of files) {
+        try { one(await fsop("read", { path: abs(f) }), files.length > 1 ? f : ""); } catch (e) { io.write(2, "grep: " + f + ": no such file\n"); }
+      }
+      if (o.c) io.write(1, n + "\n");
+      return n ? 0 : 1;
+    }),
+    wc: B("count lines, words, bytes: -l", "path", async (args, io) => {
+      const [o, rest] = opts(args, "l");
+      const t = await inputOf(rest, io).catch(() => null);
+      if (t === null) { io.write(2, "wc: no such file\n"); return 1; }
+      const l = (t.match(/\n/g) || []).length;
+      io.write(1, o.l ? l + "\n" : l + " " + (t.split(/\s+/).filter(Boolean).length) + " " + new TextEncoder().encode(t).length + "\n");
+      return 0;
+    }),
+    history: B("what was typed; -c forgets it", "none", async (args, io) => {
+      if (args[0] === "-c") { E.hist = []; store.set("history", []); return 0; }
+      E.hist.forEach((h, i) => io.write(1, DIM + String(i + 1).padStart(5) + R + "  " + h + "\n"));
+      return 0;
+    }),
+    mkdir: B("make a directory: -p", "dir", async (args, io) => {
+      if (!needFS(io) || readOnly(io, "mkdir")) return 1;
+      const [o, rest] = opts(args, "p");
+      for (const d of rest) { try { await fsop("mkdir", { path: abs(d), parents: !!o.p }); } catch (e) { io.write(2, "mkdir: " + d + ": " + e.message + "\n"); return 1; } }
+      return 0;
+    }),
+    rm: B("remove files: -r directories", "path", async (args, io) => {
+      if (!needFS(io) || readOnly(io, "rm")) return 1;
+      const [o, rest] = opts(args, "rf");
+      let code = 0;
+      for (const f of rest) { try { await fsop("rm", { path: abs(f), recursive: !!o.r }); } catch (e) { if (!o.f) { io.write(2, "rm: " + f + ": " + e.message + "\n"); code = 1; } } }
+      afterWrite();
+      return code;
+    }),
+    touch: B("make an empty file", "path", async (args, io) => {
+      if (!needFS(io) || readOnly(io, "touch")) return 1;
+      for (const f of args) { try { await fsop("stat", { path: abs(f) }); } catch (e) { await fsop("write", { path: abs(f), text: "" }); } }
+      return 0;
+    }),
+    edit: B("edit a file; saving checks the federation", "path", async (args, io) => {
+      if (!needFS(io)) return 1;
+      if (!args[0]) { io.write(2, "usage: edit <file>\n"); return 2; }
+      return openEditor(abs(args[0]), args[0], io);
+    }),
+    open: B("load a federation folder into the browser", "none", async (args, io) => {
+      if (S.mode !== "local") { io.write(2, ORANGE + "open" + R + ": this page works on the repository on the host\n"); return 1; }
+      $("picker").click();
+      io.write(1, DIM + "choose the folder that holds cclan.toml, or drop it on the terminal" + R + "\n");
+      return 0;
+    }),
+    download: B("download the federation as a .tar", "dir", async (args, io) => {
+      if (!needFS(io)) return 1;
+      const p = abs(args[0] || "~");
+      const t = await fsop("dump", { path: p });
+      const name = (p.split("/").pop() || "federation") + ".tar";
+      saveBlob(tar(t.files, p.split("/").pop()), name);
+      io.write(1, GREEN + "ok" + R + "  " + name + ", " + Object.keys(t.files).length + " files\n");
+      return 0;
+    }),
+    sync: B("load the repository from the host again", "none", async (args, io) => {
+      if (S.mode !== "server" || !S.local) { io.write(2, "sync: nothing to load from; this federation lives in this browser\n"); return 1; }
+      await resync(true);
+      await refresh();
+      io.write(1, GREEN + "ok" + R + "  " + S.mount + " at " + S.rev + "\n");
+      return 0;
+    }),
+    reset: B("start again from the example federation", "none", async (args, io) => {
+      if (S.mode !== "local") { io.write(2, "reset: the repository is on the host\n"); return 1; }
+      const a = await ask("forget everything this browser keeps for " + S.mount + "? type yes: ", io);
+      if (a !== "yes") return 1;
+      await fsop("forget", {});
+      const seed = await loadSeed();
+      await fsop("load", { mount: seed.mount, files: seed.files, dirs: [] });
+      S.mount = S.cwd = seed.mount;
+      await refresh();
+      io.write(1, GREEN + "ok" + R + "  " + S.mount + " is the example again\n");
+      return 0;
+    }),
+    jobs: B("follow the deploy that runs on the host", "none", async (args, io) => {
+      if (S.mode !== "server") { io.write(2, "jobs: nothing deploys from here\n"); return 1; }
+      const info = await api("api/info");
+      if (!info.job) { io.write(1, DIM + "no deploy yet" + R + "\n"); return 0; }
+      io.where("host");
+      io.write(1, DIM + "(" + info.job.city + ") started by the " + info.job.who + " at " + new Date(info.job.started).toLocaleTimeString() + R + "\n");
+      return followJob(info.job, io);
+    }),
+    whoami: B("who this page is", "none", async (args, io) => {
+      const i = S.info || {};
+      io.write(1, S.mode === "local" ? "you, in this browser; nothing leaves it\n" : (i.role === "coordinator" ? "coordinators of (" + i.city + ")" : "operator") + ", " + $("mode").textContent + "\n");
+      return 0;
+    }),
+    which: B("where a command runs", "builtin", async (args, io) => {
+      for (const a of args) {
+        const r = BUILTINS[a] ? "shell builtin" : a === "cclan" || kindOf(a) === "cmd" ? (S.local ? "cclan, WebAssembly in this browser" : "cclan, on the server") + (S.mode === "server" && S.local ? "; writes, deploys and the network on the host" : "")
+          : HOSTPROGS.has(a) ? (hostOK() ? (S.info.programs && S.info.programs[a] ? S.info.programs[a] + " on the host" : "not on the host") : "not here: on the host of cclan web") : "not found";
+        io.write(1, a + ": " + r + "\n");
+      }
+      return 0;
+    }),
+    date: B("the date", "none", async (args, io) => { io.write(1, new Date().toString() + "\n"); return 0; }),
+    true: B("exit 0", "none", async () => 0),
+    false: B("exit 1", "none", async () => 1),
+  });
+
+  // ================================================================ editor
+  let edState = null;
+  function openEditor(path, label, io) {
+    return new Promise(async (done) => {
+      let text = "";
+      let isNew = false;
+      try { text = await fsop("read", { path }); } catch (e) {
+        if (/EISDIR/.test(e.message)) { io.write(2, "edit: " + label + ": is a directory\n"); done(1); return; }
+        isNew = true;
+      }
+      const ro = S.mode === "server";
+      edState = { path, label, orig: text, done, ro };
+      $("e-name").textContent = label;
+      $("e-state").textContent = ro ? "read only: the host holds this repository" : isNew ? "new file" : "";
+      $("e-save").hidden = ro;
+      $("e-text").value = text;
+      $("e-text").readOnly = ro;
+      $("e-foot").textContent = ro ? "" : "ctrl-s saves and runs cclan check";
+      $("editor").hidden = false;
+      $("e-text").focus();
+      $("e-text").setSelectionRange(0, 0);
+      io.write(1, DIM + "editing " + label + R + "\n");
+    });
+  }
+  async function saveEditor() {
+    if (!edState || edState.ro) return;
+    const text = $("e-text").value;
+    await fsop("write", { path: edState.path, text });
+    edState.orig = text;
+    $("e-state").textContent = "saved";
+    let out = "";
+    const r = await wasmRun(["check"], { write: (fd, s) => { out += s; }, onCancel() {}, piped: true });
+    $("e-foot").textContent = out.trim().split("\n").slice(0, 6).join("\n");
+    $("e-foot").style.color = r.code === 0 ? "var(--green)" : "var(--red)";
+    refresh();
+  }
+  function closeEditor() {
+    if (!edState) return;
+    const changed = $("e-text").value !== edState.orig;
+    if (changed && !confirm("close without saving " + edState.label + "?")) return;
+    $("editor").hidden = true;
+    const d = edState.done;
+    edState = null;
+    d(0);
+    focusKbd();
+  }
+  $("e-text").addEventListener("keydown", (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === "s") { ev.preventDefault(); saveEditor(); }
+    else if (ev.key === "Escape") { ev.preventDefault(); closeEditor(); }
+    else if (ev.key === "Tab" && !ev.shiftKey) { ev.preventDefault(); document.execCommand("insertText", false, "  "); }
+  });
+  $("e-text").addEventListener("input", () => { if (edState) $("e-state").textContent = $("e-text").value !== edState.orig ? "modified" : ""; });
+  $("e-save").addEventListener("click", saveEditor);
+  $("e-close").addEventListener("click", closeEditor);
+
+  // ================================================================ files in and out
+  function tar(files, top) {
+    const te = new TextEncoder();
+    const chunks = [];
+    const oct = (n, len) => n.toString(8).padStart(len - 1, "0") + "\0";
+    for (const [rel, data] of Object.entries(files)) {
+      const name = (top ? top + "/" : "") + rel;
+      const bytes = data instanceof Uint8Array ? data : te.encode(String(data));
+      const h = new Uint8Array(512);
+      let nm = name, prefix = "";
+      if (te.encode(nm).length > 100) { const i = nm.lastIndexOf("/", 154); prefix = nm.slice(0, i); nm = nm.slice(i + 1); }
+      const put = (s, off) => h.set(te.encode(s), off);
+      put(nm, 0); put(oct(0o644, 8), 100); put(oct(1000, 8), 108); put(oct(1000, 8), 116);
+      put(oct(bytes.length, 12), 124); put(oct(Math.floor(Date.now() / 1000), 12), 136);
+      put("        ", 148); put("0", 156); put("ustar\0" + "00", 257); put("you", 265); put("you", 297); put(prefix, 345);
+      let sum = 0; for (const b of h) sum += b;
+      put(sum.toString(8).padStart(6, "0") + "\0 ", 148);
+      chunks.push(h, bytes, new Uint8Array((512 - (bytes.length % 512)) % 512));
+    }
+    chunks.push(new Uint8Array(1024));
+    return new Blob(chunks, { type: "application/x-tar" });
+  }
+  function saveBlob(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // importFiles loads [{path, file}] into the browser's federation.
+  async function importFiles(list) {
+    const fed = list.find((x) => /(^|\/)cclan\.toml$/.test(x.path) && x.path.split("/").length <= 2) || list.find((x) => /(^|\/)cclan\.toml$/.test(x.path));
+    if (!fed) { note(RED + "error: " + R + "no cclan.toml in that folder; it is not a federation\n"); return; }
+    const top = fed.path.slice(0, fed.path.lastIndexOf("/"));
+    const files = {};
+    let n = 0, skipped = 0;
+    for (const x of list) {
+      if (top && !x.path.startsWith(top + "/")) continue;
+      const rel = top ? x.path.slice(top.length + 1) : x.path;
+      if (/(^|\/)(\.git|result|vars|sops|node_modules|\.direnv)(\/|$)/.test(rel) || x.file.size > 512 * 1024) { skipped++; continue; }
+      const text = await x.file.text();
+      if (text.includes("\u0000")) { skipped++; continue; }
+      files[rel] = text; n++;
+    }
+    const mount = "/" + ((top.split("/").pop()) || "federation");
+    await fsop("load", { mount, files, dirs: [] });
+    S.mount = S.cwd = mount;
+    await refresh();
+    note(GREEN + "ok" + R + "  loaded " + mount + ": " + n + " files" + (skipped ? DIM + ", " + skipped + " left out (git, secrets, results, large or binary)" + R : "") + "\n");
+    runLine("cclan check");
+  }
+  $("picker").addEventListener("change", (ev) => {
+    const list = [...ev.target.files].map((f) => ({ path: f.webkitRelativePath || f.name, file: f }));
+    ev.target.value = "";
+    if (list.length) importFiles(list);
+  });
+  async function walkEntry(entry, path, out) {
+    if (entry.isFile) { out.push({ path, file: await new Promise((ok, bad) => entry.file(ok, bad)) }); return; }
+    if (/^(\.git|node_modules|result)$/.test(entry.name)) return;
+    const reader = entry.createReader();
+    for (;;) {
+      const batch = await new Promise((ok, bad) => reader.readEntries(ok, bad));
+      if (!batch.length) break;
+      for (const e of batch) await walkEntry(e, path + "/" + e.name, out);
+    }
+  }
+  const term = $("term");
+  let dragDepth = 0;
+  term.addEventListener("dragenter", (ev) => { if (S.mode === "local" && ev.dataTransfer.types.includes("Files")) { dragDepth++; $("drop").hidden = false; ev.preventDefault(); } });
+  term.addEventListener("dragover", (ev) => { if (S.mode === "local") ev.preventDefault(); });
+  term.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("drop").hidden = true; } });
+  term.addEventListener("drop", async (ev) => {
+    if (S.mode !== "local") return;
     ev.preventDefault();
-    const line = $("line").value.trim().replace(/^cclan\s+/, "");
-    $("line").value = "";
-    if (line === "clear") { $("out").textContent = ""; return; }
-    history_.push(line); hpos = history_.length;
-    runLine(line).then(refreshInfo);
-  });
-  $("line").addEventListener("keydown", (ev) => {
-    if (ev.key === "ArrowUp" && hpos > 0) { hpos--; $("line").value = history_[hpos]; ev.preventDefault(); }
-    if (ev.key === "ArrowDown") { hpos = Math.min(history_.length, hpos + 1); $("line").value = history_[hpos] || ""; ev.preventDefault(); }
-  });
-  $("out").addEventListener("click", (ev) => {
-    const t = ev.target.closest(".cmd");
-    if (!t) return;
-    $("line").value = t.textContent.trim().replace(/^cclan\s+/, "");
-    $("line").focus();
+    dragDepth = 0; $("drop").hidden = true;
+    const out = [];
+    for (const item of ev.dataTransfer.items) {
+      const e = item.webkitGetAsEntry && item.webkitGetAsEntry();
+      if (e) await walkEntry(e, e.name, out);
+    }
+    if (out.length) importFiles(out);
   });
 
-  function quickButtons(lines) {
-    $("quick").innerHTML = "";
-    for (const q of lines) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = q || "help";
-      b.addEventListener("click", () => runLine(q));
-      $("quick").appendChild(b);
+  // ================================================================ the page
+  // A click in the terminal puts the cursor on the command line, unless it
+  // selects text; a click on a command puts the command there.
+  screen.addEventListener("mouseup", (ev) => {
+    const t = ev.target.closest(".cmd");
+    if (t && window.getSelection().isCollapsed) {
+      setBuf(t.textContent.trim().replace(/^cclan\s+/, "cclan "));
+      focusKbd();
+      return;
     }
+    if (ev.target.closest("a, button, #menu")) return;
+    if (window.getSelection().isCollapsed) focusKbd();
+  });
+  screen.addEventListener("keydown", (ev) => {
+    const t = ev.target.closest && ev.target.closest(".cmd");
+    if (t && ev.key === "Enter") { setBuf(t.textContent.trim()); focusKbd(); ev.preventDefault(); }
+  });
+  // typing anywhere that is not a field goes to the terminal
+  document.addEventListener("keydown", (ev) => {
+    if (ev.target === kbd || ev.target.closest("input, textarea, select, button, #editor")) return;
+    if (ev.ctrlKey && ev.key === "\\") { toggleSide(); ev.preventDefault(); return; }
+    if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) focusKbd();
+  });
+  $("keys").addEventListener("click", (ev) => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    const k = b.dataset.k;
+    const fake = { key: k, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false };
+    if (k === "^C") Object.assign(fake, { key: "c", ctrlKey: true });
+    if (k === "^R") Object.assign(fake, { key: "r", ctrlKey: true });
+    if (k === "-" || k === "|") { setBuf(E.buf.slice(0, E.cur) + k + E.buf.slice(E.cur), E.cur + 1); }
+    else key(fake);
+    focusKbd();
+  });
+  $("b-help").addEventListener("click", () => { runLine("help"); focusKbd(); });
+  $("b-open").addEventListener("click", () => $("picker").click());
+  $("b-down").addEventListener("click", () => runLine("download"));
+  function toggleSide() {
+    const wide = $("main").classList.toggle("wide");
+    $("side").setAttribute("aria-pressed", String(!wide));
+    store.set("wide", wide);
+    requestAnimationFrame(placeKbd);
   }
+  $("side").addEventListener("click", toggleSide);
+  window.addEventListener("resize", () => requestAnimationFrame(placeKbd));
+
+  // runLine for the form: a cclan command line
+  const formRun = (line) => runLine("cclan " + line).then((r) => r);
 
   // ---- The design form.
   const sel = { apps: new Set(), services: new Set(), servicesTouched: false, plan: "" };
@@ -386,12 +1870,12 @@ form#prompt input:focus { outline: none; }
 
   function defaultServices() {
     const want = new Set();
-    for (const a of sel.apps) for (const s of (info.appServices[a] || [])) want.add(s);
-    return info.services.map((s) => s.id).filter((id) => want.has(id));
+    for (const a of sel.apps) for (const s of (S.info.appServices[a] || [])) want.add(s);
+    return S.info.services.map((s) => s.id).filter((id) => want.has(id));
   }
 
   function planOf() {
-    for (const [name, apps] of Object.entries(info.presets)) {
+    for (const [name, apps] of Object.entries(S.info.presets)) {
       if (apps.length === sel.apps.size && apps.every((a) => sel.apps.has(a))) return name;
     }
     return "custom";
@@ -400,21 +1884,21 @@ form#prompt input:focus { outline: none; }
   function buildForm() {
     const plans = $("plans");
     plans.innerHTML = "";
-    for (const name of [...Object.keys(info.presets).sort(), "custom"]) {
+    for (const name of [...Object.keys(S.info.presets).sort(), "custom"]) {
       const l = document.createElement("label");
       l.innerHTML = '<input type="radio" name="plan" value="' + name + '">' + name;
       l.querySelector("input").addEventListener("change", () => {
-        if (name !== "custom") sel.apps = new Set(info.presets[name]);
+        if (name !== "custom") sel.apps = new Set(S.info.presets[name]);
         renderApps(); update();
       });
       plans.appendChild(l);
     }
-    sel.apps = new Set(info.presets[info.defaultPlan] || []);
+    sel.apps = new Set(S.info.presets[S.info.defaultPlan] || []);
     renderApps();
-    $("basehint").textContent = "Every city has " + info.apps.filter((a) => a.status === "base").map((a) => a.name).join(", ") + ".";
+    $("basehint").textContent = "Every city has " + S.info.apps.filter((a) => a.status === "base").map((a) => a.name).join(", ") + ".";
     const node = $("node");
     node.innerHTML = '<option value="">closest with room</option>';
-    for (const n of info.nodes) {
+    for (const n of S.info.nodes) {
       const o = document.createElement("option");
       const room = n.capacity ? " (" + n.cities + "/" + n.capacity + ")" : " (" + n.cities + " cities)";
       o.value = n.name;
@@ -427,7 +1911,7 @@ form#prompt input:focus { outline: none; }
   function renderApps() {
     const box = $("apps");
     box.innerHTML = "";
-    for (const a of info.apps) {
+    for (const a of S.info.apps) {
       if (a.status === "base") continue;
       const l = document.createElement("label");
       const on = sel.apps.has(a.id);
@@ -446,7 +1930,7 @@ form#prompt input:focus { outline: none; }
     if (!sel.servicesTouched) sel.services = new Set(defaultServices());
     const box = $("services");
     box.innerHTML = "";
-    for (const s of info.services) {
+    for (const s of S.info.services) {
       const on = sel.services.has(s.id);
       const l = document.createElement("label");
       l.className = "chip" + (on ? " on" : "");
@@ -458,7 +1942,7 @@ form#prompt input:focus { outline: none; }
       });
       box.appendChild(l);
     }
-    const keys = info.services.filter((s) => sel.services.has(s.id)).flatMap((s) => s.keys);
+    const keys = S.info.services.filter((s) => sel.services.has(s.id)).flatMap((s) => s.keys);
     $("keyhint").textContent = keys.length ? "clan vars will ask for " + keys.join(", ") + "." : "No API keys needed.";
   }
 
@@ -469,9 +1953,9 @@ form#prompt input:focus { outline: none; }
     let ok = true;
     if (!sub) { hint.className = "hint"; hint.textContent = "3 to 30 lowercase letters, digits and single dashes"; ok = false; }
     else if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(sub) || sub.includes("--")) { hint.className = "hint bad"; hint.textContent = "3 to 30 lowercase letters, digits and single dashes"; ok = false; }
-    else if (info.reserved.includes(sub)) { hint.className = "hint bad"; hint.textContent = sub + " is reserved"; ok = false; }
-    else if (info.taken.includes(sub)) { hint.className = "hint bad"; hint.textContent = sub + " is taken"; ok = false; }
-    else { hint.className = "hint ok"; hint.textContent = "https://" + (domain || sub + "." + info.domain); }
+    else if (S.info.reserved.includes(sub)) { hint.className = "hint bad"; hint.textContent = sub + " is reserved"; ok = false; }
+    else if (S.info.taken.includes(sub)) { hint.className = "hint bad"; hint.textContent = sub + " is taken"; ok = false; }
+    else { hint.className = "hint ok"; hint.textContent = "https://" + (domain || sub + "." + S.info.domain); }
     const coord = $("coord").value.trim();
     const ch = $("coordhint");
     if (coord && !/^did:(zu|plc):[a-z2-7]{24}$/.test(coord) && !/^did:web:[a-z0-9.-]+/.test(coord)) { ch.className = "hint bad"; ch.textContent = "a did:zu looks like did:zu: and 24 letters and digits"; ok = false; }
@@ -492,9 +1976,9 @@ form#prompt input:focus { outline: none; }
     if (radio("kind") === "popup") { a.push("--popup"); add("opens", $("opens").value); add("closes", $("closes").value); }
     const plan = planOf();
     if (plan === "custom") { a.push("--plan", "custom"); add("apps", [...sel.apps].join(",")); }
-    else if (plan !== info.defaultPlan) a.push("--plan", plan);
+    else if (plan !== S.info.defaultPlan) a.push("--plan", plan);
     const def = defaultServices();
-    const svc = info.services.map((s) => s.id).filter((id) => sel.services.has(id));
+    const svc = S.info.services.map((s) => s.id).filter((id) => sel.services.has(id));
     if (svc.join(",") !== def.join(",")) a.push("--services", svc.length ? svc.join(",") : "none");
     if (radio("admit") === "open") a.push("--admit", "open");
     if ($("handles").checked) a.push("--handles");
@@ -512,7 +1996,7 @@ form#prompt input:focus { outline: none; }
   }
 
   function update() {
-    if (!info) return;
+    if (!S.info) return;
     const plan = planOf();
     for (const r of document.querySelectorAll('input[name="plan"]')) r.checked = r.value === plan;
     renderServices();
@@ -520,12 +2004,12 @@ form#prompt input:focus { outline: none; }
     $("sharedbox").hidden = radio("hosting") !== "shared";
     $("dedbox").hidden = radio("hosting") !== "dedicated";
     const sub = $("sub").value.trim() || "name";
-    $("handleex").textContent = "<resident>." + ($("domain").value.trim() || sub + "." + info.domain);
+    $("handleex").textContent = "<resident>." + ($("domain").value.trim() || sub + "." + S.info.domain);
     const ok = validate();
     $("cmdline").textContent = "$ cclan " + command();
     $("preview").disabled = !ok;
-    $("create").disabled = !ok || !info.write;
-    $("create").title = info.write ? "" : "start cclan web --allow-write to create cities from here";
+    $("create").disabled = !ok || !S.info.write;
+    $("create").title = S.info.write ? "" : "start cclan web --allow-write to create cities from here";
   }
 
   $("display").addEventListener("input", () => {
@@ -540,76 +2024,175 @@ form#prompt input:focus { outline: none; }
     if (el.id !== "display" && el.id !== "sub") el.addEventListener(el.type === "text" || el.tagName === "TEXTAREA" ? "input" : "change", update);
   });
 
-  $("preview").addEventListener("click", () => runLine(command()));
+  $("preview").addEventListener("click", () => formRun(command()));
   $("create").addEventListener("click", async () => {
     const line = command() + " --write";
-    const r = await runLine(line);
+    const r = await formRun(line);
     if (r.code === 0) {
       const name = $("sub").value.trim();
-      await refreshInfo();
-      await runLine("city show " + name);
-      await runLine("plan " + name);
+      await refresh();
+      await formRun("city show " + name);
+      await formRun("plan " + name);
     }
   });
 
-  async function refreshInfo() {
+
+
+  // ================================================================ refresh
+  // refresh reads what the form and completion need: the federation's
+  // catalog and cities, from the server or from cclan in the browser.
+  async function refresh() {
+    let info;
     try {
-      info = await api("/api/info");
-    } catch (e) {
-      print("", { out: "\x1b[38;2;237;86;122merror:\x1b[0m " + e.message + "\n" });
-      return;
-    }
-    $("crumb").textContent = "• " + info.federation + " web";
-    $("ps1").textContent = info.federation + ":~$ cclan";
+      if (S.mode === "server") info = await api("api/info");
+      else info = await fsop("info", { path: S.mount });
+    } catch (e) { note(RED + "error: " + R + e.message + "\n"); return; }
+    if (info.error) { note(RED + "error: " + R + info.error + "\n"); info = Object.assign({ apps: [], services: [], nodes: [], presets: {}, appServices: {} }, info); }
+    info.taken = info.taken || []; info.reserved = info.reserved || []; info.nodes = info.nodes || []; info.apps = info.apps || []; info.services = info.services || [];
+    if (S.mode === "local") Object.assign(info, { write: true, role: "operator" });
+    const first = !S.info;
+    S.info = info;
+    S.cities = (info.taken || []).filter((n) => !(info.nodes || []).some((x) => x.name === n));
+    $("crumb").textContent = "• " + (info.federation || "cclan") + " web";
     const mode = [];
-    if (info.role === "coordinator") mode.push("coordinators of " + info.city);
-    if (info.role === "coordinator") mode.push(info.write ? "may add coordinators" : "read only");
-    else mode.push(info.write ? "may write city files" : "read only");
-    if (info.deploy) mode.push("may deploy");
+    if (S.mode === "local") mode.push("in this browser only");
+    else {
+      if (info.role === "coordinator") mode.push("coordinators of " + info.city);
+      if (info.role === "coordinator") mode.push(info.write ? "may add coordinators" : "read only");
+      else mode.push(info.write ? "may write city files" : "read only");
+      if (info.deploy) mode.push("may deploy");
+    }
     $("mode").textContent = mode.join(", ");
-    $("mode").classList.toggle("write", info.write && !info.deploy);
-    $("mode").classList.toggle("deploy", info.deploy);
-    if (info.job && !info.job.done) follow(info.job);
-    if (info.problems && info.problems.length) print("check", { out: info.problems.join("\n") + "\n" });
-    update();
+    $("mode").classList.toggle("write", !!info.write && !info.deploy);
+    $("mode").classList.toggle("deploy", !!info.deploy);
+    if (S.mode === "server" && info.job && !info.job.done && !following) {
+      const jb = block("up " + info.job.city + " --write --no-input");
+      followJob(info.job, { write: jb.write, block: jb }).then((c) => jb.done(c, undefined, "host"));
+    }
+    if (first && info.problems && info.problems.length) note(info.problems.join("\n") + "\n");
+    if (info.role !== "coordinator" && info.presets && Object.keys(info.presets).length) {
+      if (!formBuilt) { buildForm(); formBuilt = true; }
+      update();
+    }
+    render();
+  }
+  let formBuilt = false;
+
+  async function loadSeed() {
+    try {
+      const r = await fetch("seed.json", { cache: "no-cache" });
+      if (r.ok) { const j = await r.json(); return { mount: j.root || "/zuzalu", files: j.files || {} }; }
+    } catch (e) {}
+    return { mount: "/federation", files: {} };
+  }
+
+  async function loadTree() {
+    let out = "";
+    const r = S.local ? await wasmRun(["--json"], { write: (fd, s) => { if (fd === 1) out += s; }, onCancel() {}, piped: true })
+      : await api("api/run", { line: "--json", stdin: "" }).then((x) => { out = x.out; return x; });
+    try { S.tree = JSON.parse(out.replace(/\x1b\[[0-9;]*m/g, "")); } catch (e) { S.tree = null; }
   }
 
   // A coordinator's page: their own city, not the design form.
   function coordinatorPage() {
-    const c = info.city;
+    const c = S.info.city;
     $("design").hidden = true;
     $("coordpanel").hidden = false;
     $("coordlead").textContent = "This page belongs to the coordinators of (" + c + "). It reaches only " + c + ", and the public views of the federation.";
-    const lines = ["city show " + c, "plan " + c, "up " + c, "status " + c, "dns " + c];
-    for (const l of lines) {
+    for (const l of ["city show " + c, "plan " + c, "up " + c, "status " + c, "dns " + c]) {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = "cclan " + l;
-      b.addEventListener("click", () => runLine(l));
+      b.addEventListener("click", () => { runLine("cclan " + l); focusKbd(); });
       $("coordactions").appendChild(b);
     }
-    $("coorddeploy").textContent = info.deploy
-      ? "To deploy, run up " + c + ": the plan it shows ends with a Deploy button."
+    $("coorddeploy").textContent = S.info.deploy
+      ? "To deploy, run up " + c + " --write: it shows the plan and asks you to type the city's name."
       : "Deploys are the operator's; the plan under up " + c + " shows what they will run.";
-    quickButtons(["", "city ls", "registry"].concat(lines));
   }
 
-  (async () => {
-    await refreshInfo();
-    if (!info) return;
-    if (info.role === "coordinator") {
-      coordinatorPage();
-      await runLine("");
-      await runLine("city show " + info.city);
+  async function boot() {
+    if (store.get("wide", false)) toggleSide();
+    const t0 = performance.now();
+    let info = null, why = "";
+    try { info = await api("api/info"); } catch (e) { if (e.status === 401) why = e.message; }
+    if (info) {
+      S.mode = "server";
+      S.info = info;
+    } else if (why) {
+      S.mode = "off";
+      status("bad", "not connected");
+      note(RED + "error: " + R + why + "\n");
+      setBuf("");
+      return;
     } else {
-      quickButtons(["", "city ls", "node ls", "check", "plan", "dns --zone", "registry", "status"]);
-      buildForm();
-      update();
-      await runLine("");
-      await runLine("city ls");
+      S.mode = "local";
     }
-    $("line").focus();
-  })();
+
+    // cclan in the browser: for the operator's page with the WebAssembly
+    // build, and always for a page without a server.
+    const wantLocal = S.mode === "local" || (info.wasm && info.role === "operator" && typeof WebAssembly === "object" && typeof DecompressionStream === "function");
+    if (wantLocal) {
+      status("", "loading cclan (WebAssembly, 4 MB)");
+      try {
+        let init;
+        if (S.mode === "server") {
+          const t = await api("api/fs");
+          S.rev = t.rev; S.mount = S.cwd = t.root;
+          init = { t: "init", loader: "wasm_exec.js", wasm: "cclan.wasm.gz", mount: t.root, files: t.files, dirs: t.dirs, base: new URL(".", location.href).href, host: { token, programs: info.programs || {} } };
+        } else {
+          const seed = await loadSeed();
+          S.mount = S.cwd = seed.mount;
+          init = { t: "init", loader: "wasm_exec.js", wasm: "cclan.wasm.gz", mount: seed.mount, files: seed.files, persist: "local" };
+        }
+        // the worker resolves its URLs against app/
+        const ready = await startWorker(init);
+        S.mount = ready.mount; S.cwd = ready.cwd || ready.mount;
+        S.local = true;
+        status("ok", "cclan " + ready.version + " in this browser · WebAssembly · ready in " + Math.round(ready.bootMs) + " ms" + (S.mode === "server" ? " · host: " + location.host : " · offline"));
+        if (ready.restored) note(DIM + "this browser kept " + ready.mount + " from last time; " + R + FUCHSIA + "reset" + R + DIM + " starts from the example again" + R + "\n");
+      } catch (e) {
+        worker = null; S.local = false;
+        if (S.mode === "local") { status("bad", "cclan could not start in this browser"); note(RED + "error: " + R + e.message + "\n"); return; }
+        status("", "cclan runs on the server (" + e.message + ")");
+      }
+    } else {
+      status("ok", "cclan on " + location.host + (info.wasm ? "" : " · build the WebAssembly with go generate ./internal/cli to run it in the browser"));
+    }
+    $("b-open").hidden = S.mode !== "local";
+    $("b-down").hidden = !S.local;
+    await loadTree();
+    await refresh();
+    if (S.info.role === "coordinator") {
+      coordinatorPage();
+      setBuf("");
+      await runLine("cclan");
+      await runLine("cclan city show " + S.info.city);
+    } else {
+      setBuf("");
+      await runLine("cclan");
+      if (S.mode === "local" && !Object.keys(await fsop("dump", { path: S.mount }).then((t) => t.files)).length) {
+        note(ORANGE + "this browser has no federation yet. " + R + "Open a folder that holds cclan.toml, drop one here, or make one: " + FUCHSIA + "cclan init demo --domain demo.example --write" + R + "\n");
+      } else await runLine("cclan city ls");
+    }
+    afterRun = () => { if (S.local) refreshCities(); };
+    focusKbd();
+    note(DIM + "Tab completes, ↑ and ctrl-r search history, " + R + FUCHSIA + "help" + R + DIM + " lists the keys. " + (S.local ? "cclan runs here in " + Math.round(performance.now() - t0) + " ms from a cold start." : "") + R + "\n");
+  }
+
+  // cities change with city new and edits: keep completion up to date
+  let citiesAt = 0;
+  async function refreshCities() {
+    if (performance.now() - citiesAt < 300) return;
+    citiesAt = performance.now();
+    try {
+      const es = await fsop("ls", { path: S.mount + "/cities" });
+      S.cities = es.filter((e) => e.name.endsWith(".toml")).map((e) => e.name.slice(0, -5));
+    } catch (e) {}
+  }
+
+  render();
+  boot();
 })();
 </script>
 </body>

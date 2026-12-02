@@ -1,3 +1,5 @@
+//go:build !js
+
 // Command cclan: declarative deployment for a federation of city-states,
 // built on clan. See `cclan help`.
 package main
