@@ -10,6 +10,15 @@ cclan 有三個入口，需要的東西一個比一個多。只想設計一座�
 
 網站要倉庫的 Settings、Pages 把來源設成 GitHub Actions 才會發布；倉庫是私有的時候，GitHub 只在付費方案上提供 Pages。
 
+同一個網站也可以掛在聯邦自己的網域上，例如 `cclan.zuzalu.ink`，不依賴 GitHub。flake 提供一個 NixOS 模組 `nixosModules.site`，任何 NixOS 機器（clan 管理的或不是）匯入它，Caddy 就在指定的網域上服務 `cclan site` 的輸出，並自動取得證書。在那臺機器的設定裡加上：
+
+```nix
+imports = [ inputs.cclan.nixosModules.site ];
+services.cclan-site = { enable = true; hostName = "cclan.zuzalu.ink"; };
+```
+
+`inputs.cclan` 是這個倉庫（`github:kurtpan666/CClan`）作為設定 flake 的輸入。再把網域的 A 記錄（有 IPv6 也加 AAAA）指向機器，開放 80 與 443 埠，照平常的方式部署即可，clan 的機器是 `clan machines update <機器>`。網站完全在訪客的瀏覽器裡執行，機器上不執行任何命令、不持有鑰匙、也不存狀態，所以它和機器上原有的服務互不相干。預設的網站帶著範例聯邦，`services.cclan-site.package` 可以換成用你自己的聯邦做的網站。模組讓每次回訪都向伺服器確認有沒有新版，新版的 `sw.js` 會讓訪客在下一次打開時換上新的一份；`nix flake check` 裡的 `site-caddy` 驗證它寫出的 Caddy 設定。
+
 ## 安裝 cclan
 
 推送 `v0.3.0` 這樣的標籤時，`release` 流程構建 Linux 與 macOS 的 amd64、arm64 四個二進位，連同靜態網站的壓縮檔與 `SHA256SUMS` 發布在 Releases。每個二進位約 14 MB，WebAssembly 已經在裡面，裝好後 `cclan web` 打開的頁面立即可用。安裝腳本核對 `SHA256SUMS`，不符就拒絕，預設裝到 `~/.local/bin`：

@@ -108,7 +108,8 @@ func runSite(c *Ctx, fs *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	meta := `<meta http-equiv="Content-Security-Policy" content="` + siteCSP + `">`
+	// cclan-site tells the page there is no server behind it to ask
+	meta := `<meta http-equiv="Content-Security-Policy" content="` + siteCSP + `">` + "\n" + `<meta name="cclan-site" content="static">`
 	page = []byte(strings.Replace(string(page), `<meta charset="utf-8">`, `<meta charset="utf-8">`+"\n"+meta, 1))
 	files := map[string][]byte{
 		"index.html": page,

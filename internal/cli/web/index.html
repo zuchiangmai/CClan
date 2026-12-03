@@ -2137,7 +2137,10 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     if (store.get("wide", false)) toggleSide();
     const t0 = performance.now();
     let info = null, why = "";
-    try { info = await api("api/info"); } catch (e) { if (e.status === 401) why = e.message; }
+    // a static site (cclan site) has no server to ask
+    if (!document.querySelector('meta[name="cclan-site"]')) {
+      try { info = await api("api/info"); } catch (e) { if (e.status === 401) why = e.message; }
+    }
     if (info) {
       S.mode = "server";
       S.info = info;

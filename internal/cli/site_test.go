@@ -39,6 +39,9 @@ func TestSite(t *testing.T) {
 	if !strings.Contains(read("index.html"), `http-equiv="Content-Security-Policy"`) {
 		t.Fatal("the page has no CSP")
 	}
+	if !strings.Contains(read("index.html"), `<meta name="cclan-site"`) {
+		t.Fatal("the page does not know it is a static site")
+	}
 	var seed struct {
 		Root  string            `json:"root"`
 		Files map[string]string `json:"files"`

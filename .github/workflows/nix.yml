@@ -34,3 +34,6 @@ jobs:
           test -s result-1/app/cclan.wasm.gz
           grep -q 'const V = "cclan-' result-1/sw.js
           ./result/bin/cclan -C examples/zuzalu check
+      - name: the NixOS module serves it (Caddyfile validated)
+        if: runner.os == 'Linux'
+        run: nix build -L ".#checks.$(nix eval --raw --impure --expr builtins.currentSystem).site-caddy"
