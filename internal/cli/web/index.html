@@ -308,6 +308,13 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  // On the static site the badge leads back to its home page.
+  if (document.querySelector('meta[name="cclan-site"]')) {
+    const b = document.querySelector("header .badge"), a = document.createElement("a");
+    a.className = "badge"; a.href = "./"; a.title = "About cclan"; a.textContent = b.textContent;
+    a.style.textDecoration = "none";
+    b.replaceWith(a);
+  }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const RED = "\x1b[38;2;237;86;122m", ORANGE = "\x1b[38;2;255;202;128m", GREEN = "\x1b[38;2;4;181;117m", DIM = "\x1b[38;2;92;92;92m", PURPLE = "\x1b[38;2;189;147;249m", FUCHSIA = "\x1b[38;2;238;111;248m", BOLD = "\x1b[1m", R = "\x1b[0m";
   const store = {

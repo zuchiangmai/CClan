@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -20,7 +21,7 @@ func TestSite(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("%d %s", code, errOut)
 	}
-	mustContain(t, stdout, "app/cclan.wasm.gz", "sw.js", "seed.json", "1 organizer contact(s)", "NOTICE")
+	mustContain(t, stdout, "app/cclan.wasm.gz", "cclan.html", "home/terminal.webp", "sw.js", "seed.json", "1 organizer contact(s)", "NOTICE")
 	if _, err := os.Stat(out); !os.IsNotExist(err) {
 		t.Fatalf("the preview wrote %s", out)
 	}
@@ -36,11 +37,21 @@ func TestSite(t *testing.T) {
 		}
 		return string(b)
 	}
-	if !strings.Contains(read("index.html"), `http-equiv="Content-Security-Policy"`) {
-		t.Fatal("the page has no CSP")
+	for _, page := range []string{"index.html", "cclan.html"} {
+		if !strings.Contains(read(page), `http-equiv="Content-Security-Policy"`) {
+			t.Fatalf("%s has no CSP", page)
+		}
 	}
-	if !strings.Contains(read("index.html"), `<meta name="cclan-site"`) {
-		t.Fatal("the page does not know it is a static site")
+	if !strings.Contains(read("cclan.html"), `<meta name="cclan-site"`) {
+		t.Fatal("the terminal does not know it is a static site")
+	}
+	// the home page leads to the terminal, and every picture it shows is there
+	home := read("index.html")
+	mustContain(t, home, `href="cclan.html"`, `register("sw.js")`)
+	for _, m := range regexp.MustCompile(`src="(home/[^"]+)"`).FindAllStringSubmatch(home, -1) {
+		if read(m[1])[:4] != "RIFF" {
+			t.Errorf("%s is not a picture", m[1])
+		}
 	}
 	var seed struct {
 		Root  string            `json:"root"`
@@ -58,7 +69,7 @@ func TestSite(t *testing.T) {
 		}
 	}
 	sw := read("sw.js")
-	for _, f := range []string{`"./"`, `"index.html"`, `"seed.json"`, `"app/cclan.wasm.gz"`, `"app/worker.js"`} {
+	for _, f := range []string{`"./"`, `"index.html"`, `"cclan.html"`, `"home/clan.webp"`, `"seed.json"`, `"app/cclan.wasm.gz"`, `"app/worker.js"`} {
 		if !strings.Contains(sw, f) {
 			t.Errorf("sw.js does not keep %s", f)
 		}
