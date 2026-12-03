@@ -1,0 +1,36 @@
+name: nix
+
+# Builds the flake's cclan and site with the committed flake.lock on every
+# platform, so a broken Nix build shows up here and not on someone's laptop.
+# Once the repository has the variable CACHIX_NAME (the cache's name) and the
+# secret CACHIX_AUTH_TOKEN (a token that may push to it), the builds also go
+# to that Cachix cache, and `nix run` downloads cclan instead of building it.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - name: push to Cachix
+        if: vars.CACHIX_NAME != '' && github.event_name != 'pull_request'
+        uses: cachix/cachix-action@v17
+        with:
+          name: ${{ vars.CACHIX_NAME }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - run: nix build -L .#cclan .#site
+      - name: the site works from the build
+        run: |
+          test -s result-1/app/cclan.wasm.gz
+          grep -q 'const V = "cclan-' result-1/sw.js
+          ./result/bin/cclan -C examples/zuzalu check

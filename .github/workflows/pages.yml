@@ -21,18 +21,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          cache: false # cclan has no dependencies, so no go.sum to key a cache on
       - name: cclan site
         run: |
           v=$(sed -n 's/^  version = "\(.*\)";$/\1/p' nix/package.nix)-${GITHUB_SHA::7}
           CCLAN_VERSION=$v sh internal/cli/web/build.sh
           go build -ldflags "-X github.com/zuchiangmai/cclan/internal/cli.Version=$v" -o "$RUNNER_TEMP/cclan" ./cmd/cclan
           "$RUNNER_TEMP/cclan" --no-color -C examples/zuzalu site "$RUNNER_TEMP/site" --write
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/site
   deploy:
@@ -43,4 +44,4 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

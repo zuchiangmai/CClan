@@ -6,6 +6,12 @@
 # The binary carries everything `cclan web` serves, the WebAssembly build
 # included; nothing else is downloaded. It is checked against SHA256SUMS.
 #
+# A private repository's releases need a GitHub login: with the GitHub CLI
+# logged in (gh auth login), the script downloads through gh instead, and
+# the script itself comes from the repository the same way:
+#
+#   gh api repos/kurtpan666/CClan/contents/install.sh -H 'Accept: application/vnd.github.raw' | sh
+#
 # Environment:
 #   CCLAN_REPO     where the releases are (default: kurtpan666/CClan)
 #   CCLAN_RELEASE  a tag such as v0.3.0 (default: the latest release)
@@ -58,9 +64,19 @@ sha256() {
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-echo "cclan install: $base/$file"
-fetch "$base/$file" "$tmp/cclan" || die "could not download $file"
-fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS" || die "could not download SHA256SUMS"
+if [ -z "${CCLAN_BASE:-}" ] && command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+	# gh reaches private repositories with the user's own login
+	echo "cclan install: $file from $repo ($release) through gh"
+	tag=$release
+	[ "$tag" = latest ] && tag=$(gh release view -R "$repo" --json tagName -q .tagName) || true
+	[ -n "$tag" ] || die "$repo has no release yet"
+	gh release download "$tag" -R "$repo" -p "$file" -p SHA256SUMS -D "$tmp" || die "could not download $file of $tag"
+	mv "$tmp/$file" "$tmp/cclan"
+else
+	echo "cclan install: $base/$file"
+	fetch "$base/$file" "$tmp/cclan" || die "could not download $file (a private repository needs gh: gh auth login)"
+	fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS" || die "could not download SHA256SUMS"
+fi
 want=$(awk -v f="$file" '$2 == f { print $1 }' "$tmp/SHA256SUMS")
 [ -n "$want" ] || die "SHA256SUMS has no $file"
 [ "$want" = "$(sha256 "$tmp/cclan")" ] || die "$file does not match SHA256SUMS"
