@@ -96,7 +96,7 @@ cclan 從一開始就假設敲命令的可能是腳本或 agent。`cclan --json`
 
 ## 文檔
 
-每個聲明鍵（規格版本 3，以及從版本 2 遷移）見 [docs/spec.md](docs/spec.md)，每條命令見 [docs/cli.md](docs/cli.md)。[docs/walkthrough.md](docs/walkthrough.md) 是一份可以從頭照著跑的驗證流程。[docs/architecture.md](docs/architecture.md) 記錄的是 V0.2（sibian-os）時期的設計，開頭標明了哪些已被 pol V0.3 取代；分層、zuzalu.ink 的流程與 clan 原語的對應仍然適用。
+每個聲明鍵（規格版本 3，以及從版本 2 遷移）見 [docs/spec.md](docs/spec.md)，每條命令見 [docs/cli.md](docs/cli.md)。在有 Nix 的本機上從原始碼跑起來，從 [getstarted.md](getstarted.md) 開始；[docs/walkthrough.md](docs/walkthrough.md) 是一份可以從頭照著跑的驗證流程。[docs/architecture.md](docs/architecture.md) 記錄的是 V0.2（sibian-os）時期的設計，開頭標明了哪些已被 pol V0.3 取代；分層、zuzalu.ink 的流程與 clan 原語的對應仍然適用。
 
 ## 開發與驗證
 
