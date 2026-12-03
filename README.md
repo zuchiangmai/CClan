@@ -25,11 +25,22 @@ CREATE A COMMUNITY
 
 ## 快速開始
 
+### 安裝與開啟
+
+三種方式，從最省事的開始。只想設計一座城的主理人，打開專案的公開網站（GitHub Pages，由 `.github/workflows/pages.yml` 發布 `cclan site` 的產物）即可：第一次打開時瀏覽器自動下載約 4 MB 的 cclan 與範例聯邦，由 Service Worker 留在瀏覽器裡，之後幾乎立即開啟，斷網也能用，只是不能部署。運營者用一行命令安裝版本發布頁上的二進位（Linux 與 macOS，amd64 與 arm64，核對 SHA256SUMS），它本身就帶著網頁終端需要的 WebAssembly，安裝後 `cclan web` 打開的頁面立即可用：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/kurtpan666/CClan/main/install.sh | sh
+```
+
+用 Nix 的人跑 `nix run github:kurtpan666/CClan -- web`；倉庫提交了 `flake.lock`，工具鏈只下載一次，設好 Cachix 之後（`cachix use <快取名稱>`）連 cclan 本身都是下載構建好的。在有 Nix 的本機上從原始碼逐層驗證，見 [getstarted.md](getstarted.md)。發布流程在 `.github/workflows/`：`release.yml` 在推送 `v*` 標籤時構建並發布二進位與靜態網站，`pages.yml` 在 `main` 更新時發布網站（倉庫的 Settings 裡 Pages 的來源要選 GitHub Actions），`cachix.yml` 在倉庫設了變數 `CACHIX_NAME` 與密鑰 `CACHIX_AUTH_TOKEN` 之後把每個平台的構建推上快取。
+
 ### 本機試用（只需要 Go，不需要 Nix 或伺服器）
 
 在範例聯邦的副本上，把一張 zuzalu.ink 申請變成一座城，看 CClan 會讓 clan 做什麼。所有會改變機器的命令不加 `--write` 都只顯示計劃：
 
 ```bash
+go generate ./internal/cli     # 把 cclan 編成 WebAssembly，讓 cclan web 在瀏覽器裡跑它（可略過）
 go build -o /tmp/cclan ./cmd/cclan
 cp -r examples/zuzalu /tmp/zuzalu && cd /tmp/zuzalu
 ```
@@ -42,7 +53,7 @@ cp -r examples/zuzalu /tmp/zuzalu && cd /tmp/zuzalu
 /tmp/cclan city show seoul
 ```
 
-`cclan web` 只聽 127.0.0.1，網址裡帶一次性的令牌；預設只能預覽與跑唯讀命令，加上 `--allow-write` 才能從頁面寫出城的文件，加上 `--allow-deploy` 才能在看過計劃後從頁面部署；`--grant tokyo:deploy` 為一座城的主理人發一把只碰得到那座城的令牌。頁面左邊是「設計社區」的表單（名稱、網域、方案與應用、主機服務、入城方式、主理人的 did:zu、託管方式），它即時拼出對應的 `cclan city new` 命令；右邊是一個 pico 風格的終端，跑的正是同一個 cclan。`examples/orders/seoul.json` 的欄位就是 zuzalu.ink 向導送出的那些，接上 zuzalu.ink 時把它的 JSON 交給 `cclan city new --from -` 即可。
+`cclan web` 只聽 127.0.0.1，網址裡帶一次性的令牌；預設只能預覽與跑唯讀命令，加上 `--allow-write` 才能從頁面寫出城的文件，加上 `--allow-deploy` 才能在看過計劃後從頁面部署；`--grant tokyo:deploy` 為一座城的主理人發一把只碰得到那座城的令牌。頁面左邊是「設計社區」的表單（名稱、網域、方案與應用、主機服務、入城方式、主理人的 did:zu、託管方式），它即時拼出對應的 `cclan city new` 命令；右邊是一個 pico 風格的終端，跑的正是同一個 cclan：`go generate ./internal/cli` 之後，它是 cclan 自己編譯成的 WebAssembly，在瀏覽器的 Web Worker 裡對倉庫的一份副本執行，讀取類命令幾十毫秒就回來；寫入、部署、連網，以及直接打的 `clan machines list`、`clan vars check`、`git log`，交給 `cclan web` 在本機執行並把輸出即時串流回終端。終端有 Tab 補全（命令、旗標與說明、城名、節點、檔案）、灰字的歷史建議、ctrl-r、管線與 `&&`，在頁面上打 `up tokyo --write` 會先給計劃、再要求打出城名確認。同一組檔案放在靜態網站上，就是一個只在瀏覽器裡、離線執行的 cclan（見 [docs/walkthrough.md](docs/walkthrough.md) 第 2 節）。`examples/orders/seoul.json` 的欄位就是 zuzalu.ink 向導送出的那些，接上 zuzalu.ink 時把它的 JSON 交給 `cclan city new --from -` 即可。
 
 ### 建立自己的聯邦（需要 Nix）
 
@@ -95,11 +106,11 @@ cclan 從一開始就假設敲命令的可能是腳本或 agent。`cclan --json`
 
 ## 文檔
 
-每個聲明鍵（規格版本 3，以及從版本 2 遷移）見 [docs/spec.md](docs/spec.md)，每條命令見 [docs/cli.md](docs/cli.md)。[docs/walkthrough.md](docs/walkthrough.md) 是一份可以從頭照著跑的驗證流程。[docs/architecture.md](docs/architecture.md) 記錄的是 V0.2（sibian-os）時期的設計，開頭標明了哪些已被 pol V0.3 取代；分層、zuzalu.ink 的流程與 clan 原語的對應仍然適用。
+每個聲明鍵（規格版本 3，以及從版本 2 遷移）見 [docs/spec.md](docs/spec.md)，每條命令見 [docs/cli.md](docs/cli.md)。在有 Nix 的本機上從原始碼跑起來，從 [getstarted.md](getstarted.md) 開始；[docs/walkthrough.md](docs/walkthrough.md) 是一份可以從頭照著跑的驗證流程。[docs/architecture.md](docs/architecture.md) 記錄的是 V0.2（sibian-os）時期的設計，開頭標明了哪些已被 pol V0.3 取代；分層、zuzalu.ink 的流程與 clan 原語的對應仍然適用。
 
 ## 開發與驗證
 
-`go test ./...` 覆蓋解析、校驗、編譯（範例的 `cclan/` 是 golden 文件，可用 `go test ./internal/compile -update` 重寫；聯邦模板的用 `go test ./internal/scaffold -update`）、生命週期、提醒、埠的分配、每城 layer 的內容、計劃的影響分析、`cclan web` 的允許清單與令牌，以及每條命令的端到端行為。CI 另外跑 `gofmt`、`go vet` 與範例的 `cclan check`。`nix build .#cclan` 在構建時跑同一套測試。`nix-instantiate --eval --strict --json -E 'import ./tests/pol-module.nix {}'` 只需要 nixpkgs，求值 `@cclan/pol` 在範例 sg1 上的樣子（`machine = "chiangmai-node"` 換成獨立機器）。`tests/eval.sh` 需要 nix、clan 與一份 pol 檢出（`POL=~/src/pol`），它把範例聯邦交給真實的 clan-core：生成全部 vars，再把每臺機器求值到 `system.build.toplevel`，什麼都不部署，並用 `clan vars get` 確認每座城的 API 鑰匙進了 clan vars；`BUILD=1` 時另外用 Nix 構建 pol 並從商店裡起一座城。完整的手工驗證流程見 [docs/walkthrough.md](docs/walkthrough.md)。
+`go test ./...` 覆蓋解析、校驗、編譯（範例的 `cclan/` 是 golden 文件，可用 `go test ./internal/compile -update` 重寫；聯邦模板的用 `go test ./internal/scaffold -update`）、生命週期、提醒、埠的分配、每城 layer 的內容、計劃的影響分析、`cclan web` 的允許清單、令牌、倉庫快照與在主機上執行 clan 與 git 的清單，以及每條命令的端到端行為。CI 另外跑 `gofmt`、`go vet`、範例的 `cclan check`，以及 cclan 的 WebAssembly 構建。`nix build .#cclan` 在構建時跑同一套測試。`nix-instantiate --eval --strict --json -E 'import ./tests/pol-module.nix {}'` 只需要 nixpkgs，求值 `@cclan/pol` 在範例 sg1 上的樣子（`machine = "chiangmai-node"` 換成獨立機器）。`tests/eval.sh` 需要 nix、clan 與一份 pol 檢出（`POL=~/src/pol`），它把範例聯邦交給真實的 clan-core：生成全部 vars，再把每臺機器求值到 `system.build.toplevel`，什麼都不部署，並用 `clan vars get` 確認每座城的 API 鑰匙進了 clan vars；`BUILD=1` 時另外用 Nix 構建 pol 並從商店裡起一座城。完整的手工驗證流程見 [docs/walkthrough.md](docs/walkthrough.md)。
 
 ## 授權
 

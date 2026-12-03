@@ -119,14 +119,31 @@ var root = &command{name: "cclan"}
 func init() {
 	root.subs = []*command{
 		helpCmd, initCmd, cityCmd, nodeCmd, checkCmd, planCmd, genCmd, upCmd,
-		statusCmd, dnsCmd, registryCmd, sunsetCmd, doctorCmd, sshCmd, webCmd, versionCmd,
+		statusCmd, dnsCmd, registryCmd, sunsetCmd, doctorCmd, sshCmd, webCmd, siteCmd, versionCmd,
 	}
 }
 
 // Main runs cclan with args (without the program name) and returns the exit code.
 func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	return Run(Env{}, args, stdin, stdout, stderr)
+}
+
+// Env is what differs between the places cclan runs: a terminal, or the
+// browser, where cclan is WebAssembly and every program it would start is
+// handed to the `cclan web` it was loaded from.
+type Env struct {
+	Context context.Context // cancelled by ctrl-c in the browser; Background if nil
+	Runner  clan.Runner     // runs clan, git and ssh; a clan.Exec if nil
+}
+
+// Run is Main with the edges given.
+func Run(env Env, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	u := ui.New(stdout, stderr)
 	home, _ := os.UserHomeDir()
+	ctx := env.Context
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	c := &Ctx{
 		UI:       u,
 		Stdin:    stdin,
@@ -136,9 +153,12 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		Resolver: net.DefaultResolver,
 		Home:     home,
 		User:     os.Getenv("USER"),
-		Context:  context.Background(),
+		Context:  ctx,
+		Runner:   env.Runner,
 	}
-	c.Runner = &clan.Exec{Stdin: stdin, Stdout: stdout, Stderr: stderr}
+	if c.Runner == nil {
+		c.Runner = &clan.Exec{Stdin: stdin, Stdout: stdout, Stderr: stderr}
+	}
 	c.Offline = envOn("CCLAN_OFFLINE")
 	c.NoInput = envOn("CCLAN_NO_INPUT")
 	return run(c, args)

@@ -1,0 +1,46 @@
+name: pages
+
+# The static site of cclan (cclan site) with the example federation, on
+# GitHub Pages: visitors' browsers download it once and keep it offline.
+# Settings > Pages > Source must be "GitHub Actions".
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: cclan site
+        run: |
+          v=$(sed -n 's/^  version = "\(.*\)";$/\1/p' nix/package.nix)-${GITHUB_SHA::7}
+          CCLAN_VERSION=$v sh internal/cli/web/build.sh
+          go build -ldflags "-X github.com/zuchiangmai/cclan/internal/cli.Version=$v" -o "$RUNNER_TEMP/cclan" ./cmd/cclan
+          "$RUNNER_TEMP/cclan" --no-color -C examples/zuzalu site "$RUNNER_TEMP/site" --write
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

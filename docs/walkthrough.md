@@ -55,7 +55,7 @@ ctrl-c stops it
 
 ![cclan web 剛打開：左邊是設計表單，右邊是終端，右上角標著 read only](img/web/01-start.png)
 
-先在右邊點幾個快捷按鈕（`check`、`city ls`、`node ls`），或者直接在底下的提示列打命令。輸出應該和第 1 節一模一樣，只是有顏色；裡面品紅色帶底線的命令可以點擊重跑。兩欄各自捲動，整頁本身不會出現捲軸。
+先看終端上方的狀態列：`cclan dev in this browser · WebAssembly · ready in 170 ms`。右邊這個終端裡跑的 cclan 不在伺服器上，而是 cclan 本身編譯成的 WebAssembly，載入到瀏覽器的一個 Web Worker 裡，讀的是倉庫的一份副本（見下面「終端」一小節）。在提示符後面打 `node ls`，輸出應該和第 1 節一模一樣，只是有顏色；每條命令右邊標著它在哪裡跑（`browser` 或 `host`）與花了多久，讀取類的命令通常在幾十毫秒內完成。品紅色帶底線的命令可以點擊，它會被放到命令列上。兩欄各自捲動，整頁本身不會出現捲軸；按 ctrl-\ 或左上的 Design 可以把表單收起來，讓終端佔滿整個寬度。
 
 ![在終端裡跑 node ls：每臺機器的容量、城數與機房](img/web/02-terminal.png)
 
@@ -104,6 +104,24 @@ curl -s -o /dev/null -w '%{http_code}\n' -d '{"line":"city ls"}' http://127.0.0.
 <img src="img/web/12-phone-terminal.png" alt="手機上的終端，表格在終端內左右滑動" width="300">
 </p>
 
+手機鍵盤沒有 Tab、ctrl 與方向鍵，所以在觸控螢幕上，終端底下多一排按鍵：Tab、^C、↑、↓、←、→、^R、Esc。
+
+### 終端：cclan 在瀏覽器裡跑
+
+這個終端是一個小小的 shell（`ccsh`），裡面的 cclan 是真的 cclan：`go generate ./internal/cli` 把 `cmd/cclan` 以 `GOOS=js GOARCH=wasm` 編成 `cclan.wasm.gz`（約 4 MB），`cclan web` 把它嵌在自己裡面。頁面打開時，Worker 把它編譯一次、啟動一次 Go 執行環境，之後每一條命令只是對這個常駐程式的一次呼叫，不再起新的程序，所以從冷啟動到第一條命令可用不到半秒，之後每條讀取命令十幾到幾十毫秒。cclan 讀寫檔案時，Go 的系統呼叫落在 Worker 裡的一個記憶體檔案系統上，裡面是伺服器交給運營者頁面的倉庫快照（`GET /api/fs`）：城的文件、`cclan.toml`、`cclan/`，不含 `.git`，也不含 `vars/` 裡加密過的鑰匙，只帶 `vars/per-machine/<機器>/<生成器>` 這些目錄的名稱，讓 cclan 知道哪座城的鑰匙已經問過。
+
+不是每條命令都在瀏覽器裡跑。終端依 `cclan --json` 描述的命令樹分派：會寫東西（`--write`）、會連網（`status`、`dns`、`city found`）或要用到機器（`doctor`、`ssh`）的命令，交給伺服器照原本的權限檢查執行；寫完之後，頁面重新載入快照，所以下一條在瀏覽器裡跑的命令看到的就是剛寫進倉庫的東西。`clan` 與 `git` 也能直接打：`clan machines list`、`clan vars check <機器>`、`git log --oneline` 由伺服器在倉庫裡執行，輸出一邊產生一邊流回終端，ctrl-c 會停下伺服器上的那個程序。這張清單很短，而且只有讀取：會改機器的 `clan machines update` 只能經過下面的部署確認，碰到鑰匙的 `clan vars get/set/list` 一律拒絕，帶 `--flake`、`--no-index`、`--output` 這類會讀出倉庫之外或寫檔的參數也拒絕；只有運營者的頁面能用。
+
+shell 本身的操作和平常的終端一樣。Tab 補全命令、子命令、旗標（附上每個旗標的說明）、城名、節點名、方案、服務與檔案路徑，有多個候選時打開選單；打字時灰色的字是歷史裡最近一條以此開頭的命令，→ 或 ctrl-f 接受，alt-f 只接受一個詞；↑ ↓ 只翻以目前輸入開頭的歷史，ctrl-r 搜尋歷史；ctrl-a、ctrl-e、alt-b、alt-f、ctrl-w、ctrl-u、ctrl-k、ctrl-y 照 readline 的意思；ctrl-l 清畫面，ctrl-c 停下正在跑的命令。命令可以用 `|`、`;`、`&&`、`||` 串起來，`$?` 是上一條的退出碼，提示符在退出碼不是 0 時會標出來；接到管線後面的 cclan 不輸出顏色，就像輸出不是終端時一樣。內建的 `ls`、`cd`、`cat`（TOML 與 JSON 有顏色）、`tree`、`grep`、`head`、`tail`、`wc`、`edit`、`download`、`which`、`jobs` 都讀那份快照；`help` 列出全部。一條命令還在跑時可以繼續打字，按 Enter 的命令排在後面依序執行；一次貼上好幾行也是一行一行跑。
+
+![Tab 打開的選單：city new 的旗標與每個旗標的說明；上面是管線與在伺服器上跑的 git log](img/web/18-completion.png)
+
+![ctrl-r 搜尋歷史](img/web/19-history-search.png)
+
+同一個頁面也能脫離伺服器使用。`cclan site /tmp/site --write` 把頁面、cclan 的 WebAssembly、一個 Service Worker 與這個聯邦的 `seed.json`（不含 `.git`、`vars/` 與每座城的 `contact`）寫進一個目錄，放在任何靜態網站上，打開它就是一個只活在瀏覽器裡的聯邦：右上角標著 `in this browser only`，cclan 以 `--offline` 執行，`city new --write`、`gen --write` 寫進瀏覽器的檔案系統並存在 IndexedDB 裡，重新整理之後還在；`up --write` 在第一步之前就以離線為由停下，什麼都不會做一半。第一次造訪之後 Service Worker 留著整個網站，再打開時不必重新下載，斷網也能開。`Open folder` 或把資料夾拖進終端，會把本機的一個聯邦讀進來（同樣略過 `.git` 與 `vars/`），`download` 把它打包成 `.tar` 帶走，`reset` 回到範例。
+
+![只在瀏覽器裡：city new 寫進瀏覽器的檔案系統，up --write 以離線為由在第一步之前停下](img/web/20-browser-only.png)
+
 ### 從網頁部署，以及主理人自己的頁面
 
 頁面也能指揮部署，但這是運營者另外打開的權限，預設是關的。權限分兩層。運營者的令牌就是啟動時印出的那一個，能跑全部的唯讀命令；`--allow-write` 讓它寫城的文件，`--allow-deploy` 讓它部署。主理人不拿運營者的令牌，而是由運營者用 `--grant` 給每座城發一把自己的令牌：`--grant tokyo` 只能看、只能碰 tokyo，`--grant tokyo:deploy` 再加上部署 tokyo 的權利（仍然要運營者開了 `--allow-deploy` 才算數）。
@@ -126,11 +144,11 @@ every write and deploy from the page is logged below; ctrl-c stops it
 
 把每個網址交給對應的人。頁面只聽 127.0.0.1，主理人不在這臺電腦上時，用 ssh 轉發把它帶過去（`ssh -L 8484:127.0.0.1:8484 運營者的電腦`），不要把 `--listen` 開到公網。
 
-部署一定從計劃開始。在運營者的頁面上跑 `up tokyo`，計劃底下會多出一個紅框：它說明接下來會跑哪幾步、以 `cclan up tokyo --write --no-input` 的形式在跑著 `cclan web` 的這臺電腦上執行，並附上這份計劃的雜湊。
+部署一定從計劃開始。在運營者的頁面上跑 `up tokyo`，計劃底下會多出一個紅框：它說明接下來會跑哪幾步、以 `cclan up tokyo --write --no-input` 的形式在跑著 `cclan web` 的這臺電腦上執行，並附上這份計劃的雜湊。能部署的頁面上，一座城的 `up` 會交給伺服器去算，因為雜湊要由伺服器算出、日後由它核對。也可以直接打 `up tokyo --write`：終端先印出同一份計劃，再在命令列上問 `deploy (tokyo), 2 steps on the host? type tokyo to confirm:`，打對城名才部署，日誌接著流進同一個區塊；ctrl-c 只是不再跟著看，部署會在伺服器上繼續，`jobs` 可以再接回來。
 
 ![up tokyo 的計劃底下出現 Deploy 按鈕與計劃雜湊](img/web/13-deploy-offer.png)
 
-按「Deploy tokyo」，伺服器會先把計劃重算一次，和按鈕帶著的雜湊比對：步驟、clan vars 要問的鑰匙、`cclan.toml` 與每個 `cities/*.toml` 的內容，只要有一樣在看過計劃之後變了，就拒絕部署。比對通過後，部署在背景執行，頁面每秒拉一次日誌，clan 的輸出逐行出現，結束時框線變綠（失敗是紅色），按鈕變成「Deployed」。部署可以跑得比一個請求久，關掉頁面也不會中斷，重新打開時頁面會接著顯示同一份日誌。部署進行時，頁面拒絕任何寫入，同一時間也只會有一個部署。這張截圖裡的 clan 是一個只會印字的替身，因為這裡沒有真的機器；換成真的 clan，日誌就是 clan 自己的輸出。
+按「Deploy tokyo」（或在上面的確認裡打出城名），伺服器會先把計劃重算一次，和按鈕帶著的雜湊比對：步驟、clan vars 要問的鑰匙、`cclan.toml` 與每個 `cities/*.toml` 的內容，只要有一樣在看過計劃之後變了，就拒絕部署。比對通過後，部署在背景執行，頁面不斷拉取日誌，clan 的輸出逐行出現，用 `\r` 改寫同一行的進度（例如 nix 的 `[3/3] copying paths`）會在原地更新而不是堆成很多行，結束時框線變綠（失敗是紅色），按鈕變成「Deployed」。部署可以跑得比一個請求久，關掉頁面也不會中斷，重新打開時頁面會接著顯示同一份日誌。部署進行時，頁面拒絕任何寫入，同一時間也只會有一個部署。這張截圖裡的 clan 是一個只會印字的替身，因為這裡沒有真的機器；換成真的 clan，日誌就是 clan 自己的輸出。
 
 ![部署的即時日誌：clan vars generate 與 clan machines update 逐步完成，結束於 exit 0](img/web/14-deploy-log.png)
 
@@ -138,7 +156,7 @@ every write and deploy from the page is logged below; ctrl-c stops it
 
 ![看過計劃之後城的文件被改了：部署被拒絕](img/web/15-deploy-plan-changed.png)
 
-主理人打開自己的網址，看到的不是設計表單，而是「Your city」：只有自己那座城的 `city show`、`plan`、`up`、`status`、`dns`，加上聯邦公開的 `city ls` 與 `registry`。試著看別的城（`city show lanna`）或機器（`node ls`）都會被拒絕。tokyo 的授權帶 `:deploy`，所以 `up tokyo` 的計劃底下同樣會有 Deploy 按鈕；lanna 的授權沒有，計劃照樣看得到，但沒有按鈕，伺服器也會拒絕它的部署請求。
+主理人打開自己的網址，看到的不是設計表單，而是「Your city」：只有自己那座城的 `city show`、`plan`、`up`、`status`、`dns`，加上聯邦公開的 `city ls` 與 `registry`。試著看別的城（`city show lanna`）或機器（`node ls`）都會被拒絕。tokyo 的授權帶 `:deploy`，所以 `up tokyo` 的計劃底下同樣會有 Deploy 按鈕；lanna 的授權沒有，計劃照樣看得到，但沒有按鈕，伺服器也會拒絕它的部署請求。主理人的頁面拿不到倉庫的快照，因為倉庫裡有每座城的聯絡方式，所以這頁的狀態列寫著 `cclan on 127.0.0.1:8484`，每條命令都在伺服器上經過同樣的檢查才跑；`clan`、`git` 也不對主理人開放。
 
 ![tokyo 主理人的頁面：只能碰 tokyo，看別的城或機器都被拒絕](img/web/16-coordinator-page.png)
 
@@ -156,7 +174,7 @@ every write and deploy from the page is logged below; ctrl-c stops it
 
 有一點要先想清楚再發 `:deploy`：部署一座共用節點上的城，`clan machines update` 會把整臺機器更新到倉庫現在的樣子，也就是同一臺機器上其他城在倉庫裡的改動會一起上線，而且門戶機器也會一起更新。計劃的表格會列出這些機器；只在信任那位主理人按下按鈕的時機時，才給共用節點上的城 `:deploy`。之後若接上 did:zu 登入，授權可以從令牌換成主理人簽名的身份，這是下一步。
 
-截圖可以用 `tests/web-shots.js` 與 `tests/web-shots-deploy.js` 重拍，兩個腳本開頭寫著該怎麼起伺服器。
+截圖可以用 `tests/web-shots.js` 與 `tests/web-shots-deploy.js` 重拍，兩個腳本開頭寫著該怎麼起伺服器；先跑一次 `go generate ./internal/cli`，否則頁面沒有 WebAssembly 可載入，所有命令會改在伺服器上跑，狀態列也會這樣寫。
 
 ## 3. 同一件事用命令列做，並看它會讓 clan 做什麼
 

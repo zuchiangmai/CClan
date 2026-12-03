@@ -1,0 +1,40 @@
+name: release
+
+# A tag v<version> publishes cclan for Linux and macOS (amd64, arm64), each
+# with the WebAssembly build inside for `cclan web`, the static site
+# (cclan-site.tar.gz) and SHA256SUMS. install.sh installs from here.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: the tag is the version of nix/package.nix
+        run: grep -q "version = \"${GITHUB_REF_NAME#v}\";" nix/package.nix
+      - name: build
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          CCLAN_VERSION=$v sh internal/cli/web/build.sh
+          go test ./...
+          mkdir dist
+          for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            CGO_ENABLED=0 GOOS=${t%/*} GOARCH=${t#*/} go build -trimpath \
+              -ldflags "-s -w -X github.com/zuchiangmai/cclan/internal/cli.Version=$v" \
+              -o "dist/cclan-${t%/*}-${t#*/}" ./cmd/cclan
+          done
+          dist/cclan-linux-amd64 --no-color -C examples/zuzalu site "$RUNNER_TEMP/site" --write
+          tar -C "$RUNNER_TEMP/site" -czf dist/cclan-site.tar.gz .
+          (cd dist && sha256sum cclan-* >SHA256SUMS)
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "cclan $GITHUB_REF_NAME" --generate-notes --verify-tag
