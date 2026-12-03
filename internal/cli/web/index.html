@@ -34,6 +34,7 @@ header { display: flex; align-items: center; gap: 12px; padding: 8px 16px; borde
 .mode.write { color: var(--orange); border-color: var(--orange); }
 .mode.deploy { color: var(--red); border-color: var(--red); }
 header button { padding: 3px 10px; font-size: 12px; }
+header select { width: auto; padding: 2px 6px; font-size: 12px; color: var(--muted); }
 /* Two panes that scroll on their own; the page itself never scrolls on a wide screen. */
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 main.wide { grid-template-columns: minmax(0, 1fr); }
@@ -173,116 +174,117 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
 <header>
   <span class="badge">cclan</span>
   <span class="crumb" id="crumb">• web</span>
-  <button type="button" id="side" aria-pressed="true" title="Show or hide the form (ctrl-\)">Design</button>
+  <button type="button" id="side" aria-pressed="true" title="Show or hide the form (ctrl-\)" data-t="hdr.design" data-t-title="hdr.design.title">Design</button>
   <span class="mode" id="mode">starting</span>
+  <select id="uilang" aria-label="Language" data-t-aria-label="lang.label"></select>
 </header>
 <main id="main">
   <section id="design" aria-labelledby="design-title">
-    <h2 id="design-title">Design a community</h2>
-    <p class="lead">Each community is its own pol city with its own DID, domain and data. This form writes the <code>cclan city new</code> command it stands for and deploys nothing; a deploy starts from the plan <code>up &lt;city&gt;</code> shows in the terminal, where the operator allows it.</p>
+    <h2 id="design-title" data-t="design.title">Design a community</h2>
+    <p class="lead" data-t="design.lead">Each community is its own pol city with its own DID, domain and data. This form writes the <code>cclan city new</code> command it stands for and deploys nothing; a deploy starts from the plan <code>up &lt;city&gt;</code> shows in the terminal, where the operator allows it.</p>
 
     <fieldset>
-      <legend>Community</legend>
-      <label><span>Name shown to residents</span><input type="text" id="display" placeholder="Zuzalu Berlin" autocomplete="off"></label>
-      <label><span>Subdomain</span><input type="text" id="sub" placeholder="berlin" autocomplete="off" spellcheck="false"></label>
-      <div class="hint" id="subhint">3 to 30 lowercase letters, digits and single dashes</div>
-      <label><span>Own domain instead (optional)</span><input type="text" id="domain" placeholder="community.example.org" autocomplete="off" spellcheck="false"></label>
-      <label><span>About, one line</span><textarea id="about" placeholder="Builders and researchers in Berlin, monthly gatherings."></textarea></label>
+      <legend data-t="fs.community">Community</legend>
+      <label><span data-t="f.display">Name shown to residents</span><input type="text" id="display" placeholder="Zuzalu Berlin" autocomplete="off"></label>
+      <label><span data-t="f.sub">Subdomain</span><input type="text" id="sub" placeholder="berlin" autocomplete="off" spellcheck="false"></label>
+      <div class="hint" id="subhint" data-t="sub.rule">3 to 30 lowercase letters, digits and single dashes</div>
+      <label><span data-t="f.domain">Own domain instead (optional)</span><input type="text" id="domain" placeholder="community.example.org" autocomplete="off" spellcheck="false"></label>
+      <label><span data-t="f.about">About, one line</span><textarea id="about" placeholder="Builders and researchers in Berlin, monthly gatherings." data-t-placeholder="ph.about"></textarea></label>
       <div class="row">
-        <label><span>Main language</span>
+        <label><span data-t="f.lang">Main language</span>
           <select id="lang">
             <option value="en">English</option><option value="de">Deutsch</option><option value="hi">हिन्दी</option>
             <option value="zh-TW">繁體中文</option><option value="zh-CN">简体中文</option><option value="ja">日本語</option>
             <option value="ko">한국어</option><option value="th">ไทย</option><option value="es">Español</option><option value="fr">Français</option>
           </select>
         </label>
-        <label><span>Time zone</span><input type="text" id="tz" value="UTC" spellcheck="false"></label>
+        <label><span data-t="f.tz">Time zone</span><input type="text" id="tz" value="UTC" spellcheck="false"></label>
       </div>
-      <label><span>Where (optional)</span><input type="text" id="location" placeholder="Berlin, DE"></label>
-      <div class="seg" role="radiogroup" aria-label="Kind">
-        <label><input type="radio" name="kind" value="permanent" checked>Permanent</label>
-        <label><input type="radio" name="kind" value="popup">Pop-up village</label>
+      <label><span data-t="f.location">Where (optional)</span><input type="text" id="location" placeholder="Berlin, DE"></label>
+      <div class="seg" role="radiogroup" aria-label="Kind" data-t-aria-label="aria.kind">
+        <label data-t-text="kind.permanent"><input type="radio" name="kind" value="permanent" checked>Permanent</label>
+        <label data-t-text="kind.popup"><input type="radio" name="kind" value="popup">Pop-up village</label>
       </div>
       <div class="row" id="window" hidden>
-        <label><span>Opens</span><input type="date" id="opens"></label>
-        <label><span>Closes</span><input type="date" id="closes"></label>
+        <label><span data-t="f.opens">Opens</span><input type="date" id="opens"></label>
+        <label><span data-t="f.closes">Closes</span><input type="date" id="closes"></label>
       </div>
     </fieldset>
 
     <fieldset>
-      <legend>Apps</legend>
-      <div class="seg" role="radiogroup" aria-label="Plan" id="plans"></div>
+      <legend data-t="fs.apps">Apps</legend>
+      <div class="seg" role="radiogroup" aria-label="Plan" data-t-aria-label="aria.plan" id="plans"></div>
       <div class="chips" id="apps"></div>
       <div class="hint" id="basehint"></div>
     </fieldset>
 
     <fieldset>
-      <legend>Host services</legend>
-      <div class="hint">Chosen from the apps unless you change them. API keys are asked once by clan vars on the operator's terminal and stay encrypted; they may be left empty.</div>
+      <legend data-t="fs.services">Host services</legend>
+      <div class="hint" data-t="svc.hint">Chosen from the apps unless you change them. API keys are asked once by clan vars on the operator's terminal and stay encrypted; they may be left empty.</div>
       <div class="chips" id="services"></div>
       <div class="hint" id="keyhint"></div>
     </fieldset>
 
     <fieldset>
-      <legend>Residents</legend>
-      <div class="seg" role="radiogroup" aria-label="Who may join">
-        <label><input type="radio" name="admit" value="manual" checked>Coordinators admit</label>
-        <label><input type="radio" name="admit" value="open">Everyone who asks</label>
+      <legend data-t="fs.residents">Residents</legend>
+      <div class="seg" role="radiogroup" aria-label="Who may join" data-t-aria-label="aria.admit">
+        <label data-t-text="admit.manual"><input type="radio" name="admit" value="manual" checked>Coordinators admit</label>
+        <label data-t-text="admit.open"><input type="radio" name="admit" value="open">Everyone who asks</label>
       </div>
-      <label class="chip" style="display:inline-flex"><input type="checkbox" id="handles"> every name is also <code id="handleex">name.domain</code></label>
-      <div class="hint">Needs a wildcard DNS record, which <code>cclan dns</code> lists.</div>
-      <label><span>Coordinator: your did:zu (Settings, Identity on any pol city)</span><input type="text" id="coord" placeholder="did:zu:..." spellcheck="false" autocomplete="off"></label>
-      <div class="hint" id="coordhint">Leave empty to add it after the city runs, with cclan city coordinator</div>
+      <label class="chip" style="display:inline-flex" data-t-text="res.handles"><input type="checkbox" id="handles"> every name is also <code id="handleex">name.domain</code></label>
+      <div class="hint" data-t="res.wildcard">Needs a wildcard DNS record, which <code>cclan dns</code> lists.</div>
+      <label><span data-t="f.coord">Coordinator: your did:zu (Settings, Identity on any pol city)</span><input type="text" id="coord" placeholder="did:zu:..." spellcheck="false" autocomplete="off"></label>
+      <div class="hint" id="coordhint" data-t="coord.empty">Leave empty to add it after the city runs, with cclan city coordinator</div>
     </fieldset>
 
     <fieldset>
-      <legend>Hosting</legend>
-      <div class="seg" role="radiogroup" aria-label="Hosting">
-        <label><input type="radio" name="hosting" value="shared" checked>Shared node</label>
-        <label><input type="radio" name="hosting" value="dedicated">Own server</label>
+      <legend data-t="fs.hosting">Hosting</legend>
+      <div class="seg" role="radiogroup" aria-label="Hosting" data-t-aria-label="aria.hosting">
+        <label data-t-text="hosting.shared"><input type="radio" name="hosting" value="shared" checked>Shared node</label>
+        <label data-t-text="hosting.dedicated"><input type="radio" name="hosting" value="dedicated">Own server</label>
       </div>
       <div id="sharedbox">
-        <label><span>Region</span><select id="node"></select></label>
+        <label><span data-t="f.region">Region</span><select id="node"></select></label>
       </div>
       <div id="dedbox" hidden>
         <div class="row">
-          <label><span>Server address</span><input type="text" id="host" placeholder="203.0.113.10" spellcheck="false"></label>
-          <label><span>Provider</span><input type="text" id="provider" placeholder="hetzner" spellcheck="false"></label>
+          <label><span data-t="f.host">Server address</span><input type="text" id="host" placeholder="203.0.113.10" spellcheck="false"></label>
+          <label><span data-t="f.provider">Provider</span><input type="text" id="provider" placeholder="hetzner" spellcheck="false"></label>
         </div>
       </div>
-      <label><span>Contact for the operators (never published)</span><input type="text" id="contact" placeholder="@telegram or email"></label>
-      <label><span>Note</span><input type="text" id="note" placeholder="about 40 people"></label>
+      <label><span data-t="f.contact">Contact for the operators (never published)</span><input type="text" id="contact" placeholder="@telegram or email" data-t-placeholder="ph.contact"></label>
+      <label><span data-t="f.note">Note</span><input type="text" id="note" placeholder="about 40 people" data-t-placeholder="ph.note"></label>
     </fieldset>
 
     <div class="cmdline" id="cmdline" aria-live="polite"></div>
     <div class="actions">
-      <button type="button" id="preview">Preview</button>
-      <button type="button" class="primary" id="create" disabled>Create city file</button>
+      <button type="button" id="preview" data-t="btn.preview">Preview</button>
+      <button type="button" class="primary" id="create" disabled data-t="btn.create">Create city file</button>
     </div>
   </section>
 
   <section id="coordpanel" hidden aria-labelledby="coord-title">
-    <h2 id="coord-title">Your city</h2>
+    <h2 id="coord-title" data-t="coord.title">Your city</h2>
     <p id="coordlead"></p>
     <div class="actions" id="coordactions"></div>
     <p id="coorddeploy"></p>
   </section>
 
 
-  <section id="term" aria-label="cclan terminal">
+  <section id="term" aria-label="cclan terminal" data-t-aria-label="aria.term">
     <div id="tbar">
       <span id="status"><span class="dot"></span>loading cclan</span>
       <span class="grow"></span>
-      <button type="button" id="b-open" hidden title="Load a federation folder from this computer into the browser">Open folder</button>
-      <button type="button" id="b-down" hidden title="Download the federation as a .tar">Download</button>
-      <button type="button" id="b-help">Keys</button>
+      <button type="button" id="b-open" hidden title="Load a federation folder from this computer into the browser" data-t="btn.open" data-t-title="btn.open.title">Open folder</button>
+      <button type="button" id="b-down" hidden title="Download the federation as a .tar" data-t="btn.down" data-t-title="btn.down.title">Download</button>
+      <button type="button" id="b-help" data-t="btn.keys">Keys</button>
     </div>
     <div id="screen" role="log" aria-live="polite">
       <div id="lines"></div>
       <div id="live" class="busy"><span class="ps1" id="ps1"></span><span id="ed"></span></div>
       <div id="menu" hidden role="listbox"></div>
     </div>
-    <textarea id="kbd" aria-label="command line" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" rows="1"></textarea>
+    <textarea id="kbd" aria-label="command line" data-t-aria-label="aria.kbd" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" rows="1"></textarea>
     <div id="keys">
       <button type="button" data-k="Tab">Tab</button>
       <button type="button" data-k="^C">^C</button>
@@ -296,11 +298,11 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       <button type="button" data-k="|">|</button>
     </div>
     <div id="editor" hidden>
-      <div class="eh"><b id="e-name"></b><span id="e-state"></span><span class="grow"></span><button type="button" id="e-save">Save ^S</button><button type="button" id="e-close">Close Esc</button></div>
+      <div class="eh"><b id="e-name"></b><span id="e-state"></span><span class="grow"></span><button type="button" id="e-save" data-t="ed.save">Save ^S</button><button type="button" id="e-close" data-t="ed.close">Close Esc</button></div>
       <textarea id="e-text" spellcheck="false" autocapitalize="off"></textarea>
       <div class="ef" id="e-foot"></div>
     </div>
-    <div id="drop" hidden>drop a federation folder to load it into the browser</div>
+    <div id="drop" hidden data-t="drop">drop a federation folder to load it into the browser</div>
     <input type="file" id="picker" webkitdirectory multiple hidden>
   </section>
 </main>
@@ -308,10 +310,1154 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  // ================================================================ languages
+  // The page's languages. English is the markup and the texts in this script;
+  // every other language is a table from their keys to its text. The terminal
+  // itself stays in English, like cclan: only the form and the frame around
+  // the terminal change. The choice is kept in this browser and shared with
+  // the home page of the static site.
+  const LANGS = {
+    "de": {
+      name: "Deutsch",
+      "lang.label": "Sprache",
+      "hdr.design": "Entwurf",
+      "hdr.design.title": "Formular ein- oder ausblenden (ctrl-\\)",
+      "hdr.about": "Über cclan",
+      "design.title": "Eine Community entwerfen",
+      "design.lead": "Jede Community ist eine eigene pol-Stadt mit eigener DID, eigener Domain und eigenen Daten. Dieses Formular schreibt den Befehl <code>cclan city new</code>, für den es steht, und deployt nichts; ein Deploy beginnt mit dem Plan, den <code>up &lt;city&gt;</code> im Terminal zeigt, und dort gibt ihn der Betreiber frei.",
+      "fs.community": "Community",
+      "fs.apps": "Apps",
+      "fs.services": "Host-Dienste",
+      "fs.residents": "Bewohner",
+      "fs.hosting": "Hosting",
+      "f.display": "Name, den Bewohner sehen",
+      "f.sub": "Subdomain",
+      "f.domain": "Stattdessen eigene Domain (optional)",
+      "f.about": "Beschreibung, eine Zeile",
+      "f.lang": "Hauptsprache",
+      "f.tz": "Zeitzone",
+      "f.location": "Ort (optional)",
+      "f.opens": "Öffnet am",
+      "f.closes": "Schließt am",
+      "f.coord": "Koordinator: deine did:zu (Einstellungen, Identität in jeder pol-Stadt)",
+      "f.region": "Region",
+      "f.host": "Serveradresse",
+      "f.provider": "Anbieter",
+      "f.contact": "Kontakt für die Betreiber (wird nie veröffentlicht)",
+      "f.note": "Notiz",
+      "ph.about": "Builder und Forschende in Berlin, monatliche Treffen.",
+      "ph.contact": "@telegram oder E-Mail",
+      "ph.note": "etwa 40 Personen",
+      "aria.kind": "Art",
+      "aria.plan": "Paket",
+      "aria.admit": "Wer beitreten darf",
+      "aria.hosting": "Hosting",
+      "aria.term": "cclan-Terminal",
+      "aria.kbd": "Befehlszeile",
+      "kind.permanent": "Dauerhaft",
+      "kind.popup": "Pop-up-Dorf",
+      "admit.manual": "Koordinatoren nehmen auf",
+      "admit.open": "Alle, die anfragen",
+      "hosting.shared": "Geteilter Node",
+      "hosting.dedicated": "Eigener Server",
+      "svc.hint": "Ergeben sich aus den Apps, solange du sie nicht änderst. API-Schlüssel fragt clan vars einmal im Terminal des Betreibers ab und speichert sie verschlüsselt; sie dürfen leer bleiben.",
+      "svc.keys": "clan vars fragt nach {0}.",
+      "svc.nokeys": "Keine API-Schlüssel nötig.",
+      "res.handles": " jeder Name ist auch ",
+      "res.wildcard": "Braucht einen Wildcard-DNS-Eintrag, den <code>cclan dns</code> auflistet.",
+      "res.resident": "bewohner",
+      "coord.bad": "eine did:zu sieht so aus: did:zu: und 24 Buchstaben und Ziffern",
+      "coord.ok": "Wird beim ersten Start der Stadt ernannt.",
+      "coord.empty": "Leer lassen, um ihn mit cclan city coordinator hinzuzufügen, sobald die Stadt läuft",
+      "coord.title": "Deine Stadt",
+      "coord.lead": "Diese Seite gehört den Koordinatoren von ({0}). Sie erreicht nur {0} und die öffentlichen Ansichten der Föderation.",
+      "coord.deploy": "Zum Deployen up {0} --write ausführen: Es zeigt den Plan und bittet dich, den Namen der Stadt einzutippen.",
+      "coord.nodeploy": "Deploys sind Sache des Betreibers; der Plan unter up {0} zeigt, was er ausführen wird.",
+      "sub.rule": "3 bis 30 Kleinbuchstaben, Ziffern und einzelne Bindestriche",
+      "sub.reserved": "{0} ist reserviert",
+      "sub.taken": "{0} ist vergeben",
+      "apps.base": "Jede Stadt hat {0}.",
+      "apps.soon": "bald",
+      "node.closest": "nächstgelegener mit Platz",
+      "node.cities": "{0} Städte",
+      "node.any": "beliebig",
+      "btn.preview": "Vorschau",
+      "btn.create": "Stadtdatei anlegen",
+      "btn.create.off": "cclan web --allow-write starten, um hier Städte anzulegen",
+      "btn.open": "Ordner öffnen",
+      "btn.open.title": "Einen Föderationsordner von diesem Rechner in den Browser laden",
+      "btn.down": "Download",
+      "btn.down.title": "Die Föderation als .tar herunterladen",
+      "btn.keys": "Tasten",
+      "ed.save": "Speichern ^S",
+      "ed.close": "Schließen Esc",
+      "ed.ro": "schreibgeschützt: dieses Repository liegt beim Host",
+      "ed.new": "neue Datei",
+      "ed.foot": "ctrl-s speichert und führt cclan check aus",
+      "ed.confirm": "{0} ohne Speichern schließen?",
+      "drop": "Föderationsordner hier ablegen, um ihn in den Browser zu laden",
+      "cmd.title": "klicken, um es in die Befehlszeile zu setzen",
+      "mode.starting": "startet",
+      "mode.local": "nur in diesem Browser",
+      "mode.coord": "Koordinatoren von {0}",
+      "mode.addcoord": "Koordinatoren hinzufügen erlaubt",
+      "mode.ro": "schreibgeschützt",
+      "mode.write": "Stadtdateien schreiben erlaubt",
+      "mode.deploy": "Deployen erlaubt",
+      "mode.sep": ", ",
+      "st.loading0": "cclan wird geladen",
+      "st.loading": "cclan wird geladen (WebAssembly, 4 MB)",
+      "st.ready": "cclan {0} in diesem Browser · WebAssembly · bereit in {1} ms",
+      "st.host": " · Host: {0}",
+      "st.offline": " · offline",
+      "st.nostart": "cclan konnte in diesem Browser nicht starten",
+      "st.server": "cclan läuft auf dem Server ({0})",
+      "st.on": "cclan auf {0}",
+      "st.nowasm": " · baue das WebAssembly mit go generate ./internal/cli, um es im Browser auszuführen",
+      "st.off": "nicht verbunden",
+      "st.nosave": "Speichern im Browser-Speicher fehlgeschlagen",
+      "dep.blocked": "Von hier nicht deploybar: {0}.",
+      "dep.offer": "<strong>({0})</strong> deployen: Die {1} Schritte oben laufen auf dem Host als <code>cclan up {0} --write --no-input</code>, Plan <code>{2}</code>. Hat sich seit diesem Plan etwas geändert, wird der Deploy abgelehnt. <code>up {0} --write</code> einzutippen bewirkt dasselbe.",
+      "dep.btn": "{0} deployen",
+      "dep.running": "Deploy läuft",
+      "dep.done": "Deployt",
+      "dep.stopped": "Deploy gestoppt",
+    },
+    "en": { name: "English" },
+    "es": {
+      name: "Español",
+      "lang.label": "Idioma",
+      "hdr.design": "Diseñar",
+      "hdr.design.title": "Mostrar u ocultar el formulario (ctrl-\\)",
+      "hdr.about": "Acerca de cclan",
+      "design.title": "Diseña una comunidad",
+      "design.lead": "Cada comunidad es su propia ciudad pol, con su propio DID, dominio y datos. Este formulario escribe el comando <code>cclan city new</code> que le corresponde y no despliega nada; un despliegue parte del plan que <code>up &lt;city&gt;</code> muestra en la terminal, donde el operador lo autoriza.",
+      "fs.community": "Comunidad",
+      "fs.apps": "Aplicaciones",
+      "fs.services": "Servicios del host",
+      "fs.residents": "Residentes",
+      "fs.hosting": "Alojamiento",
+      "f.display": "Nombre que ven los residentes",
+      "f.sub": "Subdominio",
+      "f.domain": "O un dominio propio (opcional)",
+      "f.about": "Descripción, en una línea",
+      "f.lang": "Idioma principal",
+      "f.tz": "Zona horaria",
+      "f.location": "Lugar (opcional)",
+      "f.opens": "Apertura",
+      "f.closes": "Cierre",
+      "f.coord": "Coordinador: tu did:zu (Ajustes, Identidad en cualquier ciudad pol)",
+      "f.region": "Región",
+      "f.host": "Dirección del servidor",
+      "f.provider": "Proveedor",
+      "f.contact": "Contacto para los operadores (nunca se publica)",
+      "f.note": "Nota",
+      "ph.about": "Creadores e investigadores en Berlín, encuentros mensuales.",
+      "ph.contact": "@telegram o correo",
+      "ph.note": "unas 40 personas",
+      "aria.kind": "Tipo",
+      "aria.plan": "Plan",
+      "aria.admit": "Quién puede unirse",
+      "aria.hosting": "Alojamiento",
+      "aria.term": "terminal de cclan",
+      "aria.kbd": "línea de comandos",
+      "kind.permanent": "Permanente",
+      "kind.popup": "Aldea temporal",
+      "admit.manual": "Admiten los coordinadores",
+      "admit.open": "Cualquiera que lo pida",
+      "hosting.shared": "Nodo compartido",
+      "hosting.dedicated": "Servidor propio",
+      "svc.hint": "Se eligen según las aplicaciones, salvo que los cambies. clan vars pide las claves de API una sola vez en la terminal del operador y quedan cifradas; se pueden dejar vacías.",
+      "svc.keys": "clan vars pedirá {0}.",
+      "svc.nokeys": "No se necesitan claves de API.",
+      "res.handles": " cada nombre es también ",
+      "res.wildcard": "Requiere un registro DNS comodín, que <code>cclan dns</code> muestra.",
+      "res.resident": "residente",
+      "coord.bad": "un did:zu tiene la forma did:zu: seguido de 24 letras y dígitos",
+      "coord.ok": "Se nombra cuando la ciudad arranca por primera vez.",
+      "coord.empty": "Déjalo vacío para añadirlo cuando la ciudad ya esté en marcha, con cclan city coordinator",
+      "coord.title": "Tu ciudad",
+      "coord.lead": "Esta página es de los coordinadores de ({0}). Solo tiene acceso a {0} y a las vistas públicas de la federación.",
+      "coord.deploy": "Para desplegar, ejecuta up {0} --write: muestra el plan y te pide que escribas el nombre de la ciudad.",
+      "coord.nodeploy": "Los despliegues los hace el operador; el plan de up {0} muestra lo que ejecutará.",
+      "sub.rule": "de 3 a 30 letras minúsculas, dígitos y guiones no consecutivos",
+      "sub.reserved": "{0} está reservado",
+      "sub.taken": "{0} ya está en uso",
+      "apps.base": "Todas las ciudades tienen {0}.",
+      "apps.soon": "próximamente",
+      "node.closest": "el más cercano con espacio",
+      "node.cities": "{0} ciudades",
+      "node.any": "cualquiera",
+      "btn.preview": "Vista previa",
+      "btn.create": "Crear archivo de ciudad",
+      "btn.create.off": "inicia cclan web --allow-write para crear ciudades desde aquí",
+      "btn.open": "Abrir carpeta",
+      "btn.open.title": "Cargar en el navegador una carpeta de federación de este equipo",
+      "btn.down": "Descargar",
+      "btn.down.title": "Descargar la federación como .tar",
+      "btn.keys": "Teclas",
+      "ed.save": "Guardar ^S",
+      "ed.close": "Cerrar Esc",
+      "ed.ro": "solo lectura: el host guarda este repositorio",
+      "ed.new": "archivo nuevo",
+      "ed.foot": "ctrl-s guarda y ejecuta cclan check",
+      "ed.confirm": "¿cerrar sin guardar {0}?",
+      "drop": "suelta una carpeta de federación para cargarla en el navegador",
+      "cmd.title": "haz clic para ponerlo en la línea de comandos",
+      "mode.starting": "iniciando",
+      "mode.local": "solo en este navegador",
+      "mode.coord": "coordinadores de {0}",
+      "mode.addcoord": "puede añadir coordinadores",
+      "mode.ro": "solo lectura",
+      "mode.write": "puede escribir archivos de ciudad",
+      "mode.deploy": "puede desplegar",
+      "mode.sep": ", ",
+      "st.loading0": "cargando cclan",
+      "st.loading": "cargando cclan (WebAssembly, 4 MB)",
+      "st.ready": "cclan {0} en este navegador · WebAssembly · listo en {1} ms",
+      "st.host": " · host: {0}",
+      "st.offline": " · sin conexión",
+      "st.nostart": "cclan no pudo iniciarse en este navegador",
+      "st.server": "cclan se ejecuta en el servidor ({0})",
+      "st.on": "cclan en {0}",
+      "st.nowasm": " · compila el WebAssembly con go generate ./internal/cli para ejecutarlo en el navegador",
+      "st.off": "no conectado",
+      "st.nosave": "no se pudo guardar en el almacenamiento de este navegador",
+      "dep.blocked": "No se puede desplegar desde aquí: {0}.",
+      "dep.offer": "Desplegar <strong>({0})</strong>: los {1} pasos de arriba se ejecutan en el host como <code>cclan up {0} --write --no-input</code>, plan <code>{2}</code>. Si algo cambió desde este plan, el despliegue se rechaza. Escribir <code>up {0} --write</code> hace lo mismo.",
+      "dep.btn": "Desplegar {0}",
+      "dep.running": "Desplegando",
+      "dep.done": "Desplegado",
+      "dep.stopped": "Despliegue detenido",
+    },
+    "nl": {
+      name: "Nederlands",
+      "lang.label": "Taal",
+      "hdr.design": "Ontwerp",
+      "hdr.design.title": "Formulier tonen of verbergen (ctrl-\\)",
+      "hdr.about": "Over cclan",
+      "design.title": "Ontwerp een community",
+      "design.lead": "Elke community is een eigen pol-stad met een eigen DID, domein en data. Dit formulier schrijft het commando <code>cclan city new</code> waar het voor staat en deployt niets; een deploy begint bij het plan dat <code>up &lt;city&gt;</code> in de terminal toont, waar de operator het toestaat.",
+      "fs.community": "Community",
+      "fs.apps": "Apps",
+      "fs.services": "Hostdiensten",
+      "fs.residents": "Bewoners",
+      "fs.hosting": "Hosting",
+      "f.display": "Naam die bewoners zien",
+      "f.sub": "Subdomein",
+      "f.domain": "Of een eigen domein (optioneel)",
+      "f.about": "Omschrijving, één regel",
+      "f.lang": "Hoofdtaal",
+      "f.tz": "Tijdzone",
+      "f.location": "Waar (optioneel)",
+      "f.opens": "Opent op",
+      "f.closes": "Sluit op",
+      "f.coord": "Coördinator: je did:zu (Instellingen, Identiteit in elke pol-stad)",
+      "f.region": "Regio",
+      "f.host": "Serveradres",
+      "f.provider": "Provider",
+      "f.contact": "Contact voor de operators (wordt nooit gepubliceerd)",
+      "f.note": "Notitie",
+      "ph.about": "Makers en onderzoekers in Berlijn, maandelijkse bijeenkomsten.",
+      "ph.contact": "@telegram of e-mail",
+      "ph.note": "ongeveer 40 mensen",
+      "aria.kind": "Soort",
+      "aria.plan": "Pakket",
+      "aria.admit": "Wie mag toetreden",
+      "aria.hosting": "Hosting",
+      "aria.term": "cclan-terminal",
+      "aria.kbd": "commandoregel",
+      "kind.permanent": "Permanent",
+      "kind.popup": "Pop-updorp",
+      "admit.manual": "Coördinatoren laten toe",
+      "admit.open": "Iedereen die erom vraagt",
+      "hosting.shared": "Gedeelde node",
+      "hosting.dedicated": "Eigen server",
+      "svc.hint": "Volgen uit de apps, tenzij je ze wijzigt. API-sleutels worden één keer gevraagd door clan vars op de terminal van de operator en blijven versleuteld; ze mogen leeg blijven.",
+      "svc.keys": "clan vars vraagt om {0}.",
+      "svc.nokeys": "Geen API-sleutels nodig.",
+      "res.handles": " elke naam is ook ",
+      "res.wildcard": "Vereist een wildcard-DNS-record, dat <code>cclan dns</code> toont.",
+      "res.resident": "bewoner",
+      "coord.bad": "een did:zu ziet eruit als did:zu: plus 24 letters en cijfers",
+      "coord.ok": "Wordt benoemd wanneer de stad voor het eerst start.",
+      "coord.empty": "Laat leeg om die toe te voegen zodra de stad draait, met cclan city coordinator",
+      "coord.title": "Je stad",
+      "coord.lead": "Deze pagina is van de coördinatoren van ({0}). Ze bereikt alleen {0} en de openbare weergaven van de federatie.",
+      "coord.deploy": "Voer up {0} --write uit om te deployen: het toont het plan en vraagt je de naam van de stad te typen.",
+      "coord.nodeploy": "Deploys zijn aan de operator; het plan onder up {0} toont wat die zal uitvoeren.",
+      "sub.rule": "3 tot 30 kleine letters, cijfers en losse streepjes",
+      "sub.reserved": "{0} is gereserveerd",
+      "sub.taken": "{0} is al in gebruik",
+      "apps.base": "Elke stad heeft {0}.",
+      "apps.soon": "binnenkort",
+      "node.closest": "dichtstbijzijnde met plek",
+      "node.cities": "{0} steden",
+      "node.any": "willekeurig",
+      "btn.preview": "Voorbeeld",
+      "btn.create": "Stadsbestand maken",
+      "btn.create.off": "start cclan web --allow-write om hier steden aan te maken",
+      "btn.open": "Map openen",
+      "btn.open.title": "Laad een federatiemap van deze computer in de browser",
+      "btn.down": "Downloaden",
+      "btn.down.title": "Download de federatie als .tar",
+      "btn.keys": "Toetsen",
+      "ed.save": "Opslaan ^S",
+      "ed.close": "Sluiten Esc",
+      "ed.ro": "alleen-lezen: de host beheert deze repository",
+      "ed.new": "nieuw bestand",
+      "ed.foot": "ctrl-s slaat op en voert cclan check uit",
+      "ed.confirm": "sluiten zonder {0} op te slaan?",
+      "drop": "sleep een federatiemap hierheen om die in de browser te laden",
+      "cmd.title": "klik om het op de commandoregel te zetten",
+      "mode.starting": "opstarten",
+      "mode.local": "alleen in deze browser",
+      "mode.coord": "coördinatoren van {0}",
+      "mode.addcoord": "coördinatoren toevoegen toegestaan",
+      "mode.ro": "alleen-lezen",
+      "mode.write": "stadsbestanden schrijven toegestaan",
+      "mode.deploy": "deployen toegestaan",
+      "mode.sep": ", ",
+      "st.loading0": "cclan laden",
+      "st.loading": "cclan laden (WebAssembly, 4 MB)",
+      "st.ready": "cclan {0} in deze browser · WebAssembly · klaar in {1} ms",
+      "st.host": " · host: {0}",
+      "st.offline": " · offline",
+      "st.nostart": "cclan kon niet starten in deze browser",
+      "st.server": "cclan draait op de server ({0})",
+      "st.on": "cclan op {0}",
+      "st.nowasm": " · bouw de WebAssembly met go generate ./internal/cli om het in de browser te draaien",
+      "st.off": "niet verbonden",
+      "st.nosave": "kon niet opslaan in de opslag van deze browser",
+      "dep.blocked": "Niet te deployen vanaf hier: {0}.",
+      "dep.offer": "Deploy <strong>({0})</strong>: de {1} stappen hierboven draaien op de host als <code>cclan up {0} --write --no-input</code>, plan <code>{2}</code>. Als er sinds dit plan iets is gewijzigd, wordt de deploy geweigerd. <code>up {0} --write</code> typen doet hetzelfde.",
+      "dep.btn": "Deploy {0}",
+      "dep.running": "Deploy loopt",
+      "dep.done": "Gedeployd",
+      "dep.stopped": "Deploy gestopt",
+    },
+    "pl": {
+      name: "Polski",
+      "lang.label": "Język",
+      "hdr.design": "Projekt",
+      "hdr.design.title": "Pokaż lub ukryj formularz (ctrl-\\)",
+      "hdr.about": "O cclan",
+      "design.title": "Zaprojektuj społeczność",
+      "design.lead": "Każda społeczność to osobne miasto pol z własnym DID, domeną i danymi. Ten formularz zapisuje polecenie <code>cclan city new</code>, któremu odpowiada, i niczego nie wdraża; wdrożenie zaczyna się od planu, który <code>up &lt;city&gt;</code> pokazuje w terminalu, gdzie zatwierdza je operator.",
+      "fs.community": "Społeczność",
+      "fs.apps": "Aplikacje",
+      "fs.services": "Usługi hosta",
+      "fs.residents": "Mieszkańcy",
+      "fs.hosting": "Hosting",
+      "f.display": "Nazwa widoczna dla mieszkańców",
+      "f.sub": "Subdomena",
+      "f.domain": "Zamiast niej własna domena (opcjonalnie)",
+      "f.about": "Opis w jednej linijce",
+      "f.lang": "Główny język",
+      "f.tz": "Strefa czasowa",
+      "f.location": "Miejsce (opcjonalnie)",
+      "f.opens": "Otwarcie",
+      "f.closes": "Zamknięcie",
+      "f.coord": "Koordynator: twój did:zu (Ustawienia, Tożsamość w dowolnym mieście pol)",
+      "f.region": "Region",
+      "f.host": "Adres serwera",
+      "f.provider": "Dostawca",
+      "f.contact": "Kontakt dla operatorów (nigdy niepublikowany)",
+      "f.note": "Uwagi",
+      "ph.about": "Twórcy i badacze z Berlina, comiesięczne spotkania.",
+      "ph.contact": "@telegram lub e-mail",
+      "ph.note": "około 40 osób",
+      "aria.kind": "Rodzaj",
+      "aria.plan": "Pakiet",
+      "aria.admit": "Kto może dołączyć",
+      "aria.hosting": "Hosting",
+      "aria.term": "terminal cclan",
+      "aria.kbd": "wiersz poleceń",
+      "kind.permanent": "Na stałe",
+      "kind.popup": "Wioska pop-up",
+      "admit.manual": "Przyjmują koordynatorzy",
+      "admit.open": "Każdy, kto poprosi",
+      "hosting.shared": "Współdzielony węzeł",
+      "hosting.dedicated": "Własny serwer",
+      "svc.hint": "Wynikają z wybranych aplikacji, chyba że je zmienisz. O klucze API clan vars pyta raz w terminalu operatora i przechowuje je zaszyfrowane; można je zostawić puste.",
+      "svc.keys": "clan vars zapyta o: {0}.",
+      "svc.nokeys": "Klucze API nie są potrzebne.",
+      "res.handles": " każda nazwa to także ",
+      "res.wildcard": "Wymaga rekordu DNS typu wildcard, który wypisuje <code>cclan dns</code>.",
+      "res.resident": "mieszkaniec",
+      "coord.bad": "did:zu wygląda tak: did:zu: oraz 24 litery i cyfry",
+      "coord.ok": "Mianowany przy pierwszym uruchomieniu miasta.",
+      "coord.empty": "Zostaw puste, by dodać go po uruchomieniu miasta poleceniem cclan city coordinator",
+      "coord.title": "Twoje miasto",
+      "coord.lead": "Ta strona należy do koordynatorów miasta ({0}). Ma dostęp tylko do {0} i do publicznych widoków federacji.",
+      "coord.deploy": "Aby wdrożyć, uruchom up {0} --write: pokaże plan i poprosi o wpisanie nazwy miasta.",
+      "coord.nodeploy": "Wdrożenia należą do operatora; plan pod up {0} pokazuje, co zostanie uruchomione.",
+      "sub.rule": "od 3 do 30 małych liter, cyfr i pojedynczych myślników",
+      "sub.reserved": "nazwa {0} jest zarezerwowana",
+      "sub.taken": "nazwa {0} jest zajęta",
+      "apps.base": "Każde miasto ma {0}.",
+      "apps.soon": "wkrótce",
+      "node.closest": "najbliższy z wolnym miejscem",
+      "node.cities": "miasta: {0}",
+      "node.any": "dowolny",
+      "btn.preview": "Podgląd",
+      "btn.create": "Utwórz plik miasta",
+      "btn.create.off": "uruchom cclan web --allow-write, aby tworzyć miasta z tego miejsca",
+      "btn.open": "Otwórz folder",
+      "btn.open.title": "Wczytaj folder federacji z tego komputera do przeglądarki",
+      "btn.down": "Pobierz",
+      "btn.down.title": "Pobierz federację jako .tar",
+      "btn.keys": "Klawisze",
+      "ed.save": "Zapisz ^S",
+      "ed.close": "Zamknij Esc",
+      "ed.ro": "tylko do odczytu: to repozytorium przechowuje host",
+      "ed.new": "nowy plik",
+      "ed.foot": "ctrl-s zapisuje i uruchamia cclan check",
+      "ed.confirm": "zamknąć {0} bez zapisywania?",
+      "drop": "upuść folder federacji, aby wczytać go do przeglądarki",
+      "cmd.title": "kliknij, aby wstawić do wiersza poleceń",
+      "mode.starting": "uruchamianie",
+      "mode.local": "tylko w tej przeglądarce",
+      "mode.coord": "koordynatorzy miasta {0}",
+      "mode.addcoord": "wolno dodawać koordynatorów",
+      "mode.ro": "tylko do odczytu",
+      "mode.write": "wolno zapisywać pliki miast",
+      "mode.deploy": "wolno wdrażać",
+      "mode.sep": ", ",
+      "st.loading0": "ładowanie cclan",
+      "st.loading": "ładowanie cclan (WebAssembly, 4 MB)",
+      "st.ready": "cclan {0} w tej przeglądarce · WebAssembly · gotowy w {1} ms",
+      "st.host": " · host: {0}",
+      "st.offline": " · offline",
+      "st.nostart": "cclan nie mógł się uruchomić w tej przeglądarce",
+      "st.server": "cclan działa na serwerze ({0})",
+      "st.on": "cclan na {0}",
+      "st.nowasm": " · zbuduj WebAssembly poleceniem go generate ./internal/cli, aby uruchomić go w przeglądarce",
+      "st.off": "brak połączenia",
+      "st.nosave": "nie udało się zapisać w pamięci tej przeglądarki",
+      "dep.blocked": "Stąd nie można wdrożyć: {0}.",
+      "dep.offer": "Wdrożenie <strong>({0})</strong>: powyższe kroki ({1}) zostaną wykonane na hoście jako <code>cclan up {0} --write --no-input</code>, plan <code>{2}</code>. Jeśli od czasu tego planu cokolwiek się zmieniło, wdrożenie zostanie odrzucone. Wpisanie <code>up {0} --write</code> działa tak samo.",
+      "dep.btn": "Wdróż {0}",
+      "dep.running": "Wdrażanie",
+      "dep.done": "Wdrożono",
+      "dep.stopped": "Wdrożenie zatrzymane",
+    },
+    "pt": {
+      name: "Português",
+      "lang.label": "Idioma",
+      "hdr.design": "Projetar",
+      "hdr.design.title": "Mostrar ou ocultar o formulário (ctrl-\\)",
+      "hdr.about": "Sobre o cclan",
+      "design.title": "Projete uma comunidade",
+      "design.lead": "Cada comunidade é a sua própria cidade pol, com DID, domínio e dados próprios. Este formulário escreve o comando <code>cclan city new</code> correspondente e não implanta nada; uma implantação começa pelo plano que <code>up &lt;city&gt;</code> mostra no terminal, onde o operador a autoriza.",
+      "fs.community": "Comunidade",
+      "fs.apps": "Apps",
+      "fs.services": "Serviços do host",
+      "fs.residents": "Residentes",
+      "fs.hosting": "Hospedagem",
+      "f.display": "Nome exibido aos residentes",
+      "f.sub": "Subdomínio",
+      "f.domain": "Ou um domínio próprio (opcional)",
+      "f.about": "Descrição, em uma linha",
+      "f.lang": "Idioma principal",
+      "f.tz": "Fuso horário",
+      "f.location": "Local (opcional)",
+      "f.opens": "Abertura",
+      "f.closes": "Encerramento",
+      "f.coord": "Coordenador: o seu did:zu (Configurações, Identidade em qualquer cidade pol)",
+      "f.region": "Região",
+      "f.host": "Endereço do servidor",
+      "f.provider": "Provedor",
+      "f.contact": "Contato para os operadores (nunca é publicado)",
+      "f.note": "Nota",
+      "ph.about": "Criadores e pesquisadores em Berlim, encontros mensais.",
+      "ph.contact": "@telegram ou e-mail",
+      "ph.note": "cerca de 40 pessoas",
+      "aria.kind": "Tipo",
+      "aria.plan": "Plano",
+      "aria.admit": "Quem pode entrar",
+      "aria.hosting": "Hospedagem",
+      "aria.term": "terminal do cclan",
+      "aria.kbd": "linha de comando",
+      "kind.permanent": "Permanente",
+      "kind.popup": "Vila temporária",
+      "admit.manual": "Coordenadores admitem",
+      "admit.open": "Qualquer pessoa que pedir",
+      "hosting.shared": "Nó compartilhado",
+      "hosting.dedicated": "Servidor próprio",
+      "svc.hint": "Escolhidos conforme os apps, a menos que você os altere. O clan vars pede as chaves de API uma única vez no terminal do operador, e elas ficam cifradas; podem ficar em branco.",
+      "svc.keys": "O clan vars vai pedir {0}.",
+      "svc.nokeys": "Nenhuma chave de API necessária.",
+      "res.handles": " cada nome também é ",
+      "res.wildcard": "Precisa de um registro DNS curinga, que <code>cclan dns</code> lista.",
+      "res.resident": "residente",
+      "coord.bad": "um did:zu tem a forma did:zu: seguido de 24 letras e dígitos",
+      "coord.ok": "Nomeado quando a cidade inicia pela primeira vez.",
+      "coord.empty": "Deixe em branco para adicioná-lo depois que a cidade estiver no ar, com cclan city coordinator",
+      "coord.title": "A sua cidade",
+      "coord.lead": "Esta página pertence aos coordenadores de ({0}). Só tem acesso a {0} e às vistas públicas da federação.",
+      "coord.deploy": "Para implantar, execute up {0} --write: ele mostra o plano e pede que você digite o nome da cidade.",
+      "coord.nodeploy": "As implantações cabem ao operador; o plano em up {0} mostra o que ele vai executar.",
+      "sub.rule": "de 3 a 30 letras minúsculas, dígitos e hifens não consecutivos",
+      "sub.reserved": "{0} está reservado",
+      "sub.taken": "{0} já está em uso",
+      "apps.base": "Toda cidade tem {0}.",
+      "apps.soon": "em breve",
+      "node.closest": "o mais próximo com vaga",
+      "node.cities": "{0} cidades",
+      "node.any": "qualquer",
+      "btn.preview": "Pré-visualizar",
+      "btn.create": "Criar arquivo da cidade",
+      "btn.create.off": "inicie cclan web --allow-write para criar cidades daqui",
+      "btn.open": "Abrir pasta",
+      "btn.open.title": "Carregar no navegador uma pasta de federação deste computador",
+      "btn.down": "Baixar",
+      "btn.down.title": "Baixar a federação como .tar",
+      "btn.keys": "Teclas",
+      "ed.save": "Salvar ^S",
+      "ed.close": "Fechar Esc",
+      "ed.ro": "somente leitura: o host mantém este repositório",
+      "ed.new": "novo arquivo",
+      "ed.foot": "ctrl-s salva e executa cclan check",
+      "ed.confirm": "fechar sem salvar {0}?",
+      "drop": "solte uma pasta de federação para carregá-la no navegador",
+      "cmd.title": "clique para colocá-lo na linha de comando",
+      "mode.starting": "iniciando",
+      "mode.local": "apenas neste navegador",
+      "mode.coord": "coordenadores de {0}",
+      "mode.addcoord": "pode adicionar coordenadores",
+      "mode.ro": "somente leitura",
+      "mode.write": "pode gravar arquivos de cidade",
+      "mode.deploy": "pode implantar",
+      "mode.sep": ", ",
+      "st.loading0": "carregando cclan",
+      "st.loading": "carregando cclan (WebAssembly, 4 MB)",
+      "st.ready": "cclan {0} neste navegador · WebAssembly · pronto em {1} ms",
+      "st.host": " · host: {0}",
+      "st.offline": " · offline",
+      "st.nostart": "o cclan não conseguiu iniciar neste navegador",
+      "st.server": "cclan em execução no servidor ({0})",
+      "st.on": "cclan em {0}",
+      "st.nowasm": " · compile o WebAssembly com go generate ./internal/cli para executá-lo no navegador",
+      "st.off": "não conectado",
+      "st.nosave": "não foi possível salvar no armazenamento deste navegador",
+      "dep.blocked": "Não é possível implantar daqui: {0}.",
+      "dep.offer": "Implantar <strong>({0})</strong>: os {1} passos acima são executados no host como <code>cclan up {0} --write --no-input</code>, plano <code>{2}</code>. Se algo tiver mudado desde este plano, a implantação é recusada. Digitar <code>up {0} --write</code> faz o mesmo.",
+      "dep.btn": "Implantar {0}",
+      "dep.running": "Implantando",
+      "dep.done": "Implantado",
+      "dep.stopped": "Implantação interrompida",
+    },
+    "tr": {
+      name: "Türkçe",
+      "lang.label": "Dil",
+      "hdr.design": "Tasarla",
+      "hdr.design.title": "Formu göster veya gizle (ctrl-\\)",
+      "hdr.about": "cclan hakkında",
+      "design.title": "Bir topluluk tasarla",
+      "design.lead": "Her topluluk; kendi DID'si, alan adı ve verisi olan ayrı bir pol şehridir. Bu form, karşılık geldiği <code>cclan city new</code> komutunu yazar ve hiçbir şey dağıtmaz; dağıtım, terminalde <code>up &lt;city&gt;</code> komutunun gösterdiği planla başlar ve operatör orada onay verir.",
+      "fs.community": "Topluluk",
+      "fs.apps": "Uygulamalar",
+      "fs.services": "Host hizmetleri",
+      "fs.residents": "Sakinler",
+      "fs.hosting": "Barındırma",
+      "f.display": "Sakinlere gösterilen ad",
+      "f.sub": "Alt alan adı",
+      "f.domain": "Bunun yerine kendi alan adın (isteğe bağlı)",
+      "f.about": "Hakkında, tek satır",
+      "f.lang": "Ana dil",
+      "f.tz": "Saat dilimi",
+      "f.location": "Yer (isteğe bağlı)",
+      "f.opens": "Açılış",
+      "f.closes": "Kapanış",
+      "f.coord": "Koordinatör: kendi did:zu'n (herhangi bir pol şehrinde Ayarlar, Kimlik)",
+      "f.region": "Bölge",
+      "f.host": "Sunucu adresi",
+      "f.provider": "Sağlayıcı",
+      "f.contact": "Operatörler için iletişim bilgisi (asla yayımlanmaz)",
+      "f.note": "Not",
+      "ph.about": "Berlin'deki geliştirici ve araştırmacılar, aylık buluşmalar.",
+      "ph.contact": "@telegram veya e-posta",
+      "ph.note": "yaklaşık 40 kişi",
+      "aria.kind": "Tür",
+      "aria.plan": "Plan",
+      "aria.admit": "Kimler katılabilir",
+      "aria.hosting": "Barındırma",
+      "aria.term": "cclan terminali",
+      "aria.kbd": "komut satırı",
+      "kind.permanent": "Kalıcı",
+      "kind.popup": "Geçici köy",
+      "admit.manual": "Koordinatörler kabul eder",
+      "admit.open": "İsteyen herkes",
+      "hosting.shared": "Paylaşımlı düğüm",
+      "hosting.dedicated": "Kendi sunucun",
+      "svc.hint": "Sen değiştirmediğin sürece uygulamalara göre seçilir. API anahtarlarını clan vars operatörün terminalinde bir kez sorar ve şifreli olarak saklar; boş bırakılabilir.",
+      "svc.keys": "clan vars şunları soracak: {0}.",
+      "svc.nokeys": "API anahtarı gerekmez.",
+      "res.handles": " her ad aynı zamanda ",
+      "res.wildcard": "Wildcard DNS kaydı gerekir; <code>cclan dns</code> bunu listeler.",
+      "res.resident": "sakin",
+      "coord.bad": "bir did:zu şöyle görünür: did:zu: ve ardından 24 harf ve rakam",
+      "coord.ok": "Şehir ilk kez başladığında atanır.",
+      "coord.empty": "Şehir çalışmaya başladıktan sonra cclan city coordinator ile eklemek için boş bırak",
+      "coord.title": "Şehrin",
+      "coord.lead": "Bu sayfa ({0}) koordinatörlerine aittir. Yalnızca {0} şehrine ve federasyonun herkese açık görünümlerine erişir.",
+      "coord.deploy": "Dağıtmak için up {0} --write çalıştır: planı gösterir ve şehrin adını yazmanı ister.",
+      "coord.nodeploy": "Dağıtımlar operatörün işidir; up {0} altındaki plan neyi çalıştıracağını gösterir.",
+      "sub.rule": "3-30 karakter: küçük harf, rakam ve art arda gelmeyen tire",
+      "sub.reserved": "{0} ayrılmış",
+      "sub.taken": "{0} zaten alınmış",
+      "apps.base": "Her şehirde {0} bulunur.",
+      "apps.soon": "yakında",
+      "node.closest": "yeri olan en yakın",
+      "node.cities": "{0} şehir",
+      "node.any": "fark etmez",
+      "btn.preview": "Önizle",
+      "btn.create": "Şehir dosyası oluştur",
+      "btn.create.off": "buradan şehir oluşturmak için cclan web --allow-write ile başlat",
+      "btn.open": "Klasör aç",
+      "btn.open.title": "Bu bilgisayardaki bir federasyon klasörünü tarayıcıya yükle",
+      "btn.down": "İndir",
+      "btn.down.title": "Federasyonu .tar olarak indir",
+      "btn.keys": "Tuşlar",
+      "ed.save": "Kaydet ^S",
+      "ed.close": "Kapat Esc",
+      "ed.ro": "salt okunur: bu depo host'ta tutuluyor",
+      "ed.new": "yeni dosya",
+      "ed.foot": "ctrl-s kaydeder ve cclan check çalıştırır",
+      "ed.confirm": "{0} kaydedilmeden kapatılsın mı?",
+      "drop": "tarayıcıya yüklemek için bir federasyon klasörü bırak",
+      "cmd.title": "komut satırına koymak için tıkla",
+      "mode.starting": "başlatılıyor",
+      "mode.local": "yalnızca bu tarayıcıda",
+      "mode.coord": "{0} koordinatörleri",
+      "mode.addcoord": "koordinatör ekleyebilir",
+      "mode.ro": "salt okunur",
+      "mode.write": "şehir dosyası yazabilir",
+      "mode.deploy": "dağıtım yapabilir",
+      "mode.sep": ", ",
+      "st.loading0": "cclan yükleniyor",
+      "st.loading": "cclan yükleniyor (WebAssembly, 4 MB)",
+      "st.ready": "cclan {0} bu tarayıcıda · WebAssembly · {1} ms içinde hazır",
+      "st.host": " · host: {0}",
+      "st.offline": " · çevrimdışı",
+      "st.nostart": "cclan bu tarayıcıda başlatılamadı",
+      "st.server": "cclan sunucuda çalışıyor ({0})",
+      "st.on": "{0} üzerinde cclan",
+      "st.nowasm": " · tarayıcıda çalıştırmak için WebAssembly'yi go generate ./internal/cli ile derle",
+      "st.off": "bağlı değil",
+      "st.nosave": "bu tarayıcının depolama alanına kaydedilemedi",
+      "dep.blocked": "Buradan dağıtılamaz: {0}.",
+      "dep.offer": "<strong>({0})</strong> dağıtımı: yukarıdaki {1} adım host üzerinde <code>cclan up {0} --write --no-input</code> olarak çalışır, plan <code>{2}</code>. Bu plandan sonra bir şey değiştiyse dağıtım reddedilir. <code>up {0} --write</code> yazmak da aynı işi yapar.",
+      "dep.btn": "Dağıt: {0}",
+      "dep.running": "Dağıtılıyor",
+      "dep.done": "Dağıtıldı",
+      "dep.stopped": "Dağıtım durdu",
+    },
+    "uk": {
+      name: "Українська",
+      "lang.label": "Мова",
+      "hdr.design": "Проєктування",
+      "hdr.design.title": "Показати або сховати форму (ctrl-\\)",
+      "hdr.about": "Про cclan",
+      "design.title": "Проєктування спільноти",
+      "design.lead": "Кожна спільнота — це окреме місто pol із власним DID, доменом і даними. Ця форма складає відповідну команду <code>cclan city new</code> і нічого не розгортає; розгортання починається з плану, який <code>up &lt;city&gt;</code> показує в терміналі, де його дозволяє оператор.",
+      "fs.community": "Спільнота",
+      "fs.apps": "Застосунки",
+      "fs.services": "Сервіси хоста",
+      "fs.residents": "Мешканці",
+      "fs.hosting": "Хостинг",
+      "f.display": "Назва, яку бачать мешканці",
+      "f.sub": "Піддомен",
+      "f.domain": "Власний домен замість піддомену (необов’язково)",
+      "f.about": "Опис, один рядок",
+      "f.lang": "Основна мова",
+      "f.tz": "Часовий пояс",
+      "f.location": "Розташування (необов’язково)",
+      "f.opens": "Відкриття",
+      "f.closes": "Закриття",
+      "f.coord": "Координатор: ваш did:zu («Налаштування», «Ідентичність» у будь-якому місті pol)",
+      "f.region": "Регіон",
+      "f.host": "Адреса сервера",
+      "f.provider": "Провайдер",
+      "f.contact": "Контакт для операторів (ніколи не публікується)",
+      "f.note": "Примітка",
+      "ph.about": "Розробники й дослідники в Берліні, зустрічі щомісяця.",
+      "ph.contact": "@telegram або е-пошта",
+      "ph.note": "близько 40 осіб",
+      "aria.kind": "Тип",
+      "aria.plan": "План",
+      "aria.admit": "Хто може приєднатися",
+      "aria.hosting": "Хостинг",
+      "aria.term": "Термінал cclan",
+      "aria.kbd": "командний рядок",
+      "kind.permanent": "Постійна",
+      "kind.popup": "Тимчасове селище",
+      "admit.manual": "Приймають координатори",
+      "admit.open": "Усі, хто попросить",
+      "hosting.shared": "Спільний вузол",
+      "hosting.dedicated": "Власний сервер",
+      "svc.hint": "Визначаються обраними застосунками, якщо ви їх не зміните. API-ключі один раз запитує clan vars у терміналі оператора, і вони зберігаються зашифрованими; їх можна залишити порожніми.",
+      "svc.keys": "clan vars запитає {0}.",
+      "svc.nokeys": "API-ключі не потрібні.",
+      "res.handles": " кожне ім’я також є ",
+      "res.wildcard": "Потрібен wildcard-запис DNS, його показує <code>cclan dns</code>.",
+      "res.resident": "мешканець",
+      "coord.bad": "did:zu виглядає як did:zu: плюс 24 літери й цифри",
+      "coord.ok": "Буде призначено під час першого запуску міста.",
+      "coord.empty": "Залиште порожнім, щоб додати пізніше, коли місто запрацює, командою cclan city coordinator",
+      "coord.title": "Ваше місто",
+      "coord.lead": "Ця сторінка належить координаторам ({0}). Вона має доступ лише до {0} і до публічних відомостей про федерацію.",
+      "coord.deploy": "Щоб розгорнути, виконайте up {0} --write: команда покаже план і попросить ввести назву міста.",
+      "coord.nodeploy": "Розгортає оператор; up {0} показує план того, що він виконає.",
+      "sub.rule": "3–30 символів: малі літери, цифри й одинарні дефіси",
+      "sub.reserved": "{0} зарезервовано",
+      "sub.taken": "{0} вже зайнято",
+      "apps.base": "У кожному місті є {0}.",
+      "apps.soon": "скоро",
+      "node.closest": "найближчий із вільним місцем",
+      "node.cities": "міст: {0}",
+      "node.any": "будь-який",
+      "btn.preview": "Перегляд",
+      "btn.create": "Створити файл міста",
+      "btn.create.off": "запустіть cclan web --allow-write, щоб створювати міста звідси",
+      "btn.open": "Відкрити папку",
+      "btn.open.title": "Відкрити папку федерації з цього комп’ютера в браузері",
+      "btn.down": "Завантажити",
+      "btn.down.title": "Завантажити федерацію як .tar",
+      "btn.keys": "Клавіші",
+      "ed.save": "Зберегти ^S",
+      "ed.close": "Закрити Esc",
+      "ed.ro": "лише читання: репозиторій зберігається на хості",
+      "ed.new": "новий файл",
+      "ed.foot": "ctrl-s зберігає і запускає cclan check",
+      "ed.confirm": "закрити {0} без збереження?",
+      "drop": "перетягніть сюди папку федерації, щоб відкрити її в браузері",
+      "cmd.title": "клацніть, щоб вставити в командний рядок",
+      "mode.starting": "запуск",
+      "mode.local": "лише в цьому браузері",
+      "mode.coord": "координатори {0}",
+      "mode.addcoord": "можна додавати координаторів",
+      "mode.ro": "лише читання",
+      "mode.write": "можна записувати файли міст",
+      "mode.deploy": "можна розгортати",
+      "mode.sep": ", ",
+      "st.loading0": "завантаження cclan",
+      "st.loading": "завантаження cclan (WebAssembly, 4 MB)",
+      "st.ready": "cclan {0} у цьому браузері · WebAssembly · готовий за {1} ms",
+      "st.host": " · хост: {0}",
+      "st.offline": " · офлайн",
+      "st.nostart": "cclan не вдалося запустити в цьому браузері",
+      "st.server": "cclan працює на сервері ({0})",
+      "st.on": "cclan на {0}",
+      "st.nowasm": " · зберіть WebAssembly командою go generate ./internal/cli, щоб запускати його в браузері",
+      "st.off": "немає з’єднання",
+      "st.nosave": "не вдалося зберегти у сховищі цього браузера",
+      "dep.blocked": "Звідси розгорнути не можна: {0}.",
+      "dep.offer": "Розгорнути <strong>({0})</strong>: кроки вище ({1}) буде виконано на хості як <code>cclan up {0} --write --no-input</code>, план <code>{2}</code>. Якщо після цього плану щось змінилося, розгортання буде відхилено. Команда <code>up {0} --write</code> робить те саме.",
+      "dep.btn": "Розгорнути {0}",
+      "dep.running": "Розгортається",
+      "dep.done": "Розгорнуто",
+      "dep.stopped": "Розгортання зупинено",
+    },
+    "ja": {
+      name: "日本語",
+      "lang.label": "言語",
+      "hdr.design": "設計",
+      "hdr.design.title": "フォームの表示／非表示（ctrl-\\）",
+      "hdr.about": "cclan について",
+      "design.title": "コミュニティを設計",
+      "design.lead": "各コミュニティは、独自の DID、ドメイン、データを持つ独立した pol の都市です。このフォームは対応する <code>cclan city new</code> コマンドを組み立てるだけで、何もデプロイしません。デプロイは、ターミナルで <code>up &lt;city&gt;</code> が表示するプランから始まり、オペレーターがそこで許可します。",
+      "fs.community": "コミュニティ",
+      "fs.apps": "アプリ",
+      "fs.services": "ホストサービス",
+      "fs.residents": "住民",
+      "fs.hosting": "ホスティング",
+      "f.display": "住民に表示される名前",
+      "f.sub": "サブドメイン",
+      "f.domain": "代わりに独自ドメインを使う（任意）",
+      "f.about": "紹介文（1 行）",
+      "f.lang": "主な言語",
+      "f.tz": "タイムゾーン",
+      "f.location": "場所（任意）",
+      "f.opens": "開始日",
+      "f.closes": "終了日",
+      "f.coord": "コーディネーター：あなたの did:zu（任意の pol 都市の「設定」→「アイデンティティ」）",
+      "f.region": "リージョン",
+      "f.host": "サーバーアドレス",
+      "f.provider": "プロバイダー",
+      "f.contact": "オペレーター向けの連絡先（公開されません）",
+      "f.note": "備考",
+      "ph.about": "ベルリンのビルダーと研究者、月 1 回の集まり。",
+      "ph.contact": "@telegram またはメール",
+      "ph.note": "約 40 人",
+      "aria.kind": "種類",
+      "aria.plan": "プラン",
+      "aria.admit": "参加できる人",
+      "aria.hosting": "ホスティング",
+      "aria.term": "cclan ターミナル",
+      "aria.kbd": "コマンドライン",
+      "kind.permanent": "常設",
+      "kind.popup": "ポップアップビレッジ",
+      "admit.manual": "コーディネーターが承認",
+      "admit.open": "希望者は全員",
+      "hosting.shared": "共有ノード",
+      "hosting.dedicated": "自前のサーバー",
+      "svc.hint": "変更しない限り、選んだアプリに応じて決まります。API キーは clan vars がオペレーターのターミナルで 1 回だけ尋ね、暗号化して保存します。空のままでも構いません。",
+      "svc.keys": "clan vars が {0} を尋ねます。",
+      "svc.nokeys": "API キーは不要です。",
+      "res.handles": " 各名前は次の形でも使えます： ",
+      "res.wildcard": "ワイルドカード DNS レコードが必要です。<code>cclan dns</code> で一覧表示できます。",
+      "res.resident": "住民",
+      "coord.bad": "did:zu は「did:zu:」に 24 文字の英数字が続く形式です",
+      "coord.ok": "都市の初回起動時に任命されます。",
+      "coord.empty": "空のままにすると、都市の稼働後に cclan city coordinator で追加できます",
+      "coord.title": "あなたの都市",
+      "coord.lead": "このページは（{0}）のコーディネーターのものです。アクセスできるのは {0} と、連合の公開ビューだけです。",
+      "coord.deploy": "デプロイするには up {0} --write を実行します。プランが表示され、都市の名前の入力を求められます。",
+      "coord.nodeploy": "デプロイはオペレーターが行います。up {0} のプランで、実行される内容を確認できます。",
+      "sub.rule": "3～30 文字の英小文字、数字、連続しないハイフン",
+      "sub.reserved": "{0} は予約されています",
+      "sub.taken": "{0} はすでに使われています",
+      "apps.base": "すべての都市に {0} があります。",
+      "apps.soon": "近日公開",
+      "node.closest": "空きのある最寄り",
+      "node.cities": "{0} 都市",
+      "node.any": "指定なし",
+      "btn.preview": "プレビュー",
+      "btn.create": "都市ファイルを作成",
+      "btn.create.off": "ここから都市を作成するには cclan web --allow-write で起動してください",
+      "btn.open": "フォルダーを開く",
+      "btn.open.title": "このコンピューターの連合フォルダーをブラウザに読み込みます",
+      "btn.down": "ダウンロード",
+      "btn.down.title": "連合を .tar としてダウンロードします",
+      "btn.keys": "キー",
+      "ed.save": "保存 ^S",
+      "ed.close": "閉じる Esc",
+      "ed.ro": "読み取り専用：このリポジトリはホストが保持しています",
+      "ed.new": "新規ファイル",
+      "ed.foot": "ctrl-s で保存して cclan check を実行",
+      "ed.confirm": "{0} を保存せずに閉じますか？",
+      "drop": "連合フォルダーをドロップしてブラウザに読み込みます",
+      "cmd.title": "クリックでコマンドラインに入力",
+      "mode.starting": "起動中",
+      "mode.local": "このブラウザ内のみ",
+      "mode.coord": "{0} のコーディネーター",
+      "mode.addcoord": "コーディネーターを追加可能",
+      "mode.ro": "読み取り専用",
+      "mode.write": "都市ファイルを書き込み可能",
+      "mode.deploy": "デプロイ可能",
+      "mode.sep": "、",
+      "st.loading0": "cclan を読み込み中",
+      "st.loading": "cclan を読み込み中（WebAssembly、4 MB）",
+      "st.ready": "このブラウザ内の cclan {0} · WebAssembly · {1} ms で準備完了",
+      "st.host": " · ホスト：{0}",
+      "st.offline": " · オフライン",
+      "st.nostart": "このブラウザでは cclan を起動できませんでした",
+      "st.server": "cclan はサーバー上で動作しています（{0}）",
+      "st.on": "{0} 上の cclan",
+      "st.nowasm": " · ブラウザで実行するには go generate ./internal/cli で WebAssembly をビルドしてください",
+      "st.off": "未接続",
+      "st.nosave": "このブラウザのストレージに保存できませんでした",
+      "dep.blocked": "ここからはデプロイできません：{0}。",
+      "dep.offer": "<strong>（{0}）</strong>をデプロイ：上記の {1} ステップが、ホスト上で <code>cclan up {0} --write --no-input</code> として実行されます（プラン <code>{2}</code>）。このプランの後に何か変更があれば、デプロイは拒否されます。<code>up {0} --write</code> と入力しても同じです。",
+      "dep.btn": "{0} をデプロイ",
+      "dep.running": "デプロイ中",
+      "dep.done": "デプロイ完了",
+      "dep.stopped": "デプロイ停止",
+    },
+    "zh-TW": {
+      name: "繁體中文",
+      "lang.label": "語言",
+      "hdr.design": "設計",
+      "hdr.design.title": "顯示或隱藏表單（ctrl-\\）",
+      "hdr.about": "關於 cclan",
+      "design.title": "設計一個社區",
+      "design.lead": "每個社區都是一座獨立的 pol 城，有自己的 DID、域名和數據。這張表單寫出它對應的 <code>cclan city new</code> 命令，本身不部署任何東西；部署從終端裡 <code>up &lt;city&gt;</code> 展示的計劃開始，由託管方在那裡放行。",
+      "fs.community": "社區",
+      "fs.apps": "應用",
+      "fs.services": "主機服務",
+      "fs.residents": "居民",
+      "fs.hosting": "託管",
+      "f.display": "居民看到的名稱",
+      "f.sub": "子域名",
+      "f.domain": "改用自己的域名（可選）",
+      "f.about": "一句話簡介",
+      "f.lang": "主要語言",
+      "f.tz": "時區",
+      "f.location": "地點（可選）",
+      "f.opens": "開放日期",
+      "f.closes": "關閉日期",
+      "f.coord": "協調者：你的 did:zu（任意一座 pol 城的「設置 › 身份」裡）",
+      "f.region": "地區",
+      "f.host": "服務器地址",
+      "f.provider": "雲服務商",
+      "f.contact": "給託管方的聯繫方式（絕不公開）",
+      "f.note": "備註",
+      "ph.about": "柏林的建設者與研究者，每月聚會。",
+      "ph.contact": "@telegram 或郵箱",
+      "ph.note": "大約 40 人",
+      "aria.kind": "類型",
+      "aria.plan": "方案",
+      "aria.admit": "誰可以加入",
+      "aria.hosting": "託管方式",
+      "aria.term": "cclan 終端",
+      "aria.kbd": "命令行",
+      "kind.permanent": "常駐",
+      "kind.popup": "快閃村",
+      "admit.manual": "由協調者接納",
+      "admit.open": "申請即加入",
+      "hosting.shared": "共享節點",
+      "hosting.dedicated": "自有服務器",
+      "svc.hint": "默認隨所選應用而定，你也可以改。API 密鑰由 clan vars 在託管方的終端上問一次，並加密保存；可以留空。",
+      "svc.keys": "clan vars 會詢問 {0}。",
+      "svc.nokeys": "不需要 API 密鑰。",
+      "res.handles": " 每個名字同時也是 ",
+      "res.wildcard": "需要一條通配符 DNS 記錄，<code>cclan dns</code> 會列出來。",
+      "res.resident": "居民",
+      "coord.bad": "did:zu 的樣子是 did:zu: 加 24 位字母和數字",
+      "coord.ok": "城第一次啟動時任命。",
+      "coord.empty": "留空的話，等城運行後用 cclan city coordinator 再加",
+      "coord.title": "你的城",
+      "coord.lead": "這個頁面屬於（{0}）的協調者。它只能觸及 {0}，以及聯邦的公開視圖。",
+      "coord.deploy": "要部署，運行 up {0} --write：它會展示計劃，並請你輸入城的名字。",
+      "coord.nodeploy": "部署由託管方執行；up {0} 下的計劃展示他們將運行什麼。",
+      "sub.rule": "3 到 30 位小寫字母、數字和單個連字符",
+      "sub.reserved": "{0} 是保留名",
+      "sub.taken": "{0} 已被佔用",
+      "apps.base": "每座城都有 {0}。",
+      "apps.soon": "即將推出",
+      "node.closest": "最近且有空位的",
+      "node.cities": "{0} 座城",
+      "node.any": "不限",
+      "btn.preview": "預覽",
+      "btn.create": "創建城文件",
+      "btn.create.off": "用 cclan web --allow-write 啟動，才能在這裡創建城",
+      "btn.open": "打開文件夾",
+      "btn.open.title": "把這台電腦上的聯邦文件夾載入瀏覽器",
+      "btn.down": "下載",
+      "btn.down.title": "把聯邦下載為 .tar",
+      "btn.keys": "按鍵",
+      "ed.save": "保存 ^S",
+      "ed.close": "關閉 Esc",
+      "ed.ro": "只讀：倉庫由主機保管",
+      "ed.new": "新文件",
+      "ed.foot": "ctrl-s 保存並運行 cclan check",
+      "ed.confirm": "不保存 {0} 就關閉嗎？",
+      "drop": "把聯邦文件夾拖到這裡，載入瀏覽器",
+      "cmd.title": "點擊把它放到命令行",
+      "mode.starting": "啟動中",
+      "mode.local": "僅在此瀏覽器中",
+      "mode.coord": "{0} 的協調者",
+      "mode.addcoord": "可添加協調者",
+      "mode.ro": "只讀",
+      "mode.write": "可寫城文件",
+      "mode.deploy": "可部署",
+      "mode.sep": "，",
+      "st.loading0": "正在加載 cclan",
+      "st.loading": "正在加載 cclan（WebAssembly，4 MB）",
+      "st.ready": "cclan {0} 在此瀏覽器中 · WebAssembly · {1} 毫秒就緒",
+      "st.host": " · 主機：{0}",
+      "st.offline": " · 離線",
+      "st.nostart": "cclan 無法在此瀏覽器中啟動",
+      "st.server": "cclan 在服務器上運行（{0}）",
+      "st.on": "cclan 位於 {0}",
+      "st.nowasm": " · 用 go generate ./internal/cli 構建 WebAssembly，才能在瀏覽器裡運行",
+      "st.off": "未連接",
+      "st.nosave": "無法保存到此瀏覽器的存儲",
+      "dep.blocked": "無法從這裡部署：{0}。",
+      "dep.offer": "部署 <strong>（{0}）</strong>：上面的 {1} 個步驟將在主機上以 <code>cclan up {0} --write --no-input</code> 運行，計劃 <code>{2}</code>。如果此計劃之後有任何變化，部署會被拒絕。輸入 <code>up {0} --write</code> 效果相同。",
+      "dep.btn": "部署 {0}",
+      "dep.running": "部署中",
+      "dep.done": "已部署",
+      "dep.stopped": "部署已停止",
+    },
+    "zh-CN": {
+      name: "简体中文",
+      "lang.label": "语言",
+      "hdr.design": "设计",
+      "hdr.design.title": "显示或隐藏表单（ctrl-\\）",
+      "hdr.about": "关于 cclan",
+      "design.title": "设计一个社区",
+      "design.lead": "每个社区都是一座独立的 pol 城，有自己的 DID、域名和数据。这张表单写出它对应的 <code>cclan city new</code> 命令，本身不部署任何东西；部署从终端里 <code>up &lt;city&gt;</code> 展示的计划开始，由托管方在那里放行。",
+      "fs.community": "社区",
+      "fs.apps": "应用",
+      "fs.services": "主机服务",
+      "fs.residents": "居民",
+      "fs.hosting": "托管",
+      "f.display": "居民看到的名称",
+      "f.sub": "子域名",
+      "f.domain": "改用自己的域名（可选）",
+      "f.about": "一句话简介",
+      "f.lang": "主要语言",
+      "f.tz": "时区",
+      "f.location": "地点（可选）",
+      "f.opens": "开放日期",
+      "f.closes": "关闭日期",
+      "f.coord": "协调者：你的 did:zu（任意一座 pol 城的「设置 › 身份」里）",
+      "f.region": "地区",
+      "f.host": "服务器地址",
+      "f.provider": "云服务商",
+      "f.contact": "给托管方的联系方式（绝不公开）",
+      "f.note": "备注",
+      "ph.about": "柏林的建设者与研究者，每月聚会。",
+      "ph.contact": "@telegram 或邮箱",
+      "ph.note": "大约 40 人",
+      "aria.kind": "类型",
+      "aria.plan": "方案",
+      "aria.admit": "谁可以加入",
+      "aria.hosting": "托管方式",
+      "aria.term": "cclan 终端",
+      "aria.kbd": "命令行",
+      "kind.permanent": "常驻",
+      "kind.popup": "快闪村",
+      "admit.manual": "由协调者接纳",
+      "admit.open": "申请即加入",
+      "hosting.shared": "共享节点",
+      "hosting.dedicated": "自有服务器",
+      "svc.hint": "默认随所选应用而定，你也可以改。API 密钥由 clan vars 在托管方的终端上问一次，并加密保存；可以留空。",
+      "svc.keys": "clan vars 会询问 {0}。",
+      "svc.nokeys": "不需要 API 密钥。",
+      "res.handles": " 每个名字同时也是 ",
+      "res.wildcard": "需要一条通配符 DNS 记录，<code>cclan dns</code> 会列出来。",
+      "res.resident": "居民",
+      "coord.bad": "did:zu 的样子是 did:zu: 加 24 位字母和数字",
+      "coord.ok": "城第一次启动时任命。",
+      "coord.empty": "留空的话，等城运行后用 cclan city coordinator 再加",
+      "coord.title": "你的城",
+      "coord.lead": "这个页面属于（{0}）的协调者。它只能触及 {0}，以及联邦的公开视图。",
+      "coord.deploy": "要部署，运行 up {0} --write：它会展示计划，并请你输入城的名字。",
+      "coord.nodeploy": "部署由托管方执行；up {0} 下的计划展示他们将运行什么。",
+      "sub.rule": "3 到 30 位小写字母、数字和单个连字符",
+      "sub.reserved": "{0} 是保留名",
+      "sub.taken": "{0} 已被占用",
+      "apps.base": "每座城都有 {0}。",
+      "apps.soon": "即将推出",
+      "node.closest": "最近且有空位的",
+      "node.cities": "{0} 座城",
+      "node.any": "不限",
+      "btn.preview": "预览",
+      "btn.create": "创建城文件",
+      "btn.create.off": "用 cclan web --allow-write 启动，才能在这里创建城",
+      "btn.open": "打开文件夹",
+      "btn.open.title": "把这台电脑上的联邦文件夹载入浏览器",
+      "btn.down": "下载",
+      "btn.down.title": "把联邦下载为 .tar",
+      "btn.keys": "按键",
+      "ed.save": "保存 ^S",
+      "ed.close": "关闭 Esc",
+      "ed.ro": "只读：仓库由主机保管",
+      "ed.new": "新文件",
+      "ed.foot": "ctrl-s 保存并运行 cclan check",
+      "ed.confirm": "不保存 {0} 就关闭吗？",
+      "drop": "把联邦文件夹拖到这里，载入浏览器",
+      "cmd.title": "点击把它放到命令行",
+      "mode.starting": "启动中",
+      "mode.local": "仅在此浏览器中",
+      "mode.coord": "{0} 的协调者",
+      "mode.addcoord": "可添加协调者",
+      "mode.ro": "只读",
+      "mode.write": "可写城文件",
+      "mode.deploy": "可部署",
+      "mode.sep": "，",
+      "st.loading0": "正在加载 cclan",
+      "st.loading": "正在加载 cclan（WebAssembly，4 MB）",
+      "st.ready": "cclan {0} 在此浏览器中 · WebAssembly · {1} 毫秒就绪",
+      "st.host": " · 主机：{0}",
+      "st.offline": " · 离线",
+      "st.nostart": "cclan 无法在此浏览器中启动",
+      "st.server": "cclan 在服务器上运行（{0}）",
+      "st.on": "cclan 位于 {0}",
+      "st.nowasm": " · 用 go generate ./internal/cli 构建 WebAssembly，才能在浏览器里运行",
+      "st.off": "未连接",
+      "st.nosave": "无法保存到此浏览器的存储",
+      "dep.blocked": "无法从这里部署：{0}。",
+      "dep.offer": "部署 <strong>（{0}）</strong>：上面的 {1} 个步骤将在主机上以 <code>cclan up {0} --write --no-input</code> 运行，计划 <code>{2}</code>。如果此计划之后有任何变化，部署会被拒绝。输入 <code>up {0} --write</code> 效果相同。",
+      "dep.btn": "部署 {0}",
+      "dep.running": "部署中",
+      "dep.done": "已部署",
+      "dep.stopped": "部署已停止",
+    },
+  };
+
+  // pickLang chooses among the languages the page has: ?lang= in the address,
+  // then the choice kept in this browser, then the browser's own list.
+  function pickLang(have) {
+    let want = [];
+    try { want.push(new URLSearchParams(location.search).get("lang")); } catch (e) {}
+    try { want.push(localStorage.getItem("cclan.lang")); } catch (e) {}
+    want = want.concat(navigator.languages || [navigator.language]);
+    for (const x of want) {
+      const w = String(x || "").toLowerCase();
+      if (!w) continue;
+      const exact = have.find((h) => h.toLowerCase() === w);
+      if (exact) return exact;
+      // Chinese goes by its script: Traditional for zh-Hant, Taiwan, Hong Kong and Macau
+      if (w.split("-")[0] === "zh") {
+        const zh = /hant|-tw|-hk|-mo/.test(w) ? "zh-TW" : "zh-CN";
+        if (have.includes(zh)) return zh;
+      }
+      // then the language without its region: pt-BR is pt, en-GB is en
+      const near = have.find((h) => h.toLowerCase().split("-")[0] === w.split("-")[0]);
+      if (near) return near;
+    }
+    return "en";
+  }
+
+  let lang = pickLang(Object.keys(LANGS));
+  // tr is the text for key in the page's language, or the English given with
+  // it; {0}, {1} stand for the arguments.
+  function tr(key, en, ...args) {
+    const v = (LANGS[lang] || {})[key];
+    return (v === undefined ? en : v).replace(/\{(\d)\}/g, (m, i) => args[+i]);
+  }
+  // setLang writes the page's own markup in a language: data-t is an
+  // element's content, data-t-text the text beside its control, and
+  // data-t-<attribute> an attribute.
+  function setLang(next) {
+    lang = LANGS[next] ? next : "en";
+    document.documentElement.lang = lang;
+    for (const el of document.querySelectorAll("[data-t]")) {
+      if (el._en === undefined) el._en = el.innerHTML;
+      el.innerHTML = tr(el.getAttribute("data-t"), el._en);
+    }
+    for (const el of document.querySelectorAll("[data-t-text]")) {
+      const node = [...el.childNodes].find((n) => n.nodeType === 3 && n.nodeValue.trim());
+      if (!node) continue;
+      if (el._enText === undefined) el._enText = node.nodeValue;
+      node.nodeValue = tr(el.getAttribute("data-t-text"), el._enText);
+    }
+    for (const attr of ["title", "placeholder", "aria-label"]) {
+      for (const el of document.querySelectorAll("[data-t-" + attr + "]")) {
+        const en = "_en_" + attr;
+        if (el[en] === undefined) el[en] = el.getAttribute(attr);
+        el.setAttribute(attr, tr(el.getAttribute("data-t-" + attr), el[en]));
+      }
+    }
+  }
+  // startLang fills the language menu and writes the page in the language
+  // picked; choosing another one relabels everything at once, and keeps the
+  // form and the terminal as they are.
+  function startLang() {
+    const menu = $("uilang");
+    for (const n of Object.keys(LANGS)) {
+      const o = document.createElement("option");
+      o.value = n; o.textContent = LANGS[n].name;
+      menu.appendChild(o);
+    }
+    menu.value = lang;
+    menu.addEventListener("change", () => {
+      try { localStorage.setItem("cclan.lang", menu.value); } catch (e) {}
+      setLang(menu.value);
+      relabel();
+    });
+    setLang(lang);
+    relabel();
+  }
   // On the static site the badge leads back to its home page.
   if (document.querySelector('meta[name="cclan-site"]')) {
     const b = document.querySelector("header .badge"), a = document.createElement("a");
-    a.className = "badge"; a.href = "./"; a.title = "About cclan"; a.textContent = b.textContent;
+    a.className = "badge"; a.href = "./"; a.title = "About cclan"; a.setAttribute("data-t-title", "hdr.about"); a.textContent = b.textContent;
     a.style.textDecoration = "none";
     b.replaceWith(a);
   }
@@ -382,7 +1528,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     else if (m.t === "exit" && w) { wwait.delete(m.id); w.resolve({ code: m.code, ms: m.ms }); }
     else if (m.t === "fsr" && w) { wwait.delete(m.id); if (m.err) w.reject(new Error(m.err)); else w.resolve(m.val); }
     else if (m.t === "fatal" && w) { wwait.delete(m.id); (w.reject || w.resolve)(w.reject ? new Error(m.error) : { code: 70 }); }
-    else if (m.t === "saved" && !m.ok) status("bad", "could not save in this browser's storage");
+    else if (m.t === "saved" && !m.ok) status("bad", () => tr("st.nosave", "could not save in this browser's storage"));
   }
 
   function fsop(op, args) {
@@ -508,7 +1654,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       if (!style && !/https?:\/\//.test(t)) { this.line.appendChild(document.createTextNode(t)); return; }
       const span = document.createElement("span");
       if (style) span.setAttribute("style", style);
-      if (isCmd) { span.className = "cmd"; span.tabIndex = 0; span.title = "click to put it on the command line"; }
+      if (isCmd) { span.className = "cmd"; span.tabIndex = 0; span.title = tr("cmd.title", "click to put it on the command line"); }
       if (/https?:\/\//.test(t) && !isCmd) {
         let k = 0;
         t.replace(/https?:\/\/[^\s'"`<>)\]]+/g, (u, at) => {
@@ -595,8 +1741,12 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
   }
 
   // ================================================================ status
+  // status takes a text, or a function that writes it in the page's language
+  // now, so the line follows a change of language.
+  let lastStatus = null;
   function status(kind, text) {
-    $("status").innerHTML = '<span class="dot ' + (kind || "") + '"></span>' + esc(text);
+    lastStatus = [kind, text];
+    $("status").innerHTML = '<span class="dot ' + (kind || "") + '"></span>' + esc(typeof text === "function" ? text() : text);
   }
 
   // ================================================================ line editor
@@ -1297,25 +2447,24 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     box.className = "deploybox";
     if (offer.blocked) {
       box.classList.add("blocked");
-      box.innerHTML = "<p>Not deployable from here: " + esc(offer.blocked) + ".</p>";
+      box.innerHTML = "<p>" + tr("dep.blocked", "Not deployable from here: {0}.", esc(offer.blocked)) + "</p>";
     } else {
-      box.innerHTML = "<p>Deploy <strong>(" + esc(offer.city) + ")</strong>: the " + offer.steps.length +
-        " steps above run on the host as <code>cclan up " + esc(offer.city) + " --write --no-input</code>, plan <code>" + esc(offer.plan) +
-        "</code>. If anything changed since this plan, the deploy is refused. Typing <code>up " + esc(offer.city) + " --write</code> does the same.</p>";
+      box.innerHTML = "<p>" + tr("dep.offer", "Deploy <strong>({0})</strong>: the {1} steps above run on the host as <code>cclan up {0} --write --no-input</code>, plan <code>{2}</code>. If anything changed since this plan, the deploy is refused. Typing <code>up {0} --write</code> does the same.",
+        esc(offer.city), offer.steps.length, esc(offer.plan)) + "</p>";
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "danger";
-      btn.textContent = "Deploy " + offer.city;
+      btn.textContent = tr("dep.btn", "Deploy {0}", offer.city);
       btn.addEventListener("click", async () => {
         btn.disabled = true;
         let job;
         try { job = await api("api/deploy", { city: offer.city, plan: offer.plan }); }
         catch (e) { btn.disabled = false; note(RED + "error: " + R + e.message + "\n"); return; }
-        btn.textContent = "Deploying";
+        btn.textContent = tr("dep.running", "Deploying");
         const jb = block("up " + offer.city + " --write --no-input");
         const code = await followJob(job, { write: jb.write, block: jb });
         jb.done(code, undefined, "host");
-        btn.textContent = code === 0 ? "Deployed" : "Deploy stopped";
+        btn.textContent = code === 0 ? tr("dep.done", "Deployed") : tr("dep.stopped", "Deploy stopped");
       });
       box.appendChild(btn);
     }
@@ -1716,11 +2865,11 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       const ro = S.mode === "server";
       edState = { path, label, orig: text, done, ro };
       $("e-name").textContent = label;
-      $("e-state").textContent = ro ? "read only: the host holds this repository" : isNew ? "new file" : "";
+      $("e-state").textContent = ro ? tr("ed.ro", "read only: the host holds this repository") : isNew ? tr("ed.new", "new file") : "";
       $("e-save").hidden = ro;
       $("e-text").value = text;
       $("e-text").readOnly = ro;
-      $("e-foot").textContent = ro ? "" : "ctrl-s saves and runs cclan check";
+      $("e-foot").textContent = ro ? "" : tr("ed.foot", "ctrl-s saves and runs cclan check");
       $("editor").hidden = false;
       $("e-text").focus();
       $("e-text").setSelectionRange(0, 0);
@@ -1742,7 +2891,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
   function closeEditor() {
     if (!edState) return;
     const changed = $("e-text").value !== edState.orig;
-    if (changed && !confirm("close without saving " + edState.label + "?")) return;
+    if (changed && !confirm(tr("ed.confirm", "close without saving {0}?", edState.label))) return;
     $("editor").hidden = true;
     const d = edState.done;
     edState = null;
@@ -1923,18 +3072,28 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       plans.appendChild(l);
     }
     sel.apps = new Set(S.info.presets[S.info.defaultPlan] || []);
+    labelForm();
+    try { $("tz").value = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) {}
+  }
+
+  // labelForm writes the parts of the form that come from the federation, in
+  // the page's language.
+  function labelForm() {
     renderApps();
-    $("basehint").textContent = "Every city has " + S.info.apps.filter((a) => a.status === "base").map((a) => a.name).join(", ") + ".";
-    const node = $("node");
-    node.innerHTML = '<option value="">closest with room</option>';
+    $("basehint").textContent = tr("apps.base", "Every city has {0}.", S.info.apps.filter((a) => a.status === "base").map((a) => a.name).join(", "));
+    const node = $("node"), chosen = node.value;
+    node.innerHTML = "";
+    const first = document.createElement("option");
+    first.value = ""; first.textContent = tr("node.closest", "closest with room");
+    node.appendChild(first);
     for (const n of S.info.nodes) {
       const o = document.createElement("option");
-      const room = n.capacity ? " (" + n.cities + "/" + n.capacity + ")" : " (" + n.cities + " cities)";
+      const room = n.capacity ? " (" + n.cities + "/" + n.capacity + ")" : " (" + tr("node.cities", "{0} cities", n.cities) + ")";
       o.value = n.name;
-      o.textContent = (n.region || "any") + ": " + n.name + room;
+      o.textContent = (n.region || tr("node.any", "any")) + ": " + n.name + room;
       node.appendChild(o);
     }
-    try { $("tz").value = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) {}
+    node.value = chosen;
   }
 
   function renderApps() {
@@ -1945,7 +3104,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       const l = document.createElement("label");
       const on = sel.apps.has(a.id);
       l.className = "chip" + (on ? " on" : "") + (a.status === "planned" ? " off" : "");
-      l.innerHTML = '<input type="checkbox"' + (on ? " checked" : "") + (a.status === "planned" ? " disabled" : "") + "> " + esc(a.name) + (a.status === "planned" ? " <small>soon</small>" : "");
+      l.innerHTML = '<input type="checkbox"' + (on ? " checked" : "") + (a.status === "planned" ? " disabled" : "") + "> " + esc(a.name) + (a.status === "planned" ? " <small>" + tr("apps.soon", "soon") + "</small>" : "");
       l.querySelector("input").addEventListener("change", (ev) => {
         if (ev.target.checked) sel.apps.add(a.id); else sel.apps.delete(a.id);
         l.classList.toggle("on", ev.target.checked);
@@ -1972,7 +3131,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       box.appendChild(l);
     }
     const keys = S.info.services.filter((s) => sel.services.has(s.id)).flatMap((s) => s.keys);
-    $("keyhint").textContent = keys.length ? "clan vars will ask for " + keys.join(", ") + "." : "No API keys needed.";
+    $("keyhint").textContent = keys.length ? tr("svc.keys", "clan vars will ask for {0}.", keys.join(", ")) : tr("svc.nokeys", "No API keys needed.");
   }
 
   function validate() {
@@ -1980,15 +3139,15 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     const hint = $("subhint");
     const domain = $("domain").value.trim();
     let ok = true;
-    if (!sub) { hint.className = "hint"; hint.textContent = "3 to 30 lowercase letters, digits and single dashes"; ok = false; }
-    else if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(sub) || sub.includes("--")) { hint.className = "hint bad"; hint.textContent = "3 to 30 lowercase letters, digits and single dashes"; ok = false; }
-    else if (S.info.reserved.includes(sub)) { hint.className = "hint bad"; hint.textContent = sub + " is reserved"; ok = false; }
-    else if (S.info.taken.includes(sub)) { hint.className = "hint bad"; hint.textContent = sub + " is taken"; ok = false; }
+    if (!sub) { hint.className = "hint"; hint.textContent = tr("sub.rule", "3 to 30 lowercase letters, digits and single dashes"); ok = false; }
+    else if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(sub) || sub.includes("--")) { hint.className = "hint bad"; hint.textContent = tr("sub.rule", "3 to 30 lowercase letters, digits and single dashes"); ok = false; }
+    else if (S.info.reserved.includes(sub)) { hint.className = "hint bad"; hint.textContent = tr("sub.reserved", "{0} is reserved", sub); ok = false; }
+    else if (S.info.taken.includes(sub)) { hint.className = "hint bad"; hint.textContent = tr("sub.taken", "{0} is taken", sub); ok = false; }
     else { hint.className = "hint ok"; hint.textContent = "https://" + (domain || sub + "." + S.info.domain); }
     const coord = $("coord").value.trim();
     const ch = $("coordhint");
-    if (coord && !/^did:(zu|plc):[a-z2-7]{24}$/.test(coord) && !/^did:web:[a-z0-9.-]+/.test(coord)) { ch.className = "hint bad"; ch.textContent = "a did:zu looks like did:zu: and 24 letters and digits"; ok = false; }
-    else { ch.className = "hint"; ch.textContent = coord ? "Appointed when the city first starts." : "Leave empty to add it after the city runs, with cclan city coordinator"; }
+    if (coord && !/^did:(zu|plc):[a-z2-7]{24}$/.test(coord) && !/^did:web:[a-z0-9.-]+/.test(coord)) { ch.className = "hint bad"; ch.textContent = tr("coord.bad", "a did:zu looks like did:zu: and 24 letters and digits"); ok = false; }
+    else { ch.className = "hint"; ch.textContent = coord ? tr("coord.ok", "Appointed when the city first starts.") : tr("coord.empty", "Leave empty to add it after the city runs, with cclan city coordinator"); }
     if (radio("kind") === "popup" && (!$("opens").value || !$("closes").value)) ok = false;
     return ok;
   }
@@ -2033,12 +3192,12 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     $("sharedbox").hidden = radio("hosting") !== "shared";
     $("dedbox").hidden = radio("hosting") !== "dedicated";
     const sub = $("sub").value.trim() || "name";
-    $("handleex").textContent = "<resident>." + ($("domain").value.trim() || sub + "." + S.info.domain);
+    $("handleex").textContent = "<" + tr("res.resident", "resident") + ">." + ($("domain").value.trim() || sub + "." + S.info.domain);
     const ok = validate();
     $("cmdline").textContent = "$ cclan " + command();
     $("preview").disabled = !ok;
     $("create").disabled = !ok || !S.info.write;
-    $("create").title = S.info.write ? "" : "start cclan web --allow-write to create cities from here";
+    $("create").title = S.info.write ? "" : tr("btn.create.off", "start cclan web --allow-write to create cities from here");
   }
 
   $("display").addEventListener("input", () => {
@@ -2083,15 +3242,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     S.info = info;
     S.cities = (info.taken || []).filter((n) => !(info.nodes || []).some((x) => x.name === n));
     $("crumb").textContent = "• " + (info.federation || "cclan") + " web";
-    const mode = [];
-    if (S.mode === "local") mode.push("in this browser only");
-    else {
-      if (info.role === "coordinator") mode.push("coordinators of " + info.city);
-      if (info.role === "coordinator") mode.push(info.write ? "may add coordinators" : "read only");
-      else mode.push(info.write ? "may write city files" : "read only");
-      if (info.deploy) mode.push("may deploy");
-    }
-    $("mode").textContent = mode.join(", ");
+    renderMode();
     $("mode").classList.toggle("write", !!info.write && !info.deploy);
     $("mode").classList.toggle("deploy", !!info.deploy);
     if (S.mode === "server" && info.job && !info.job.done && !following) {
@@ -2106,6 +3257,28 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     render();
   }
   let formBuilt = false;
+
+  // renderMode says in the header what this page may do.
+  function renderMode() {
+    const info = S.info, mode = [];
+    if (!info) { $("mode").textContent = tr("mode.starting", "starting"); return; }
+    if (S.mode === "local") mode.push(tr("mode.local", "in this browser only"));
+    else {
+      if (info.role === "coordinator") mode.push(tr("mode.coord", "coordinators of {0}", info.city));
+      if (info.role === "coordinator") mode.push(info.write ? tr("mode.addcoord", "may add coordinators") : tr("mode.ro", "read only"));
+      else mode.push(info.write ? tr("mode.write", "may write city files") : tr("mode.ro", "read only"));
+      if (info.deploy) mode.push(tr("mode.deploy", "may deploy"));
+    }
+    $("mode").textContent = mode.join(tr("mode.sep", ", "));
+  }
+
+  // relabel writes again, in the page's language, every text the script wrote.
+  function relabel() {
+    if (lastStatus) status(lastStatus[0], lastStatus[1]);
+    renderMode();
+    if (formBuilt) { labelForm(); update(); }
+    if (S.info && S.info.role === "coordinator") coordinatorText();
+  }
 
   async function loadSeed() {
     try {
@@ -2127,7 +3300,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     const c = S.info.city;
     $("design").hidden = true;
     $("coordpanel").hidden = false;
-    $("coordlead").textContent = "This page belongs to the coordinators of (" + c + "). It reaches only " + c + ", and the public views of the federation.";
+    coordinatorText();
     for (const l of ["city show " + c, "plan " + c, "up " + c, "status " + c, "dns " + c]) {
       const b = document.createElement("button");
       b.type = "button";
@@ -2135,9 +3308,13 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       b.addEventListener("click", () => { runLine("cclan " + l); focusKbd(); });
       $("coordactions").appendChild(b);
     }
+  }
+  function coordinatorText() {
+    const c = S.info.city;
+    $("coordlead").textContent = tr("coord.lead", "This page belongs to the coordinators of ({0}). It reaches only {0}, and the public views of the federation.", c);
     $("coorddeploy").textContent = S.info.deploy
-      ? "To deploy, run up " + c + " --write: it shows the plan and asks you to type the city's name."
-      : "Deploys are the operator's; the plan under up " + c + " shows what they will run.";
+      ? tr("coord.deploy", "To deploy, run up {0} --write: it shows the plan and asks you to type the city's name.", c)
+      : tr("coord.nodeploy", "Deploys are the operator's; the plan under up {0} shows what they will run.", c);
   }
 
   async function boot() {
@@ -2153,7 +3330,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       S.info = info;
     } else if (why) {
       S.mode = "off";
-      status("bad", "not connected");
+      status("bad", () => tr("st.off", "not connected"));
       note(RED + "error: " + R + why + "\n");
       setBuf("");
       return;
@@ -2165,7 +3342,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     // build, and always for a page without a server.
     const wantLocal = S.mode === "local" || (info.wasm && info.role === "operator" && typeof WebAssembly === "object" && typeof DecompressionStream === "function");
     if (wantLocal) {
-      status("", "loading cclan (WebAssembly, 4 MB)");
+      status("", () => tr("st.loading", "loading cclan (WebAssembly, 4 MB)"));
       try {
         let init;
         if (S.mode === "server") {
@@ -2183,15 +3360,15 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
         S.local = true;
         // a static site (cclan site) keeps itself: the next visit starts at once, also offline
         if (S.mode === "local" && "serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
-        status("ok", "cclan " + ready.version + " in this browser · WebAssembly · ready in " + Math.round(ready.bootMs) + " ms" + (S.mode === "server" ? " · host: " + location.host : " · offline"));
+        status("ok", () => tr("st.ready", "cclan {0} in this browser · WebAssembly · ready in {1} ms", ready.version, Math.round(ready.bootMs)) + (S.mode === "server" ? tr("st.host", " · host: {0}", location.host) : tr("st.offline", " · offline")));
         if (ready.restored) note(DIM + "this browser kept " + ready.mount + " from last time; " + R + FUCHSIA + "reset" + R + DIM + " starts from the example again" + R + "\n");
       } catch (e) {
         worker = null; S.local = false;
-        if (S.mode === "local") { status("bad", "cclan could not start in this browser"); note(RED + "error: " + R + e.message + "\n"); return; }
-        status("", "cclan runs on the server (" + e.message + ")");
+        if (S.mode === "local") { status("bad", () => tr("st.nostart", "cclan could not start in this browser")); note(RED + "error: " + R + e.message + "\n"); return; }
+        status("", () => tr("st.server", "cclan runs on the server ({0})", e.message));
       }
     } else {
-      status("ok", "cclan on " + location.host + (info.wasm ? "" : " · build the WebAssembly with go generate ./internal/cli to run it in the browser"));
+      status("ok", () => tr("st.on", "cclan on {0}", location.host) + (info.wasm ? "" : tr("st.nowasm", " · build the WebAssembly with go generate ./internal/cli to run it in the browser")));
     }
     $("b-open").hidden = S.mode !== "local";
     $("b-down").hidden = !S.local;
@@ -2225,6 +3402,8 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     } catch (e) {}
   }
 
+  status("", () => tr("st.loading0", "loading cclan"));
+  startLang();
   render();
   boot();
 })();

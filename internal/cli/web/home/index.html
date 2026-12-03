@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cclan</title>
-<meta name="description" content="Many communities, one repository: design a pol city-state in your browser, and let clan deploy it.">
+<meta name="description" data-t-content="meta.desc" content="Many communities, one repository: design a pol city-state in your browser, and let clan deploy it.">
 <link rel="icon" href="data:,">
 <style>
 :root {
@@ -35,6 +35,8 @@ header .wrap { display: flex; align-items: center; gap: 16px; height: 52px; }
 header nav { display: flex; gap: 18px; margin-left: auto; font: 13px var(--mono); }
 header nav a { color: var(--muted); text-decoration: none; }
 header nav a:hover { color: var(--text); }
+#uilang { background: var(--bg); color: var(--muted); border: 1px solid var(--line); font: 12px var(--mono); padding: 4px 6px; }
+#uilang:hover, #uilang:focus-visible { color: var(--text); outline: none; }
 @media (max-width: 640px) { header nav a.wide { display: none; } }
 
 .open { display: inline-flex; align-items: center; gap: 10px; background: var(--purple); color: #282a36; border: 0; text-decoration: none; font: 600 15px var(--mono); padding: 10px 20px; }
@@ -118,57 +120,58 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
   <div class="wrap">
     <a class="badge" href="./">cclan</a>
     <nav>
-      <a href="#how">How it works</a>
-      <a href="#roles" class="wide">Who does what</a>
-      <a href="#run" class="wide">Run it yourself</a>
+      <a href="#how" data-t="nav.how">How it works</a>
+      <a href="#roles" class="wide" data-t="nav.roles">Who does what</a>
+      <a href="#run" class="wide" data-t="nav.run">Run it yourself</a>
     </nav>
+    <select id="uilang" aria-label="Language" data-t-aria-label="lang.label"></select>
     <a class="open small" href="cclan.html">cclan <span class="arrow">&rarr;</span></a>
   </div>
 </header>
 
 <main>
 <div class="wrap hero">
-  <h1>Many communities,<br><em>one repository.</em></h1>
-  <p class="lead">cclan deploys community-owned city-states. Each community is a <a href="https://github.com/zuchiangmai/pol">pol</a> city with its own DID, domain and data. A city is one file in a git repository, and <a href="https://clan.lol/">clan</a> turns that repository into running machines.</p>
+  <h1 data-t="hero.h1">Many communities,<br><em>one repository.</em></h1>
+  <p class="lead" data-t="hero.lead">cclan deploys community-owned city-states. Each community is a <a href="https://github.com/zuchiangmai/pol">pol</a> city with its own DID, domain and data. A city is one file in a git repository, and <a href="https://clan.lol/">clan</a> turns that repository into running machines.</p>
   <div class="cta">
     <a class="open" href="cclan.html">cclan <span class="arrow">&rarr;</span></a>
-    <span id="ready">runs in your browser: about 4 MB, downloaded once</span>
+    <span id="ready" data-t="ready.wait">runs in your browser: about 4 MB, downloaded once</span>
   </div>
   <div class="window">
-    <div class="bar"><i></i><i></i><i></i><span>cclan &middot; design form and terminal</span></div>
-    <img class="shot" src="home/terminal.webp" width="1440" height="900" alt="The cclan page: a form to design a community on the left, and on the right a terminal listing cclan's commands and the cities of the zuzalu federation.">
+    <div class="bar"><i></i><i></i><i></i><span data-t="win.bar">cclan &middot; design form and terminal</span></div>
+    <img class="shot" src="home/terminal.webp" data-t-alt="alt.terminal" width="1440" height="900" alt="The cclan page: a form to design a community on the left, and on the right a terminal listing cclan's commands and the cities of the zuzalu federation.">
   </div>
 </div>
 
 <section id="how">
   <div class="wrap">
-    <p class="kicker">How it works</p>
-    <h2>From an order to a live city in four commands</h2>
-    <p class="intro">Every command that changes something first shows its plan and does nothing. It runs only when you add <code>--write</code>, and each real action is printed as the command it runs.</p>
+    <p class="kicker" data-t="nav.how">How it works</p>
+    <h2 data-t="how.h2">From an order to a live city in four commands</h2>
+    <p class="intro" data-t="how.intro">Every command that changes something first shows its plan and does nothing. It runs only when you add <code>--write</code>, and each real action is printed as the command it runs.</p>
     <div class="steps">
       <div class="step">
-        <h3>Design</h3>
-        <p>An organizer fills in the form, or zuzalu.ink sends an order. The city becomes <code style="display:inline;padding:0 4px">cities/&lt;name&gt;.toml</code>.</p>
+        <h3 data-t="s1.h">Design</h3>
+        <p data-t="s1.p">An organizer fills in the form, or zuzalu.ink sends an order. The city becomes <code style="display:inline;padding:0 4px">cities/&lt;name&gt;.toml</code>.</p>
         <code>cclan city new tokyo --write</code>
       </div>
       <div class="step">
-        <h3>Plan</h3>
-        <p>cclan compiles the federation into clan's inventory and shows what would change on which machine.</p>
+        <h3 data-t="s2.h">Plan</h3>
+        <p data-t="s2.p">cclan compiles the federation into clan's inventory and shows what would change on which machine.</p>
         <code>cclan plan tokyo</code>
       </div>
       <div class="step">
-        <h3>Deploy</h3>
-        <p>clan vars asks once for the city's API keys, then clan builds NixOS and switches the machine over ssh.</p>
+        <h3 data-t="s3.h">Deploy</h3>
+        <p data-t="s3.p">clan vars asks once for the city's API keys, then clan builds NixOS and switches the machine over ssh.</p>
         <code>cclan up tokyo --write</code>
       </div>
       <div class="step">
-        <h3>Found</h3>
-        <p>The city's host makes its did:zu on first start and appoints the coordinator. cclan records the DID.</p>
+        <h3 data-t="s4.h">Found</h3>
+        <p data-t="s4.p">The city's host makes its did:zu on first start and appoints the coordinator. cclan records the DID.</p>
         <code>cclan city found tokyo --write</code>
       </div>
     </div>
 
-    <div class="diagram" role="img" aria-label="The repository holds cclan.toml and one file per city. cclan compiles them into clan's inventory. clan deploys it to machines, where every city runs as its own pol host behind Caddy, with keys in clan vars.">
+    <div class="diagram" role="img" data-t-aria-label="d.aria" aria-label="The repository holds cclan.toml and one file per city. cclan compiles them into clan's inventory. clan deploys it to machines, where every city runs as its own pol host behind Caddy, with keys in clan vars.">
       <svg viewBox="0 0 1040 300" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9a9cab"/></marker>
@@ -188,26 +191,26 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
           <line x1="700" y1="150" x2="756" y2="150"/>
         </g>
         <g font-size="13" fill="#f1efe6">
-          <text x="26" y="30" fill="#bd93f9" font-weight="600">the federation repo</text>
+          <text x="26" y="30" fill="#bd93f9" font-weight="600" data-t="d.repo">the federation repo</text>
           <text x="30" y="80">cclan.toml</text>
-          <text x="30" y="102" fill="#9a9cab">  machines, nodes, operators</text>
+          <text x="30" y="102" fill="#9a9cab" data-t="d.repo.sub">  machines, nodes, operators</text>
           <text x="30" y="136">cities/tokyo.toml</text>
           <text x="30" y="158">cities/lanna.toml</text>
           <text x="30" y="180">cities/chiangmai.toml</text>
-          <text x="30" y="214" fill="#9a9cab">vars/  (encrypted keys)</text>
+          <text x="30" y="214" fill="#9a9cab" data-t="d.vars">vars/  (encrypted keys)</text>
           <text x="30" y="240" fill="#9a9cab">flake.nix  clan.nix</text>
           <text x="352" y="140" fill="#bd93f9" font-weight="600">cclan</text>
           <text x="318" y="164" fill="#9a9cab">check · plan</text>
-          <text x="318" y="184" fill="#9a9cab">compile</text>
+          <text x="318" y="184" fill="#9a9cab" data-t="d.compile">compile</text>
           <text x="590" y="140" font-weight="600">clan</text>
-          <text x="548" y="164" fill="#9a9cab">inventory</text>
-          <text x="548" y="184" fill="#9a9cab">vars · deploy</text>
-          <text x="776" y="12" fill="#bd93f9" font-weight="600">a machine (NixOS)</text>
-          <text x="780" y="58" fill="#9a9cab">Caddy: certificates per domain</text>
-          <text x="794" y="105">pol-tokyo  + relay</text>
-          <text x="794" y="155">pol-lanna  + relay</text>
-          <text x="794" y="205">pol-paris  + relay</text>
-          <text x="780" y="252" fill="#9a9cab">own user, own /var/lib/pol/&lt;city&gt;</text>
+          <text x="548" y="164" fill="#9a9cab" data-t="d.inventory">inventory</text>
+          <text x="548" y="184" fill="#9a9cab" data-t="d.deploy">vars · deploy</text>
+          <text x="776" y="12" fill="#bd93f9" font-weight="600" data-t="d.machine">a machine (NixOS)</text>
+          <text x="780" y="58" fill="#9a9cab" data-t="d.caddy">Caddy: certificates per domain</text>
+          <text x="794" y="105">pol-tokyo  + <tspan data-t="d.relay">relay</tspan></text>
+          <text x="794" y="155">pol-lanna  + <tspan data-t="d.relay">relay</tspan></text>
+          <text x="794" y="205">pol-paris  + <tspan data-t="d.relay">relay</tspan></text>
+          <text x="780" y="252" fill="#9a9cab" data-t="d.own">own user, own /var/lib/pol/&lt;city&gt;</text>
         </g>
       </svg>
     </div>
@@ -216,67 +219,67 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
 
 <section>
   <div class="wrap">
-    <p class="kicker">In the browser</p>
-    <h2>cclan itself, compiled to WebAssembly</h2>
-    <p class="intro">The terminal on the next page is not a demo. It is the same cclan the operators run, compiled to WebAssembly and started in a Web Worker against a copy of the federation. Commands answer in a few milliseconds, the page keeps working without a network, and nothing it does can deploy.</p>
+    <p class="kicker" data-t="b.kicker">In the browser</p>
+    <h2 data-t="b.h2">cclan itself, compiled to WebAssembly</h2>
+    <p class="intro" data-t="b.intro">The terminal on the next page is not a demo. It is the same cclan the operators run, compiled to WebAssembly and started in a Web Worker against a copy of the federation. Commands answer in a few milliseconds, the page keeps working without a network, and nothing it does can deploy.</p>
 
     <div class="feature">
       <div class="text">
-        <h3>Design a city with a form</h3>
-        <p>Name, domain, apps, host services, how residents join, and the coordinator's did:zu. The form writes the matching <code>cclan city new</code> command as you type, and Preview runs it without writing anything.</p>
-        <p>Cities you create stay in your browser's storage. Download packs the whole federation as a .tar for an operator.</p>
+        <h3 data-t="f1.h">Design a city with a form</h3>
+        <p data-t="f1.p1">Name, domain, apps, host services, how residents join, and the coordinator's did:zu. The form writes the matching <code>cclan city new</code> command as you type, and Preview runs it without writing anything.</p>
+        <p data-t="f1.p2">Cities you create stay in your browser's storage. Download packs the whole federation as a .tar for an operator.</p>
       </div>
-      <img class="shot" src="home/preview.webp" width="1440" height="900" loading="lazy" alt="The design form filled in for a new city, with the terminal previewing the city file it would write.">
+      <img class="shot" src="home/preview.webp" data-t-alt="alt.preview" width="1440" height="900" loading="lazy" alt="The design form filled in for a new city, with the terminal previewing the city file it would write.">
     </div>
 
     <div class="feature flip">
       <div class="text">
-        <h3>See exactly what a deploy would do</h3>
-        <p><code>plan</code> shows the change to clan's inventory, and <code>up</code> lists the steps it would run: generate, ask for keys in clan vars, then deploy each machine. Without <code>--write</code> it stops there.</p>
-        <p>One machine runs many cities. Each is its own pol host with its own user, data directory, port and iroh relay.</p>
+        <h3 data-t="f2.h">See exactly what a deploy would do</h3>
+        <p data-t="f2.p1"><code>plan</code> shows the change to clan's inventory, and <code>up</code> lists the steps it would run: generate, ask for keys in clan vars, then deploy each machine. Without <code>--write</code> it stops there.</p>
+        <p data-t="f2.p2">One machine runs many cities. Each is its own pol host with its own user, data directory, port and iroh relay.</p>
       </div>
-      <img class="shot" src="home/plan.webp" width="1440" height="900" loading="lazy" alt="The terminal showing cclan plan and cclan up for a city: the inventory change and the steps clan would run.">
+      <img class="shot" src="home/plan.webp" data-t-alt="alt.plan" width="1440" height="900" loading="lazy" alt="The terminal showing cclan plan and cclan up for a city: the inventory change and the steps clan would run.">
     </div>
 
     <div class="feature">
       <div class="text">
-        <h3>clan and Nix, without installing them</h3>
-        <p>Type <code>clan machines list</code>, <code>clan vars check</code> or <code>nix flake metadata</code>. cclan answers from the federation's own files and tells you where each answer came from.</p>
-        <p>Commands that build or deploy explain where they run, and give you the exact line to type on a computer with Nix.</p>
+        <h3 data-t="f3.h">clan and Nix, without installing them</h3>
+        <p data-t="f3.p1">Type <code>clan machines list</code>, <code>clan vars check</code> or <code>nix flake metadata</code>. cclan answers from the federation's own files and tells you where each answer came from.</p>
+        <p data-t="f3.p2">Commands that build or deploy explain where they run, and give you the exact line to type on a computer with Nix.</p>
       </div>
-      <img class="shot" src="home/clan.webp" width="1440" height="900" loading="lazy" alt="The terminal answering clan vars check in the browser, listing each city's key names as missing, and explaining where clan machines update runs.">
+      <img class="shot" src="home/clan.webp" data-t-alt="alt.clan" width="1440" height="900" loading="lazy" alt="The terminal answering clan vars check in the browser, listing each city's key names as missing, and explaining where clan machines update runs.">
     </div>
 
     <div class="feature flip">
       <div class="text">
-        <h3>On a phone, too</h3>
-        <p>The form and the terminal stack on a narrow screen. Tab completion, history and ctrl-r work the same with a keyboard.</p>
+        <h3 data-t="f4.h">On a phone, too</h3>
+        <p data-t="f4.p1">The form and the terminal stack on a narrow screen. Tab completion, history and ctrl-r work the same with a keyboard.</p>
       </div>
-      <img class="shot phone" src="home/phone.webp" width="640" height="1090" loading="lazy" alt="The design form on a phone-sized screen.">
+      <img class="shot phone" src="home/phone.webp" data-t-alt="alt.phone" width="640" height="1090" loading="lazy" alt="The design form on a phone-sized screen.">
     </div>
   </div>
 </section>
 
 <section id="roles">
   <div class="wrap">
-    <p class="kicker">Who does what</p>
-    <h2>Three roles, and none of them needs the others' keys</h2>
-    <p class="intro">Operators run machines. Coordinators run their city. Residents own their data. Permissions inside a city are signed records, not server accounts, so the operator has no special power there.</p>
+    <p class="kicker" data-t="nav.roles">Who does what</p>
+    <h2 data-t="r.h2">Three roles, and none of them needs the others' keys</h2>
+    <p class="intro" data-t="r.intro">Operators run machines. Coordinators run their city. Residents own their data. Permissions inside a city are signed records, not server accounts, so the operator has no special power there.</p>
     <div class="cards">
       <div class="card">
-        <h3>Organizers and coordinators</h3>
-        <p class="who">this page, nothing to install</p>
-        <p>Design the community, preview it, and hand the city file to an operator. Once the city is founded, the coordinator's did:zu admits residents and chooses the apps.</p>
+        <h3 data-t="c1.h">Organizers and coordinators</h3>
+        <p class="who" data-t="c1.who">this page, nothing to install</p>
+        <p data-t="c1.p">Design the community, preview it, and hand the city file to an operator. Once the city is founded, the coordinator's did:zu admits residents and chooses the apps.</p>
       </div>
       <div class="card">
-        <h3>Operators</h3>
-        <p class="who">cclan web or the CLI, with clan</p>
-        <p>Keep the federation repo and the machines. <code>cclan up</code> deploys through clan, and the page's terminal runs the real clan on their computer.</p>
+        <h3 data-t="c2.h">Operators</h3>
+        <p class="who" data-t="c2.who">cclan web or the CLI, with clan</p>
+        <p data-t="c2.p">Keep the federation repo and the machines. <code>cclan up</code> deploys through clan, and the page's terminal runs the real clan on their computer.</p>
       </div>
       <div class="card">
-        <h3>Residents</h3>
-        <p class="who">their own did:zu</p>
-        <p>Sign in to the city with their own identity. pol is local-first: the authoritative copy of their records is on their own devices.</p>
+        <h3 data-t="c3.h">Residents</h3>
+        <p class="who" data-t="c3.who">their own did:zu</p>
+        <p data-t="c3.p">Sign in to the city with their own identity. pol is local-first: the authoritative copy of their records is on their own devices.</p>
       </div>
     </div>
   </div>
@@ -285,30 +288,30 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
 <section>
   <div class="wrap">
     <div class="keys">
-      <p class="kicker" style="color:var(--orange)">Keys</p>
-      <h2>Keys never pass through cclan</h2>
-      <p>A city's did:zu key is made by its own host and never leaves the machine. The API keys a city's services need are hidden prompts in clan vars. They are asked once, on the operator's own terminal, stored encrypted, and readable only by that city's user.</p>
-      <p>cclan knows the names of keys, never their values. It keeps no telemetry. This page stores what you write only in your browser.</p>
+      <p class="kicker" style="color:var(--orange)" data-t="k.kicker">Keys</p>
+      <h2 data-t="k.h2">Keys never pass through cclan</h2>
+      <p data-t="k.p1">A city's did:zu key is made by its own host and never leaves the machine. The API keys a city's services need are hidden prompts in clan vars. They are asked once, on the operator's own terminal, stored encrypted, and readable only by that city's user.</p>
+      <p data-t="k.p2">cclan knows the names of keys, never their values. It keeps no telemetry. This page stores what you write only in your browser.</p>
     </div>
   </div>
 </section>
 
 <section id="run">
   <div class="wrap">
-    <p class="kicker">Run it yourself</p>
-    <h2>For operators</h2>
+    <p class="kicker" data-t="nav.run">Run it yourself</p>
+    <h2 data-t="run.h2">For operators</h2>
     <div class="runs">
       <div>
-        <h3>Install the binary</h3>
-        <p>Linux and macOS, amd64 and arm64, checked against SHA256SUMS. It carries the WebAssembly, so <code>cclan web</code> opens this page on your own federation.</p>
+        <h3 data-t="run1.h">Install the binary</h3>
+        <p data-t="run1.p">Linux and macOS, amd64 and arm64, checked against SHA256SUMS. It carries the WebAssembly, so <code>cclan web</code> opens this page on your own federation.</p>
 <pre>curl -fsSL https://raw.githubusercontent.com/zuchiangmai/CClan/main/install.sh | sh
 cclan web</pre>
       </div>
       <div>
-        <h3>Or with Nix</h3>
-        <p>Start a federation from the template, with clan and cclan in its dev shell.</p>
+        <h3 data-t="run2.h">Or with Nix</h3>
+        <p data-t="run2.p">Start a federation from the template, with clan and cclan in its dev shell.</p>
 <pre>nix run github:zuchiangmai/CClan -- init my-federation --domain example.org --write
-<span class="c"># then, inside it</span>
+<span class="c" data-t="run2.c"># then, inside it</span>
 nix develop
 cclan web</pre>
       </div>
@@ -318,7 +321,7 @@ cclan web</pre>
 
 <section class="final">
   <div class="wrap">
-    <h2>Design your community now</h2>
+    <h2 data-t="fin.h2">Design your community now</h2>
     <a class="open" href="cclan.html">cclan <span class="arrow">&rarr;</span></a>
   </div>
 </section>
@@ -326,12 +329,860 @@ cclan web</pre>
 
 <footer>
   <div class="wrap">
-    <span>cclan &middot; built on clan and pol &middot; MIT</span>
-    <span><a href="https://github.com/zuchiangmai/CClan">source</a></span>
+    <span data-t="foot.built">cclan &middot; built on clan and pol &middot; MIT</span>
+    <span><a href="https://github.com/zuchiangmai/CClan" data-t="foot.src">source</a></span>
   </div>
 </footer>
 
 <script>
+// The page's languages. English is the markup itself; every other language is
+// a table from the data-t keys to its text. The choice is kept in this
+// browser and shared with the terminal page (cclan.html).
+var LANGS = {
+  "de": {
+    name: "Deutsch",
+    "meta.desc": "Viele Communitys, ein Repository: Entwirf einen pol-Stadtstaat im Browser und lass clan ihn deployen.",
+    "lang.label": "Sprache",
+    "nav.how": "So funktioniert es",
+    "nav.roles": "Wer macht was",
+    "nav.run": "Selbst betreiben",
+    "hero.h1": "Viele Communitys,<br><em>ein Repository.</em>",
+    "hero.lead": "cclan deployt Stadtstaaten, die ihren Communitys gehören. Jede Community ist eine <a href=\"https://github.com/zuchiangmai/pol\">pol</a>-Stadt mit eigener DID, eigener Domain und eigenen Daten. Eine Stadt ist eine Datei in einem git-Repository, und <a href=\"https://clan.lol/\">clan</a> macht aus diesem Repository laufende Maschinen.",
+    "ready.wait": "läuft in deinem Browser: etwa 4 MB, einmal heruntergeladen",
+    "ready.on": "cclan ist bereit, auch offline",
+    "win.bar": "cclan · Entwurfsformular und Terminal",
+    "alt.terminal": "Die cclan-Seite: links ein Formular zum Entwerfen einer Community, rechts ein Terminal, das die Befehle von cclan und die Städte der zuzalu-Föderation auflistet.",
+    "alt.preview": "Das Entwurfsformular, ausgefüllt für eine neue Stadt; das Terminal zeigt eine Vorschau der Stadtdatei, die es schreiben würde.",
+    "alt.plan": "Das Terminal zeigt cclan plan und cclan up für eine Stadt: die Änderung am Inventar und die Schritte, die clan ausführen würde.",
+    "alt.clan": "Das Terminal beantwortet clan vars check im Browser, listet die Schlüsselnamen jeder Stadt als fehlend auf und erklärt, wo clan machines update läuft.",
+    "alt.phone": "Das Entwurfsformular auf einem Bildschirm in Smartphone-Größe.",
+    "how.h2": "Vom Auftrag zur laufenden Stadt in vier Befehlen",
+    "how.intro": "Jeder Befehl, der etwas ändert, zeigt zuerst seinen Plan und tut nichts. Er läuft erst, wenn du <code>--write</code> anhängst, und jede echte Aktion wird als der Befehl ausgegeben, den sie ausführt.",
+    "s1.h": "Entwerfen",
+    "s1.p": "Ein Organisator füllt das Formular aus, oder zuzalu.ink schickt einen Auftrag. Die Stadt wird zu <code style=\"display:inline;padding:0 4px\">cities/&lt;name&gt;.toml</code>.",
+    "s2.h": "Planen",
+    "s2.p": "cclan kompiliert die Föderation in das Inventar von clan und zeigt, was sich auf welcher Maschine ändern würde.",
+    "s3.h": "Deployen",
+    "s3.p": "clan vars fragt einmal nach den API-Schlüsseln der Stadt, dann baut clan NixOS und stellt die Maschine per ssh um.",
+    "s4.h": "Gründen",
+    "s4.p": "Der Host der Stadt erzeugt beim ersten Start ihre did:zu und ernennt den Koordinator. cclan hält die DID fest.",
+    "d.aria": "Das Repository enthält cclan.toml und eine Datei pro Stadt. cclan kompiliert sie in das Inventar von clan. clan deployt es auf Maschinen, auf denen jede Stadt als eigener pol-Host hinter Caddy läuft, mit Schlüsseln in clan vars.",
+    "d.repo": "das Föderations-Repo",
+    "d.repo.sub": "  Maschinen, Nodes, Betreiber",
+    "d.vars": "vars/  (verschlüsselt)",
+    "d.compile": "kompilieren",
+    "d.inventory": "Inventar",
+    "d.deploy": "vars · Deploy",
+    "d.machine": "eine Maschine (NixOS)",
+    "d.caddy": "Caddy: Zertifikate pro Domain",
+    "d.own": "eigener User, /var/lib/pol/&lt;city&gt;",
+    "d.relay": "Relay",
+    "b.kicker": "Im Browser",
+    "b.h2": "cclan selbst, nach WebAssembly kompiliert",
+    "b.intro": "Das Terminal auf der nächsten Seite ist keine Demo. Es ist dasselbe cclan, das die Betreiber nutzen, nach WebAssembly kompiliert und in einem Web Worker auf einer Kopie der Föderation gestartet. Befehle antworten in wenigen Millisekunden, die Seite funktioniert auch ohne Netz, und nichts, was sie tut, kann etwas deployen.",
+    "f1.h": "Eine Stadt per Formular entwerfen",
+    "f1.p1": "Name, Domain, Apps, Host-Dienste, wie Bewohner beitreten, und die did:zu des Koordinators. Das Formular schreibt beim Tippen den passenden Befehl <code>cclan city new</code>, und Vorschau führt ihn aus, ohne etwas zu schreiben.",
+    "f1.p2": "Städte, die du anlegst, bleiben im Speicher deines Browsers. Download packt die ganze Föderation als .tar für einen Betreiber.",
+    "f2.h": "Genau sehen, was ein Deploy tun würde",
+    "f2.p1": "<code>plan</code> zeigt die Änderung am Inventar von clan, und <code>up</code> listet die Schritte auf, die es ausführen würde: generieren, in clan vars nach Schlüsseln fragen, dann jede Maschine deployen. Ohne <code>--write</code> ist dort Schluss.",
+    "f2.p2": "Auf einer Maschine laufen viele Städte. Jede ist ein eigener pol-Host mit eigenem User, Datenverzeichnis, Port und iroh-Relay.",
+    "f3.h": "clan und Nix, ohne sie zu installieren",
+    "f3.p1": "Tippe <code>clan machines list</code>, <code>clan vars check</code> oder <code>nix flake metadata</code>. cclan antwortet aus den Dateien der Föderation selbst und sagt dir, woher jede Antwort stammt.",
+    "f3.p2": "Befehle, die bauen oder deployen, erklären, wo sie laufen, und nennen dir die genaue Zeile für einen Rechner mit Nix.",
+    "f4.h": "Auch auf dem Smartphone",
+    "f4.p1": "Auf schmalen Bildschirmen stehen Formular und Terminal untereinander. Tab-Vervollständigung, Verlauf und ctrl-r funktionieren mit einer Tastatur wie gewohnt.",
+    "r.h2": "Drei Rollen, und keine braucht die Schlüssel der anderen",
+    "r.intro": "Betreiber betreiben Maschinen. Koordinatoren leiten ihre Stadt. Bewohnern gehören ihre Daten. Berechtigungen in einer Stadt sind signierte Datensätze, keine Server-Konten, also hat der Betreiber dort keine Sonderrechte.",
+    "c1.h": "Organisatoren und Koordinatoren",
+    "c1.who": "diese Seite, nichts zu installieren",
+    "c1.p": "Entwerfen die Community, prüfen sie in der Vorschau und übergeben die Stadtdatei einem Betreiber. Ist die Stadt gegründet, nimmt die did:zu des Koordinators Bewohner auf und wählt die Apps.",
+    "c2.h": "Betreiber",
+    "c2.who": "cclan web oder die CLI, mit clan",
+    "c2.p": "Verwalten das Föderations-Repo und die Maschinen. <code>cclan up</code> deployt über clan, und das Terminal der Seite führt das echte clan auf ihrem Rechner aus.",
+    "c3.h": "Bewohner",
+    "c3.who": "ihre eigene did:zu",
+    "c3.p": "Melden sich mit ihrer eigenen Identität in der Stadt an. pol ist local-first: Die maßgebliche Kopie ihrer Datensätze liegt auf ihren eigenen Geräten.",
+    "k.kicker": "Schlüssel",
+    "k.h2": "Schlüssel laufen nie durch cclan",
+    "k.p1": "Den did:zu-Schlüssel einer Stadt erzeugt ihr eigener Host, und er verlässt die Maschine nie. Die API-Schlüssel, die die Dienste einer Stadt brauchen, sind verdeckte Abfragen in clan vars. Sie werden einmal abgefragt, im Terminal des Betreibers, verschlüsselt gespeichert und sind nur für den User dieser Stadt lesbar.",
+    "k.p2": "cclan kennt die Namen der Schlüssel, nie ihre Werte. Es erhebt keine Telemetrie. Diese Seite speichert, was du schreibst, nur in deinem Browser.",
+    "run.h2": "Für Betreiber",
+    "run1.h": "Das Binary installieren",
+    "run1.p": "Linux und macOS, amd64 und arm64, gegen SHA256SUMS geprüft. Es enthält das WebAssembly, sodass <code>cclan web</code> diese Seite mit deiner eigenen Föderation öffnet.",
+    "run2.h": "Oder mit Nix",
+    "run2.p": "Starte eine Föderation aus dem Template, mit clan und cclan in der Dev-Shell.",
+    "run2.c": "# dann darin",
+    "fin.h2": "Entwirf jetzt deine Community",
+    "foot.built": "cclan · gebaut auf clan und pol · MIT",
+    "foot.src": "Quellcode",
+  },
+  "en": { name: "English" },
+  "es": {
+    name: "Español",
+    "meta.desc": "Muchas comunidades, un solo repositorio: diseña una ciudad-estado pol en tu navegador y deja que clan la despliegue.",
+    "lang.label": "Idioma",
+    "nav.how": "Cómo funciona",
+    "nav.roles": "Quién hace qué",
+    "nav.run": "Ejecútalo tú mismo",
+    "hero.h1": "Muchas comunidades,<br><em>un solo repositorio.</em>",
+    "hero.lead": "cclan despliega ciudades-estado que pertenecen a sus comunidades. Cada comunidad es una ciudad <a href=\"https://github.com/zuchiangmai/pol\">pol</a> con su propio DID, dominio y datos. Una ciudad es un archivo en un repositorio git, y <a href=\"https://clan.lol/\">clan</a> convierte ese repositorio en máquinas en funcionamiento.",
+    "ready.wait": "se ejecuta en tu navegador: unos 4 MB, se descarga una sola vez",
+    "ready.on": "cclan está listo, también sin conexión",
+    "win.bar": "cclan · formulario de diseño y terminal",
+    "alt.terminal": "La página de cclan: a la izquierda, un formulario para diseñar una comunidad; a la derecha, una terminal que muestra los comandos de cclan y las ciudades de la federación zuzalu.",
+    "alt.preview": "El formulario de diseño completado para una ciudad nueva, con la terminal mostrando la vista previa del archivo de ciudad que escribiría.",
+    "alt.plan": "La terminal mostrando cclan plan y cclan up para una ciudad: el cambio en el inventario y los pasos que clan ejecutaría.",
+    "alt.clan": "La terminal respondiendo a clan vars check en el navegador: muestra como faltantes los nombres de las claves de cada ciudad y explica dónde se ejecuta clan machines update.",
+    "alt.phone": "El formulario de diseño en una pantalla del tamaño de un teléfono.",
+    "how.h2": "De un pedido a una ciudad en marcha en cuatro comandos",
+    "how.intro": "Todo comando que cambia algo muestra primero su plan y no hace nada. Solo se ejecuta cuando añades <code>--write</code>, y cada acción real se imprime como el comando que ejecuta.",
+    "s1.h": "Diseñar",
+    "s1.p": "Un organizador completa el formulario, o zuzalu.ink envía un pedido. La ciudad se convierte en <code style=\"display:inline;padding:0 4px\">cities/&lt;name&gt;.toml</code>.",
+    "s2.h": "Planificar",
+    "s2.p": "cclan compila la federación en el inventario de clan y muestra qué cambiaría en cada máquina.",
+    "s3.h": "Desplegar",
+    "s3.p": "clan vars pide una sola vez las claves de API de la ciudad; después, clan construye NixOS y cambia la máquina a la nueva versión por ssh.",
+    "s4.h": "Fundar",
+    "s4.p": "El host de la ciudad genera su did:zu en el primer arranque y nombra al coordinador. cclan registra el DID.",
+    "d.aria": "El repositorio contiene cclan.toml y un archivo por ciudad. cclan los compila en el inventario de clan. clan lo despliega en las máquinas, donde cada ciudad se ejecuta como su propio host pol detrás de Caddy, con las claves en clan vars.",
+    "d.repo": "el repo de la federación",
+    "d.repo.sub": "  máquinas, nodos, operadores",
+    "d.vars": "vars/  (claves cifradas)",
+    "d.compile": "compilar",
+    "d.inventory": "inventario",
+    "d.deploy": "vars · desplegar",
+    "d.machine": "una máquina (NixOS)",
+    "d.caddy": "Caddy: certificados por dominio",
+    "d.own": "usuario propio, /var/lib/pol/&lt;city&gt;",
+    "d.relay": "relay",
+    "b.kicker": "En el navegador",
+    "b.h2": "El propio cclan, compilado a WebAssembly",
+    "b.intro": "La terminal de la página siguiente no es una demo. Es el mismo cclan que usan los operadores, compilado a WebAssembly e iniciado en un Web Worker sobre una copia de la federación. Los comandos responden en pocos milisegundos, la página sigue funcionando sin red y nada de lo que hace puede desplegar.",
+    "f1.h": "Diseña una ciudad con un formulario",
+    "f1.p1": "Nombre, dominio, aplicaciones, servicios del host, cómo se unen los residentes y el did:zu del coordinador. El formulario escribe el comando <code>cclan city new</code> correspondiente mientras lo completas, y Vista previa lo ejecuta sin escribir nada.",
+    "f1.p2": "Las ciudades que creas se quedan en el almacenamiento de tu navegador. Descargar empaqueta toda la federación en un .tar para un operador.",
+    "f2.h": "Mira exactamente qué haría un despliegue",
+    "f2.p1": "<code>plan</code> muestra el cambio en el inventario de clan, y <code>up</code> enumera los pasos que ejecutaría: generar, pedir las claves en clan vars y después desplegar cada máquina. Sin <code>--write</code>, se detiene ahí.",
+    "f2.p2": "Una máquina ejecuta muchas ciudades. Cada una es su propio host pol, con su propio usuario, directorio de datos, puerto y relay de iroh.",
+    "f3.h": "clan y Nix, sin instalarlos",
+    "f3.p1": "Escribe <code>clan machines list</code>, <code>clan vars check</code> o <code>nix flake metadata</code>. cclan responde a partir de los propios archivos de la federación y te dice de dónde salió cada respuesta.",
+    "f3.p2": "Los comandos que construyen o despliegan explican dónde se ejecutan y te dan la línea exacta que debes escribir en un equipo con Nix.",
+    "f4.h": "También en el teléfono",
+    "f4.p1": "En una pantalla estrecha, el formulario y la terminal se apilan. El autocompletado con Tab, el historial y ctrl-r funcionan igual con un teclado.",
+    "r.h2": "Tres roles, y ninguno necesita las claves de los demás",
+    "r.intro": "Los operadores administran las máquinas. Los coordinadores dirigen su ciudad. Los residentes son dueños de sus datos. Los permisos dentro de una ciudad son registros firmados, no cuentas del servidor, así que el operador no tiene ningún poder especial ahí.",
+    "c1.h": "Organizadores y coordinadores",
+    "c1.who": "esta página, sin instalar nada",
+    "c1.p": "Diseñan la comunidad, la previsualizan y entregan el archivo de ciudad a un operador. Una vez fundada la ciudad, el did:zu del coordinador admite residentes y elige las aplicaciones.",
+    "c2.h": "Operadores",
+    "c2.who": "cclan web o la CLI, con clan",
+    "c2.p": "Mantienen el repo de la federación y las máquinas. <code>cclan up</code> despliega a través de clan, y la terminal de la página ejecuta el clan real en su equipo.",
+    "c3.h": "Residentes",
+    "c3.who": "su propio did:zu",
+    "c3.p": "Inician sesión en la ciudad con su propia identidad. pol es local-first: la copia autoritativa de sus registros está en sus propios dispositivos.",
+    "k.kicker": "Claves",
+    "k.h2": "Las claves nunca pasan por cclan",
+    "k.p1": "La clave del did:zu de una ciudad la genera su propio host y nunca sale de la máquina. Las claves de API que necesitan los servicios de una ciudad se piden en clan vars con entrada oculta: una sola vez, en la terminal del propio operador. Se guardan cifradas y solo puede leerlas el usuario de esa ciudad.",
+    "k.p2": "cclan conoce los nombres de las claves, nunca sus valores. No recopila telemetría. Esta página guarda lo que escribes solo en tu navegador.",
+    "run.h2": "Para operadores",
+    "run1.h": "Instala el binario",
+    "run1.p": "Linux y macOS, amd64 y arm64, verificado con SHA256SUMS. Incluye el WebAssembly, así que <code>cclan web</code> abre esta página sobre tu propia federación.",
+    "run2.h": "O con Nix",
+    "run2.p": "Crea una federación a partir de la plantilla, con clan y cclan en su shell de desarrollo.",
+    "run2.c": "# luego, dentro de ella",
+    "fin.h2": "Diseña tu comunidad ahora",
+    "foot.built": "cclan · construido sobre clan y pol · MIT",
+    "foot.src": "código fuente",
+  },
+  "nl": {
+    name: "Nederlands",
+    "meta.desc": "Veel community's, één repository: ontwerp een pol-stadstaat in je browser en laat clan hem deployen.",
+    "lang.label": "Taal",
+    "nav.how": "Hoe het werkt",
+    "nav.roles": "Wie doet wat",
+    "nav.run": "Zelf draaien",
+    "hero.h1": "Veel community's,<br><em>één repository.</em>",
+    "hero.lead": "cclan deployt stadstaten die van de community zelf zijn. Elke community is een <a href=\"https://github.com/zuchiangmai/pol\">pol</a>-stad met een eigen DID, domein en data. Een stad is één bestand in een git-repository, en <a href=\"https://clan.lol/\">clan</a> maakt van die repository draaiende machines.",
+    "ready.wait": "draait in je browser: ongeveer 4 MB, eenmalig gedownload",
+    "ready.on": "cclan is klaar, ook offline",
+    "win.bar": "cclan · ontwerpformulier en terminal",
+    "alt.terminal": "De cclan-pagina: links een formulier om een community te ontwerpen, rechts een terminal met de commando's van cclan en de steden van de zuzalu-federatie.",
+    "alt.preview": "Het ontwerpformulier ingevuld voor een nieuwe stad, met in de terminal een voorbeeld van het stadsbestand dat het zou schrijven.",
+    "alt.plan": "De terminal toont cclan plan en cclan up voor een stad: de wijziging in de inventory en de stappen die clan zou uitvoeren.",
+    "alt.clan": "De terminal beantwoordt clan vars check in de browser, toont de sleutelnamen van elke stad als ontbrekend en legt uit waar clan machines update draait.",
+    "alt.phone": "Het ontwerpformulier op een scherm ter grootte van een telefoon.",
+    "how.h2": "Van aanvraag naar draaiende stad in vier commando's",
+    "how.intro": "Elk commando dat iets wijzigt, toont eerst zijn plan en doet niets. Het wordt pas uitgevoerd als je <code>--write</code> toevoegt, en elke echte actie wordt getoond als het commando dat wordt uitgevoerd.",
+    "s1.h": "Ontwerpen",
+    "s1.p": "Een organisator vult het formulier in, of zuzalu.ink stuurt een aanvraag. De stad wordt <code style=\"display:inline;padding:0 4px\">cities/&lt;name&gt;.toml</code>.",
+    "s2.h": "Plannen",
+    "s2.p": "cclan compileert de federatie naar de inventory van clan en toont wat er op welke machine zou veranderen.",
+    "s3.h": "Deployen",
+    "s3.p": "clan vars vraagt één keer om de API-sleutels van de stad, daarna bouwt clan NixOS en schakelt de machine om via ssh.",
+    "s4.h": "Stichten",
+    "s4.p": "De host van de stad maakt bij de eerste start de did:zu van de stad aan en benoemt de coördinator. cclan legt de DID vast.",
+    "d.aria": "De repository bevat cclan.toml en één bestand per stad. cclan compileert ze naar de inventory van clan. clan deployt die naar machines, waar elke stad als eigen pol-host achter Caddy draait, met sleutels in clan vars.",
+    "d.repo": "de federatie-repo",
+    "d.repo.sub": "  machines, nodes, operators",
+    "d.vars": "vars/  (versleutelde sleutels)",
+    "d.compile": "compileren",
+    "d.inventory": "inventory",
+    "d.deploy": "vars · deploy",
+    "d.machine": "een machine (NixOS)",
+    "d.caddy": "Caddy: certificaten per domein",
+    "d.own": "eigen gebruiker, /var/lib/pol/&lt;city&gt;",
+    "d.relay": "relay",
+    "b.kicker": "In de browser",
+    "b.h2": "cclan zelf, gecompileerd naar WebAssembly",
+    "b.intro": "De terminal op de volgende pagina is geen demo. Het is dezelfde cclan die de operators draaien, gecompileerd naar WebAssembly en gestart in een Web Worker op een kopie van de federatie. Commando's antwoorden binnen enkele milliseconden, de pagina blijft werken zonder netwerk, en niets wat ze doet kan iets deployen.",
+    "f1.h": "Ontwerp een stad met een formulier",
+    "f1.p1": "Naam, domein, apps, hostdiensten, hoe bewoners toetreden en de did:zu van de coördinator. Terwijl je typt schrijft het formulier het bijbehorende commando <code>cclan city new</code>, en Voorbeeld voert het uit zonder iets weg te schrijven.",
+    "f1.p2": "Steden die je aanmaakt blijven in de opslag van je browser. Downloaden pakt de hele federatie in als .tar voor een operator.",
+    "f2.h": "Zie precies wat een deploy zou doen",
+    "f2.p1": "<code>plan</code> toont de wijziging in de inventory van clan, en <code>up</code> somt de stappen op die het zou uitvoeren: genereren, sleutels opvragen in clan vars en dan elke machine deployen. Zonder <code>--write</code> stopt het daar.",
+    "f2.p2": "Eén machine draait veel steden. Elke stad is een eigen pol-host met een eigen gebruiker, datamap, poort en iroh-relay.",
+    "f3.h": "clan en Nix, zonder ze te installeren",
+    "f3.p1": "Typ <code>clan machines list</code>, <code>clan vars check</code> of <code>nix flake metadata</code>. cclan antwoordt vanuit de bestanden van de federatie zelf en vertelt waar elk antwoord vandaan komt.",
+    "f3.p2": "Commando's die bouwen of deployen leggen uit waar ze draaien, en geven je de exacte regel om te typen op een computer met Nix.",
+    "f4.h": "Ook op een telefoon",
+    "f4.p1": "Op een smal scherm staan het formulier en de terminal onder elkaar. Aanvullen met Tab, geschiedenis en ctrl-r werken hetzelfde met een toetsenbord.",
+    "r.h2": "Drie rollen, en geen ervan heeft de sleutels van de andere nodig",
+    "r.intro": "Operators beheren machines. Coördinatoren besturen hun stad. Bewoners zijn eigenaar van hun data. Rechten binnen een stad zijn ondertekende records, geen serveraccounts, dus de operator heeft daar geen speciale macht.",
+    "c1.h": "Organisatoren en coördinatoren",
+    "c1.who": "deze pagina, niets te installeren",
+    "c1.p": "Ontwerpen de community, bekijken het voorbeeld en geven het stadsbestand aan een operator. Zodra de stad gesticht is, laat de did:zu van de coördinator bewoners toe en kiest de apps.",
+    "c2.h": "Operators",
+    "c2.who": "cclan web of de CLI, met clan",
+    "c2.p": "Beheren de federatie-repo en de machines. <code>cclan up</code> deployt via clan, en de terminal van de pagina draait de echte clan op hun eigen computer.",
+    "c3.h": "Bewoners",
+    "c3.who": "hun eigen did:zu",
+    "c3.p": "Melden zich met hun eigen identiteit aan bij de stad. pol is local-first: de gezaghebbende kopie van hun records staat op hun eigen apparaten.",
+    "k.kicker": "Sleutels",
+    "k.h2": "Sleutels gaan nooit via cclan",
+    "k.p1": "De did:zu-sleutel van een stad wordt door de eigen host gemaakt en verlaat de machine nooit. De API-sleutels die de diensten van een stad nodig hebben, zijn verborgen prompts in clan vars. Ze worden één keer gevraagd, op de eigen terminal van de operator, versleuteld opgeslagen en zijn alleen leesbaar voor de gebruiker van die stad.",
+    "k.p2": "cclan kent de namen van sleutels, nooit hun waarden. Het verzamelt geen telemetrie. Deze pagina bewaart wat je schrijft alleen in je browser.",
+    "run.h2": "Voor operators",
+    "run1.h": "Installeer de binary",
+    "run1.p": "Linux en macOS, amd64 en arm64, gecontroleerd met SHA256SUMS. De WebAssembly zit erin, dus <code>cclan web</code> opent deze pagina op je eigen federatie.",
+    "run2.h": "Of met Nix",
+    "run2.p": "Start een federatie vanuit de template, met clan en cclan in de dev shell.",
+    "run2.c": "# daarna, daarbinnen",
+    "fin.h2": "Ontwerp nu je community",
+    "foot.built": "cclan · gebouwd op clan en pol · MIT",
+    "foot.src": "broncode",
+  },
+  "pl": {
+    name: "Polski",
+    "meta.desc": "Wiele społeczności, jedno repozytorium: zaprojektuj miasto-państwo pol w przeglądarce i pozwól, by clan je wdrożył.",
+    "lang.label": "Język",
+    "nav.how": "Jak to działa",
+    "nav.roles": "Kto co robi",
+    "nav.run": "Uruchom samodzielnie",
+    "hero.h1": "Wiele społeczności,<br><em>jedno repozytorium.</em>",
+    "hero.lead": "cclan wdraża miasta-państwa należące do społeczności. Każda społeczność to miasto <a href=\"https://github.com/zuchiangmai/pol\">pol</a> z własnym DID, domeną i danymi. Miasto to jeden plik w repozytorium git, a <a href=\"https://clan.lol/\">clan</a> zamienia to repozytorium w działające maszyny.",
+    "ready.wait": "działa w twojej przeglądarce: około 4 MB, pobierane raz",
+    "ready.on": "cclan jest gotowy, także offline",
+    "win.bar": "cclan · formularz projektu i terminal",
+    "alt.terminal": "Strona cclan: po lewej formularz do projektowania społeczności, po prawej terminal z listą poleceń cclan i miast federacji zuzalu.",
+    "alt.preview": "Formularz projektu wypełniony dla nowego miasta; terminal pokazuje podgląd pliku miasta, który zostałby zapisany.",
+    "alt.plan": "Terminal pokazuje cclan plan i cclan up dla miasta: zmianę w inwentarzu i kroki, które wykonałby clan.",
+    "alt.clan": "Terminal odpowiada w przeglądarce na clan vars check, wypisuje nazwy kluczy każdego miasta jako brakujące i wyjaśnia, gdzie działa clan machines update.",
+    "alt.phone": "Formularz projektu na ekranie wielkości telefonu.",
+    "how.h2": "Od zgłoszenia do działającego miasta w czterech poleceniach",
+    "how.intro": "Każde polecenie, które coś zmienia, najpierw pokazuje swój plan i nic nie robi. Wykonuje się dopiero po dodaniu <code>--write</code>, a każda rzeczywista akcja jest wypisywana jako polecenie, które uruchamia.",
+    "s1.h": "Projekt",
+    "s1.p": "Organizator wypełnia formularz albo zuzalu.ink przysyła zgłoszenie. Miasto staje się plikiem <code style=\"display:inline;padding:0 4px\">cities/&lt;name&gt;.toml</code>.",
+    "s2.h": "Plan",
+    "s2.p": "cclan kompiluje federację do inwentarza clan i pokazuje, co zmieniłoby się na której maszynie.",
+    "s3.h": "Wdrożenie",
+    "s3.p": "clan vars pyta raz o klucze API miasta, potem clan buduje NixOS i przełącza maszynę przez ssh.",
+    "s4.h": "Założenie",
+    "s4.p": "Host miasta przy pierwszym uruchomieniu tworzy jego did:zu i mianuje koordynatora. cclan zapisuje ten DID.",
+    "d.aria": "Repozytorium zawiera cclan.toml i po jednym pliku na miasto. cclan kompiluje je do inwentarza clan. clan wdraża go na maszyny, gdzie każde miasto działa jako osobny host pol za Caddy, z kluczami w clan vars.",
+    "d.repo": "repozytorium federacji",
+    "d.repo.sub": "  maszyny, węzły, operatorzy",
+    "d.vars": "vars/  (zaszyfrowane klucze)",
+    "d.compile": "kompilacja",
+    "d.inventory": "inwentarz",
+    "d.deploy": "vars · wdrożenie",
+    "d.machine": "maszyna (NixOS)",
+    "d.caddy": "Caddy: certyfikaty dla domen",
+    "d.own": "własny użytkownik, /var/lib/pol/&lt;city&gt;",
+    "d.relay": "relay",
+    "b.kicker": "W przeglądarce",
+    "b.h2": "Sam cclan, skompilowany do WebAssembly",
+    "b.intro": "Terminal na następnej stronie to nie demo. To ten sam cclan, którego używają operatorzy, skompilowany do WebAssembly i uruchomiony jako Web Worker na kopii federacji. Polecenia odpowiadają w kilka milisekund, strona działa także bez sieci, a nic z tego, co robi, nie może niczego wdrożyć.",
+    "f1.h": "Zaprojektuj miasto w formularzu",
+    "f1.p1": "Nazwa, domena, aplikacje, usługi hosta, sposób dołączania mieszkańców i did:zu koordynatora. W miarę pisania formularz układa odpowiednie polecenie <code>cclan city new</code>, a przycisk Podgląd uruchamia je, niczego nie zapisując.",
+    "f1.p2": "Miasta, które tworzysz, zostają w pamięci twojej przeglądarki. Przycisk Pobierz pakuje całą federację do pliku .tar dla operatora.",
+    "f2.h": "Zobacz dokładnie, co zrobiłoby wdrożenie",
+    "f2.p1": "<code>plan</code> pokazuje zmianę w inwentarzu clan, a <code>up</code> wypisuje kroki, które zostałyby wykonane: generowanie, pytanie o klucze w clan vars, potem wdrożenie każdej maszyny. Bez <code>--write</code> na tym się kończy.",
+    "f2.p2": "Jedna maszyna obsługuje wiele miast. Każde to osobny host pol z własnym użytkownikiem, katalogiem danych, portem i relayem iroh.",
+    "f3.h": "clan i Nix bez instalowania",
+    "f3.p1": "Wpisz <code>clan machines list</code>, <code>clan vars check</code> albo <code>nix flake metadata</code>. cclan odpowiada na podstawie plików samej federacji i podaje, skąd pochodzi każda odpowiedź.",
+    "f3.p2": "Polecenia, które budują lub wdrażają, wyjaśniają, gdzie działają, i podają dokładny wiersz do wpisania na komputerze z Nix.",
+    "f4.h": "Także na telefonie",
+    "f4.p1": "Na wąskim ekranie formularz i terminal układają się jeden pod drugim. Uzupełnianie klawiszem Tab, historia i ctrl-r działają z klawiaturą tak samo.",
+    "r.h2": "Trzy role i żadna nie potrzebuje kluczy pozostałych",
+    "r.intro": "Operatorzy utrzymują maszyny. Koordynatorzy prowadzą swoje miasto. Mieszkańcy są właścicielami swoich danych. Uprawnienia w mieście to podpisane rekordy, a nie konta na serwerze, więc operator nie ma tam żadnej szczególnej władzy.",
+    "c1.h": "Organizatorzy i koordynatorzy",
+    "c1.who": "ta strona, bez instalowania",
+    "c1.p": "Projektują społeczność, oglądają podgląd i przekazują plik miasta operatorowi. Po założeniu miasta did:zu koordynatora przyjmuje mieszkańców i wybiera aplikacje.",
+    "c2.h": "Operatorzy",
+    "c2.who": "cclan web albo CLI, razem z clan",
+    "c2.p": "Utrzymują repozytorium federacji i maszyny. <code>cclan up</code> wdraża przez clan, a terminal na stronie uruchamia prawdziwy clan na ich komputerze.",
+    "c3.h": "Mieszkańcy",
+    "c3.who": "ich własny did:zu",
+    "c3.p": "Logują się do miasta własną tożsamością. pol działa w modelu local-first: autorytatywna kopia ich rekordów znajduje się na ich własnych urządzeniach.",
+    "k.kicker": "Klucze",
+    "k.h2": "Klucze nigdy nie przechodzą przez cclan",
+    "k.p1": "Klucz did:zu miasta tworzy jego własny host i klucz ten nigdy nie opuszcza maszyny. Klucze API, których potrzebują usługi miasta, to ukryte pytania w clan vars. Padają raz, w terminalu samego operatora, a klucze są przechowywane w postaci zaszyfrowanej i może je odczytać tylko użytkownik tego miasta.",
+    "k.p2": "cclan zna nazwy kluczy, nigdy ich wartości. Nie zbiera żadnej telemetrii. Ta strona zapisuje to, co wpisujesz, tylko w twojej przeglądarce.",
+    "run.h2": "Dla operatorów",
+    "run1.h": "Zainstaluj plik binarny",
+    "run1.p": "Linux i macOS, amd64 i arm64, sprawdzane względem SHA256SUMS. Zawiera WebAssembly, więc <code>cclan web</code> otwiera tę stronę na twojej własnej federacji.",
+    "run2.h": "Albo przez Nix",
+    "run2.p": "Utwórz federację z szablonu, z clan i cclan w powłoce deweloperskiej.",
+    "run2.c": "# potem, w środku",
+    "fin.h2": "Zaprojektuj swoją społeczność już teraz",
+    "foot.built": "cclan · zbudowany na clan i pol · MIT",
+    "foot.src": "kod źródłowy",
+  },
+  "pt": {
+    name: "Português",
+    "meta.desc": "Muitas comunidades, um só repositório: projete uma cidade-estado pol no seu navegador e deixe o clan implantá-la.",
+    "lang.label": "Idioma",
+    "nav.how": "Como funciona",
+    "nav.roles": "Quem faz o quê",
+    "nav.run": "Execute você mesmo",
+    "hero.h1": "Muitas comunidades,<br><em>um só repositório.</em>",
+    "hero.lead": "O cclan implanta cidades-estado que pertencem às suas comunidades. Cada comunidade é uma cidade <a href=\"https://github.com/zuchiangmai/pol\">pol</a> com DID, domínio e dados próprios. Uma cidade é um arquivo em um repositório git, e o <a href=\"https://clan.lol/\">clan</a> transforma esse repositório em máquinas em funcionamento.",
+    "ready.wait": "é executado no seu navegador: cerca de 4 MB, baixados uma só vez",
+    "ready.on": "cclan está pronto, também offline",
+    "win.bar": "cclan · formulário de design e terminal",
+    "alt.terminal": "A página do cclan: à esquerda, um formulário para projetar uma comunidade; à direita, um terminal que lista os comandos do cclan e as cidades da federação zuzalu.",
+    "alt.preview": "O formulário de design preenchido para uma cidade nova, com o terminal exibindo a pré-visualização do arquivo de cidade que seria escrito.",
+    "alt.plan": "O terminal mostrando cclan plan e cclan up para uma cidade: a mudança no inventário e os passos que o clan executaria.",
+    "alt.clan": "O terminal respondendo a clan vars check no navegador: lista como ausentes os nomes das chaves de cada cidade e explica onde clan machines update é executado.",
+    "alt.phone": "O formulário de design em uma tela do tamanho de um telefone.",
+    "how.h2": "De um pedido a uma cidade no ar em quatro comandos",
+    "how.intro": "Todo comando que altera algo primeiro mostra o seu plano e não faz nada. Ele só é executado quando você adiciona <code>--write</code>, e cada ação real é impressa como o comando que executa.",
+    "s1.h": "Projetar",
+    "s1.p": "Um organizador preenche o formulário, ou zuzalu.ink envia um pedido. A cidade passa a ser <code style=\"display:inline;padding:0 4px\">cities/&lt;name&gt;.toml</code>.",
+    "s2.h": "Planejar",
+    "s2.p": "O cclan compila a federação no inventário do clan e mostra o que mudaria em cada máquina.",
+    "s3.h": "Implantar",
+    "s3.p": "O clan vars pede uma única vez as chaves de API da cidade; depois, o clan constrói o NixOS e troca a máquina para a nova versão via ssh.",
+    "s4.h": "Fundar",
+    "s4.p": "O host da cidade gera o seu did:zu na primeira inicialização e nomeia o coordenador. O cclan registra o DID.",
+    "d.aria": "O repositório contém cclan.toml e um arquivo por cidade. O cclan os compila no inventário do clan. O clan implanta esse inventário nas máquinas, onde cada cidade é executada como o seu próprio host pol atrás do Caddy, com as chaves em clan vars.",
+    "d.repo": "o repo da federação",
+    "d.repo.sub": "  máquinas, nós, operadores",
+    "d.vars": "vars/  (chaves cifradas)",
+    "d.compile": "compilar",
+    "d.inventory": "inventário",
+    "d.deploy": "vars · implantar",
+    "d.machine": "uma máquina (NixOS)",
+    "d.caddy": "Caddy: certificados por domínio",
+    "d.own": "usuário próprio, /var/lib/pol/&lt;city&gt;",
+    "d.relay": "relay",
+    "b.kicker": "No navegador",
+    "b.h2": "O próprio cclan, compilado para WebAssembly",
+    "b.intro": "O terminal da próxima página não é uma demo. É o mesmo cclan que os operadores usam, compilado para WebAssembly e iniciado em um Web Worker sobre uma cópia da federação. Os comandos respondem em poucos milissegundos, a página continua funcionando sem rede e nada do que ela faz pode implantar.",
+    "f1.h": "Projete uma cidade com um formulário",
+    "f1.p1": "Nome, domínio, apps, serviços do host, como os residentes entram e o did:zu do coordenador. O formulário escreve o comando <code>cclan city new</code> correspondente enquanto você digita, e Pré-visualizar o executa sem gravar nada.",
+    "f1.p2": "As cidades que você cria ficam no armazenamento do seu navegador. Baixar empacota a federação inteira em um .tar para um operador.",
+    "f2.h": "Veja exatamente o que uma implantação faria",
+    "f2.p1": "<code>plan</code> mostra a mudança no inventário do clan, e <code>up</code> lista os passos que executaria: gerar, pedir as chaves em clan vars e depois implantar cada máquina. Sem <code>--write</code>, ele para aí.",
+    "f2.p2": "Uma máquina executa muitas cidades. Cada uma é o seu próprio host pol, com usuário, diretório de dados, porta e relay iroh próprios.",
+    "f3.h": "clan e Nix, sem instalar nada",
+    "f3.p1": "Digite <code>clan machines list</code>, <code>clan vars check</code> ou <code>nix flake metadata</code>. O cclan responde a partir dos próprios arquivos da federação e diz de onde veio cada resposta.",
+    "f3.p2": "Os comandos que constroem ou implantam explicam onde são executados e dão a linha exata para digitar em um computador com Nix.",
+    "f4.h": "No telefone também",
+    "f4.p1": "Em uma tela estreita, o formulário e o terminal ficam empilhados. O autocompletar com Tab, o histórico e ctrl-r funcionam do mesmo jeito com um teclado.",
+    "r.h2": "Três papéis, e nenhum precisa das chaves dos outros",
+    "r.intro": "Os operadores cuidam das máquinas. Os coordenadores cuidam da sua cidade. Os residentes são donos dos seus dados. As permissões dentro de uma cidade são registros assinados, não contas no servidor, então o operador não tem nenhum poder especial ali.",
+    "c1.h": "Organizadores e coordenadores",
+    "c1.who": "esta página, sem instalar nada",
+    "c1.p": "Projetam a comunidade, pré-visualizam e entregam o arquivo da cidade a um operador. Depois que a cidade é fundada, o did:zu do coordenador admite residentes e escolhe os apps.",
+    "c2.h": "Operadores",
+    "c2.who": "cclan web ou a CLI, com clan",
+    "c2.p": "Mantêm o repo da federação e as máquinas. <code>cclan up</code> implanta por meio do clan, e o terminal da página executa o clan de verdade no computador deles.",
+    "c3.h": "Residentes",
+    "c3.who": "o seu próprio did:zu",
+    "c3.p": "Entram na cidade com a sua própria identidade. O pol é local-first: a cópia autoritativa dos seus registros fica nos seus próprios dispositivos.",
+    "k.kicker": "Chaves",
+    "k.h2": "As chaves nunca passam pelo cclan",
+    "k.p1": "A chave do did:zu de uma cidade é gerada pelo seu próprio host e nunca sai da máquina. As chaves de API de que os serviços de uma cidade precisam são pedidas no clan vars com entrada oculta: uma única vez, no terminal do próprio operador. Ficam guardadas cifradas, e só o usuário daquela cidade pode lê-las.",
+    "k.p2": "O cclan conhece os nomes das chaves, nunca os valores. Não coleta telemetria. Esta página guarda o que você escreve apenas no seu navegador.",
+    "run.h2": "Para operadores",
+    "run1.h": "Instale o binário",
+    "run1.p": "Linux e macOS, amd64 e arm64, verificado com SHA256SUMS. Ele inclui o WebAssembly, então <code>cclan web</code> abre esta página sobre a sua própria federação.",
+    "run2.h": "Ou com Nix",
+    "run2.p": "Comece uma federação a partir do modelo, com clan e cclan no shell de desenvolvimento.",
+    "run2.c": "# depois, dentro dela",
+    "fin.h2": "Projete a sua comunidade agora",
+    "foot.built": "cclan · construído sobre clan e pol · MIT",
+    "foot.src": "código-fonte",
+  },
+  "tr": {
+    name: "Türkçe",
+    "meta.desc": "Birçok topluluk, tek depo: tarayıcında bir pol şehir devleti tasarla, dağıtımını clan yapsın.",
+    "lang.label": "Dil",
+    "nav.how": "Nasıl çalışır",
+    "nav.roles": "Kim ne yapar",
+    "nav.run": "Kendin çalıştır",
+    "hero.h1": "Birçok topluluk,<br><em>tek depo.</em>",
+    "hero.lead": "cclan, topluluklara ait şehir devletlerini dağıtır. Her topluluk; kendi DID'si, alan adı ve verisi olan bir <a href=\"https://github.com/zuchiangmai/pol\">pol</a> şehridir. Bir şehir, git deposundaki tek bir dosyadır; <a href=\"https://clan.lol/\">clan</a> bu depoyu çalışan makinelere dönüştürür.",
+    "ready.wait": "tarayıcında çalışır: yaklaşık 4 MB, bir kez indirilir",
+    "ready.on": "cclan hazır, çevrimdışı da çalışır",
+    "win.bar": "cclan · tasarım formu ve terminal",
+    "alt.terminal": "cclan sayfası: solda topluluk tasarlamak için bir form, sağda cclan komutlarını ve zuzalu federasyonunun şehirlerini listeleyen bir terminal.",
+    "alt.preview": "Yeni bir şehir için doldurulmuş tasarım formu; terminal, yazılacak şehir dosyasının önizlemesini gösteriyor.",
+    "alt.plan": "Bir şehir için cclan plan ve cclan up çıktısını gösteren terminal: envanterdeki değişiklik ve clan'ın çalıştıracağı adımlar.",
+    "alt.clan": "Terminal, tarayıcıda clan vars check komutunu yanıtlıyor: her şehrin anahtar adlarını eksik olarak listeliyor ve clan machines update komutunun nerede çalıştığını açıklıyor.",
+    "alt.phone": "Telefon boyutunda bir ekranda tasarım formu.",
+    "how.h2": "Bir talepten yayındaki şehre dört komutta",
+    "how.intro": "Bir şeyi değiştiren her komut önce planını gösterir ve hiçbir şey yapmaz. Yalnızca <code>--write</code> eklediğinde çalışır ve her gerçek işlem, çalıştırdığı komut olarak ekrana yazdırılır.",
+    "s1.h": "Tasarla",
+    "s1.p": "Bir düzenleyici formu doldurur ya da zuzalu.ink bir talep gönderir. Şehir <code style=\"display:inline;padding:0 4px\">cities/&lt;name&gt;.toml</code> dosyasına dönüşür.",
+    "s2.h": "Planla",
+    "s2.p": "cclan federasyonu clan envanterine derler ve hangi makinede neyin değişeceğini gösterir.",
+    "s3.h": "Dağıt",
+    "s3.p": "clan vars şehrin API anahtarlarını bir kez sorar; ardından clan NixOS'u derler ve makineyi ssh üzerinden yeni sürüme geçirir.",
+    "s4.h": "Kur",
+    "s4.p": "Şehrin host'u ilk açılışta kendi did:zu'sunu üretir ve koordinatörü atar. cclan DID'yi kaydeder.",
+    "d.aria": "Depoda cclan.toml ve her şehir için bir dosya bulunur. cclan bunları clan envanterine derler. clan bu envanteri makinelere dağıtır; her şehir orada Caddy'nin arkasında kendi pol host'u olarak çalışır, anahtarlar ise clan vars içinde durur.",
+    "d.repo": "federasyon deposu",
+    "d.repo.sub": "  makineler, düğümler, operatörler",
+    "d.vars": "vars/  (şifreli anahtarlar)",
+    "d.compile": "derle",
+    "d.inventory": "envanter",
+    "d.deploy": "vars · dağıt",
+    "d.machine": "bir makine (NixOS)",
+    "d.caddy": "Caddy: alan adı başına sertifika",
+    "d.own": "ayrı kullanıcı, /var/lib/pol/&lt;city&gt;",
+    "d.relay": "aktarıcı",
+    "b.kicker": "Tarayıcıda",
+    "b.h2": "cclan'ın kendisi, WebAssembly'ye derlenmiş",
+    "b.intro": "Sonraki sayfadaki terminal bir demo değil. Operatörlerin çalıştırdığı cclan'ın aynısı: WebAssembly'ye derlenmiş ve federasyonun bir kopyası üzerinde bir Web Worker içinde başlatılmış. Komutlar birkaç milisaniyede yanıt verir, sayfa ağ olmadan da çalışmayı sürdürür ve yaptığı hiçbir şey dağıtım başlatamaz.",
+    "f1.h": "Formla bir şehir tasarla",
+    "f1.p1": "Ad, alan adı, uygulamalar, host hizmetleri, sakinlerin nasıl katılacağı ve koordinatörün did:zu'su. Sen yazdıkça form buna karşılık gelen <code>cclan city new</code> komutunu yazar; Önizle ise bu komutu hiçbir şey kaydetmeden çalıştırır.",
+    "f1.p2": "Oluşturduğun şehirler tarayıcının depolama alanında kalır. İndir, tüm federasyonu bir operatöre vermek üzere .tar olarak paketler.",
+    "f2.h": "Bir dağıtımın tam olarak ne yapacağını gör",
+    "f2.p1": "<code>plan</code> clan envanterindeki değişikliği gösterir, <code>up</code> ise çalıştıracağı adımları listeler: üret, clan vars içinde anahtarları sor, ardından her makineyi dağıt. <code>--write</code> olmadan orada durur.",
+    "f2.p2": "Tek makinede birçok şehir çalışır. Her biri; kendi kullanıcısı, veri dizini, portu ve iroh aktarıcısı olan ayrı bir pol host'udur.",
+    "f3.h": "clan ve Nix, yüklemeden",
+    "f3.p1": "<code>clan machines list</code>, <code>clan vars check</code> veya <code>nix flake metadata</code> yaz. cclan, federasyonun kendi dosyalarından yanıt verir ve her yanıtın nereden geldiğini söyler.",
+    "f3.p2": "Derleme veya dağıtım yapan komutlar nerede çalıştıklarını açıklar ve Nix yüklü bir bilgisayarda yazman gereken satırı aynen verir.",
+    "f4.h": "Telefonda da",
+    "f4.p1": "Dar ekranda form ve terminal alt alta dizilir. Klavye bağlıyken Tab ile tamamlama, geçmiş ve ctrl-r aynı şekilde çalışır.",
+    "r.h2": "Üç rol, hiçbiri diğerlerinin anahtarlarına ihtiyaç duymaz",
+    "r.intro": "Operatörler makineleri işletir. Koordinatörler kendi şehirlerini yönetir. Sakinler kendi verilerinin sahibidir. Şehir içindeki yetkiler sunucu hesapları değil, imzalı kayıtlardır; bu yüzden operatörün orada özel bir yetkisi yoktur.",
+    "c1.h": "Düzenleyiciler ve koordinatörler",
+    "c1.who": "bu sayfa, yükleme gerekmez",
+    "c1.p": "Topluluğu tasarlar, önizler ve şehir dosyasını bir operatöre teslim ederler. Şehir kurulduktan sonra koordinatörün did:zu'su sakinleri kabul eder ve uygulamaları seçer.",
+    "c2.h": "Operatörler",
+    "c2.who": "cclan web veya CLI, clan ile birlikte",
+    "c2.p": "Federasyon deposunu ve makineleri ellerinde tutarlar. <code>cclan up</code> clan aracılığıyla dağıtım yapar; sayfadaki terminal de gerçek clan'ı onların bilgisayarında çalıştırır.",
+    "c3.h": "Sakinler",
+    "c3.who": "kendi did:zu'ları",
+    "c3.p": "Şehre kendi kimlikleriyle giriş yaparlar. pol önce yerel (local-first) çalışır: kayıtlarının asıl kopyası kendi cihazlarındadır.",
+    "k.kicker": "Anahtarlar",
+    "k.h2": "Anahtarlar cclan'dan asla geçmez",
+    "k.p1": "Bir şehrin did:zu anahtarını kendi host'u üretir ve bu anahtar makineden asla çıkmaz. Şehrin hizmetlerinin ihtiyaç duyduğu API anahtarları clan vars içinde gizli girişle sorulur: bir kez, operatörün kendi terminalinde. Şifreli saklanır ve yalnızca o şehrin kullanıcısı okuyabilir.",
+    "k.p2": "cclan anahtarların adlarını bilir, değerlerini asla bilmez. Telemetri tutmaz. Bu sayfa yazdıklarını yalnızca tarayıcında saklar.",
+    "run.h2": "Operatörler için",
+    "run1.h": "İkili dosyayı yükle",
+    "run1.p": "Linux ve macOS, amd64 ve arm64; SHA256SUMS ile doğrulanır. WebAssembly'yi içinde taşır; bu sayede <code>cclan web</code> bu sayfayı kendi federasyonun üzerinde açar.",
+    "run2.h": "Ya da Nix ile",
+    "run2.p": "Şablondan bir federasyon başlat; geliştirme kabuğunda clan ve cclan hazır gelir.",
+    "run2.c": "# sonra, içinde",
+    "fin.h2": "Topluluğunu şimdi tasarla",
+    "foot.built": "cclan · clan ve pol üzerine inşa edildi · MIT",
+    "foot.src": "kaynak kod",
+  },
+  "uk": {
+    name: "Українська",
+    "meta.desc": "Багато спільнот, один репозиторій: спроєктуйте місто-державу pol у браузері, а розгортання виконає clan.",
+    "lang.label": "Мова",
+    "nav.how": "Як це працює",
+    "nav.roles": "Хто що робить",
+    "nav.run": "Запустити самостійно",
+    "hero.h1": "Багато спільнот,<br><em>один репозиторій.</em>",
+    "hero.lead": "cclan розгортає міста-держави, що належать самим спільнотам. Кожна спільнота — це місто <a href=\"https://github.com/zuchiangmai/pol\">pol</a> із власним DID, доменом і даними. Місто — це один файл у репозиторії git, а <a href=\"https://clan.lol/\">clan</a> перетворює цей репозиторій на машини, що працюють.",
+    "ready.wait": "працює у вашому браузері: близько 4 MB, завантажується один раз",
+    "ready.on": "cclan готовий, працює й офлайн",
+    "win.bar": "cclan · форма проєктування і термінал",
+    "alt.terminal": "Сторінка cclan: ліворуч форма для проєктування спільноти, праворуч термінал зі списком команд cclan і міст федерації zuzalu.",
+    "alt.preview": "Форма проєктування, заповнена для нового міста; термінал показує файл міста, який буде записано.",
+    "alt.plan": "Термінал показує cclan plan і cclan up для міста: зміну в інвентарі та кроки, які виконає clan.",
+    "alt.clan": "Термінал відповідає на clan vars check у браузері: перелічує назви ключів кожного міста як відсутні й пояснює, де виконується clan machines update.",
+    "alt.phone": "Форма проєктування на екрані телефона.",
+    "how.h2": "Від заявки до запущеного міста за чотири команди",
+    "how.intro": "Кожна команда, яка щось змінює, спершу показує план і нічого не робить. Вона виконується, лише коли ви додаєте <code>--write</code>, а кожна реальна дія виводиться як команда, що запускається.",
+    "s1.h": "Проєктування",
+    "s1.p": "Організатор заповнює форму, або zuzalu.ink надсилає заявку. Місто стає файлом <code style=\"display:inline;padding:0 4px\">cities/&lt;name&gt;.toml</code>.",
+    "s2.h": "План",
+    "s2.p": "cclan компілює федерацію в інвентар clan і показує, що зміниться і на якій машині.",
+    "s3.h": "Розгортання",
+    "s3.p": "clan vars один раз запитує API-ключі міста, після чого clan збирає NixOS і перемикає машину через ssh.",
+    "s4.h": "Заснування",
+    "s4.p": "Хост міста під час першого запуску створює свій did:zu і призначає координатора. cclan записує цей DID.",
+    "d.aria": "У репозиторії лежать cclan.toml і по одному файлу на кожне місто. cclan компілює їх в інвентар clan. clan розгортає його на машинах, де кожне місто працює як окремий хост pol за Caddy, а ключі зберігаються в clan vars.",
+    "d.repo": "репозиторій федерації",
+    "d.repo.sub": "  машини, вузли, оператори",
+    "d.vars": "vars/  (зашифровані ключі)",
+    "d.compile": "компіляція",
+    "d.inventory": "інвентар",
+    "d.deploy": "vars · розгортання",
+    "d.machine": "машина (NixOS)",
+    "d.caddy": "Caddy: сертифікат на кожен домен",
+    "d.own": "свій користувач, /var/lib/pol/&lt;city&gt;",
+    "d.relay": "релей",
+    "b.kicker": "У браузері",
+    "b.h2": "Сам cclan, скомпільований у WebAssembly",
+    "b.intro": "Термінал на наступній сторінці — не демо. Це той самий cclan, яким користуються оператори: він скомпільований у WebAssembly і запущений у Web Worker на копії федерації. Команди відповідають за кілька мілісекунд, сторінка працює й без мережі, і жодна її дія не може запустити розгортання.",
+    "f1.h": "Спроєктуйте місто у формі",
+    "f1.p1": "Назва, домен, застосунки, сервіси хоста, спосіб приєднання мешканців і did:zu координатора. Поки ви вводите дані, форма складає відповідну команду <code>cclan city new</code>, а «Перегляд» виконує її, нічого не записуючи.",
+    "f1.p2": "Створені вами міста зберігаються у сховищі браузера. «Завантажити» пакує всю федерацію в .tar для оператора.",
+    "f2.h": "Подивіться, що саме зробить розгортання",
+    "f2.p1": "<code>plan</code> показує зміну в інвентарі clan, а <code>up</code> перелічує кроки, які буде виконано: генерація, запит ключів у clan vars, потім розгортання кожної машини. Без <code>--write</code> на цьому все зупиняється.",
+    "f2.p2": "На одній машині працює багато міст. Кожне — окремий хост pol зі своїм користувачем, каталогом даних, портом і релеєм iroh.",
+    "f3.h": "clan і Nix без встановлення",
+    "f3.p1": "Введіть <code>clan machines list</code>, <code>clan vars check</code> або <code>nix flake metadata</code>. cclan відповідає на основі файлів самої федерації й показує, звідки взято кожну відповідь.",
+    "f3.p2": "Команди, які щось збирають або розгортають, пояснюють, де вони виконуються, і дають точний рядок, який треба ввести на комп’ютері з Nix.",
+    "f4.h": "І на телефоні теж",
+    "f4.p1": "На вузькому екрані форма і термінал розташовані одне під одним. З клавіатурою автодоповнення за Tab, історія та ctrl-r працюють так само.",
+    "r.h2": "Три ролі, і жодній не потрібні чужі ключі",
+    "r.intro": "Оператори керують машинами. Координатори керують своїм містом. Мешканці володіють своїми даними. Права всередині міста — це підписані записи, а не облікові записи на сервері, тож оператор не має там особливих повноважень.",
+    "c1.h": "Організатори й координатори",
+    "c1.who": "ця сторінка, нічого встановлювати не треба",
+    "c1.p": "Спроєктуйте спільноту, перегляньте результат і передайте файл міста оператору. Коли місто засновано, координатор зі своїм did:zu приймає мешканців і обирає застосунки.",
+    "c2.h": "Оператори",
+    "c2.who": "cclan web або CLI, разом із clan",
+    "c2.p": "Відповідають за репозиторій федерації та машини. <code>cclan up</code> розгортає через clan, а термінал на сторінці запускає справжній clan на їхньому комп’ютері.",
+    "c3.h": "Мешканці",
+    "c3.who": "власний did:zu",
+    "c3.p": "Входять у місто з власною ідентичністю. pol працює за принципом local-first: авторитетна копія їхніх записів зберігається на їхніх власних пристроях.",
+    "k.kicker": "Ключі",
+    "k.h2": "Ключі ніколи не проходять через cclan",
+    "k.p1": "Ключ did:zu міста створює його власний хост, і цей ключ ніколи не залишає машину. API-ключі, потрібні сервісам міста, — це приховані запити в clan vars. Їх запитують один раз, у терміналі самого оператора, зберігають зашифрованими, і прочитати їх може лише користувач цього міста.",
+    "k.p2": "cclan знає назви ключів, але ніколи не знає їхніх значень. Він не збирає телеметрії. Те, що ви пишете на цій сторінці, зберігається лише у вашому браузері.",
+    "run.h2": "Для операторів",
+    "run1.h": "Встановіть бінарний файл",
+    "run1.p": "Linux і macOS, amd64 і arm64, з перевіркою за SHA256SUMS. Він містить WebAssembly, тож <code>cclan web</code> відкриває цю сторінку для вашої власної федерації.",
+    "run2.h": "Або через Nix",
+    "run2.p": "Створіть федерацію із шаблону, де clan і cclan уже є в середовищі розробки.",
+    "run2.c": "# далі, всередині неї",
+    "fin.h2": "Спроєктуйте свою спільноту вже зараз",
+    "foot.built": "cclan · створено на основі clan і pol · MIT",
+    "foot.src": "вихідний код",
+  },
+  "ja": {
+    name: "日本語",
+    "meta.desc": "多くのコミュニティを、ひとつのリポジトリで。pol の都市国家をブラウザで設計し、デプロイは clan に任せます。",
+    "lang.label": "言語",
+    "nav.how": "仕組み",
+    "nav.roles": "役割分担",
+    "nav.run": "自分で動かす",
+    "hero.h1": "多くのコミュニティを、<br><em>ひとつのリポジトリで。</em>",
+    "hero.lead": "cclan は、コミュニティ自身が所有する都市国家をデプロイします。各コミュニティは、独自の DID、ドメイン、データを持つ <a href=\"https://github.com/zuchiangmai/pol\">pol</a> の都市です。都市は git リポジトリ内の 1 つのファイルで、<a href=\"https://clan.lol/\">clan</a> がそのリポジトリを稼働中のマシンに変えます。",
+    "ready.wait": "ブラウザ内で動作：約 4 MB、ダウンロードは 1 回だけ",
+    "ready.on": "cclan の準備完了、オフラインでも動作",
+    "win.bar": "cclan · 設計フォームとターミナル",
+    "alt.terminal": "cclan のページ。左にコミュニティを設計するフォーム、右に cclan のコマンドと zuzalu 連合の都市を一覧表示するターミナルがあります。",
+    "alt.preview": "新しい都市用に入力された設計フォームと、書き出される都市ファイルをプレビューするターミナル。",
+    "alt.plan": "ある都市の cclan plan と cclan up を表示するターミナル。インベントリの変更と、clan が実行するステップが示されています。",
+    "alt.clan": "ブラウザ内で clan vars check に応答するターミナル。各都市の鍵の名前を未設定として一覧表示し、clan machines update がどこで実行されるかを説明しています。",
+    "alt.phone": "スマートフォンサイズの画面に表示された設計フォーム。",
+    "how.h2": "申し込みから都市の稼働まで、4 つのコマンドで",
+    "how.intro": "何かを変更するコマンドは、まずプランを表示するだけで、何も実行しません。<code>--write</code> を付けたときにだけ実行され、実際の操作はすべて、実行されるコマンドとして出力されます。",
+    "s1.h": "設計",
+    "s1.p": "オーガナイザーがフォームに入力するか、zuzalu.ink から申し込みが届きます。都市は <code style=\"display:inline;padding:0 4px\">cities/&lt;name&gt;.toml</code> になります。",
+    "s2.h": "プラン",
+    "s2.p": "cclan が連合を clan のインベントリにコンパイルし、どのマシンで何が変わるかを表示します。",
+    "s3.h": "デプロイ",
+    "s3.p": "clan vars が都市の API キーを 1 回だけ尋ね、その後 clan が NixOS をビルドして ssh 経由でマシンを切り替えます。",
+    "s4.h": "創設",
+    "s4.p": "都市のホストが初回起動時に自身の did:zu を生成し、コーディネーターを任命します。cclan はその DID を記録します。",
+    "d.aria": "リポジトリには cclan.toml と、都市ごとに 1 つのファイルがあります。cclan がそれらを clan のインベントリにコンパイルします。clan がそれをマシンにデプロイし、各都市は Caddy の背後で独立した pol ホストとして動作します。鍵は clan vars に保管されます。",
+    "d.repo": "連合リポジトリ",
+    "d.repo.sub": "  マシン、ノード、オペレーター",
+    "d.vars": "vars/  （暗号化された鍵）",
+    "d.compile": "コンパイル",
+    "d.inventory": "インベントリ",
+    "d.deploy": "vars · デプロイ",
+    "d.machine": "マシン（NixOS）",
+    "d.caddy": "Caddy：ドメインごとの証明書",
+    "d.own": "専用ユーザー、/var/lib/pol/&lt;city&gt;",
+    "d.relay": "リレー",
+    "b.kicker": "ブラウザで",
+    "b.h2": "WebAssembly にコンパイルした cclan そのもの",
+    "b.intro": "次のページのターミナルはデモではありません。オペレーターが使うのと同じ cclan を WebAssembly にコンパイルし、連合のコピーを対象に Web Worker 内で起動したものです。コマンドは数ミリ秒で応答し、ネットワークがなくてもページは動き続けます。ここでの操作がデプロイにつながることはありません。",
+    "f1.h": "フォームで都市を設計",
+    "f1.p1": "名前、ドメイン、アプリ、ホストサービス、住民の参加方法、コーディネーターの did:zu を指定します。入力に合わせて、フォームが対応する <code>cclan city new</code> コマンドを組み立てます。「プレビュー」は、何も書き込まずにそのコマンドを実行します。",
+    "f1.p2": "作成した都市はブラウザのストレージに残ります。「ダウンロード」は、オペレーターに渡せるように連合全体を .tar にまとめます。",
+    "f2.h": "デプロイで何が起きるかを正確に確認",
+    "f2.p1": "<code>plan</code> は clan のインベントリへの変更を表示し、<code>up</code> は実行されるステップを一覧表示します。生成、clan vars での鍵の入力、そして各マシンへのデプロイです。<code>--write</code> を付けなければ、そこで止まります。",
+    "f2.p2": "1 台のマシンで多くの都市が動きます。それぞれが独立した pol ホストで、専用のユーザー、データディレクトリ、ポート、iroh リレーを持ちます。",
+    "f3.h": "clan と Nix を、インストールなしで",
+    "f3.p1": "<code>clan machines list</code>、<code>clan vars check</code>、<code>nix flake metadata</code> を入力してみてください。cclan は連合自身のファイルをもとに答え、それぞれの答えの出どころも示します。",
+    "f3.p2": "ビルドやデプロイを行うコマンドは、どこで実行されるかを説明し、Nix が入ったコンピューターで入力する行をそのまま示します。",
+    "f4.h": "スマートフォンでも",
+    "f4.p1": "狭い画面では、フォームとターミナルが縦に並びます。キーボードがあれば、Tab 補完、履歴、ctrl-r も同じように使えます。",
+    "r.h2": "3 つの役割。どれも他の役割の鍵を必要としません",
+    "r.intro": "オペレーターはマシンを運用します。コーディネーターは自分の都市を運営します。住民は自分のデータを所有します。都市内の権限はサーバーのアカウントではなく署名付きレコードなので、オペレーターは都市の中で特別な権限を持ちません。",
+    "c1.h": "オーガナイザーとコーディネーター",
+    "c1.who": "このページだけ、インストール不要",
+    "c1.p": "コミュニティを設計してプレビューし、都市ファイルをオペレーターに渡します。都市が創設されると、コーディネーターが自身の did:zu で住民を受け入れ、アプリを選びます。",
+    "c2.h": "オペレーター",
+    "c2.who": "cclan web または CLI、clan と併用",
+    "c2.p": "連合リポジトリとマシンを管理します。<code>cclan up</code> は clan を通じてデプロイし、ページのターミナルはオペレーターのコンピューター上で本物の clan を実行します。",
+    "c3.h": "住民",
+    "c3.who": "自分自身の did:zu",
+    "c3.p": "自分のアイデンティティで都市にサインインします。pol はローカルファーストです。レコードの正本は住民自身のデバイスにあります。",
+    "k.kicker": "鍵",
+    "k.h2": "鍵が cclan を通ることはありません",
+    "k.p1": "都市の did:zu の鍵はその都市のホストが生成し、マシンの外に出ることはありません。都市のサービスに必要な API キーは、clan vars の非表示プロンプトで入力します。オペレーター自身のターミナルで 1 回だけ尋ねられ、暗号化して保存され、その都市のユーザーだけが読み取れます。",
+    "k.p2": "cclan が知っているのは鍵の名前だけで、値を知ることはありません。テレメトリは一切収集しません。このページに入力した内容は、お使いのブラウザにのみ保存されます。",
+    "run.h2": "オペレーター向け",
+    "run1.h": "バイナリをインストール",
+    "run1.p": "Linux と macOS、amd64 と arm64 に対応し、SHA256SUMS で検証されます。WebAssembly を同梱しているので、<code>cclan web</code> で自分の連合に対してこのページを開けます。",
+    "run2.h": "または Nix で",
+    "run2.p": "テンプレートから連合を始めます。開発シェルには clan と cclan が入っています。",
+    "run2.c": "# 続けて、その中で",
+    "fin.h2": "今すぐコミュニティを設計",
+    "foot.built": "cclan · clan と pol で構築 · MIT",
+    "foot.src": "ソース",
+  },
+  "zh-TW": {
+    name: "繁體中文",
+    "meta.desc": "多個社區，一個倉庫：在瀏覽器裡設計一座 pol 城邦，交給 clan 部署。",
+    "lang.label": "語言",
+    "nav.how": "工作原理",
+    "nav.roles": "誰做什麼",
+    "nav.run": "自己運行",
+    "hero.h1": "多個社區，<br><em>一個倉庫。</em>",
+    "hero.lead": "cclan 部署歸社區自己所有的城邦。每個社區都是一座 <a href=\"https://github.com/zuchiangmai/pol\">pol</a> 城，有自己的 DID、域名和數據。一座城就是 git 倉庫裡的一個文件，<a href=\"https://clan.lol/\">clan</a> 把這個倉庫變成運行中的機器。",
+    "ready.wait": "在你的瀏覽器裡運行：約 4 MB，只下載一次",
+    "ready.on": "cclan 已就緒，離線也能用",
+    "win.bar": "cclan &middot; 設計表單與終端",
+    "alt.terminal": "cclan 頁面：左邊是設計社區的表單，右邊的終端列出 cclan 的命令和 zuzalu 聯邦的各座城。",
+    "alt.preview": "為一座新城填好的設計表單，終端正在預覽它將寫出的城文件。",
+    "alt.plan": "終端顯示一座城的 cclan plan 和 cclan up：清單的變化，以及 clan 將執行的步驟。",
+    "alt.clan": "終端在瀏覽器裡回答 clan vars check，列出每座城還缺的密鑰名，並說明 clan machines update 在哪裡運行。",
+    "alt.phone": "手機屏幕上的設計表單。",
+    "how.h2": "從一份申請到一座上線的城，只要四條命令",
+    "how.intro": "每條會改動東西的命令，都先展示計劃，什麼也不做。加上 <code>--write</code> 才真正執行，而且每個實際動作都會打印成它運行的那條命令。",
+    "s1.h": "設計",
+    "s1.p": "主理人填寫表單，或由 zuzalu.ink 送來一份申請。這座城就成了 <code style=\"display:inline;padding:0 4px\">cities/&lt;name&gt;.toml</code>。",
+    "s2.h": "計劃",
+    "s2.p": "cclan 把聯邦編譯成 clan 的清單，並展示哪台機器上會有什麼變化。",
+    "s3.h": "部署",
+    "s3.p": "clan vars 只問一次這座城的 API 密鑰，然後 clan 構建 NixOS，通過 ssh 切換機器。",
+    "s4.h": "建城",
+    "s4.p": "城的主機第一次啟動時生成它的 did:zu，並任命協調者。cclan 記下這個 DID。",
+    "d.aria": "倉庫裡有 cclan.toml 和每座城一個文件。cclan 把它們編譯成 clan 的清單。clan 把清單部署到機器上，每座城在 Caddy 後面作為獨立的 pol 主機運行，密鑰放在 clan vars 裡。",
+    "d.repo": "聯邦倉庫",
+    "d.repo.sub": "  機器、節點、託管方",
+    "d.vars": "vars/  （加密的密鑰）",
+    "d.compile": "編譯",
+    "d.inventory": "清單",
+    "d.deploy": "vars · 部署",
+    "d.machine": "一台機器（NixOS）",
+    "d.caddy": "Caddy：每個域名一張證書",
+    "d.own": "獨立用戶，獨立 /var/lib/pol/&lt;city&gt;",
+    "d.relay": "中繼",
+    "b.kicker": "在瀏覽器裡",
+    "b.h2": "cclan 本身，編譯成 WebAssembly",
+    "b.intro": "下一頁的終端不是演示。它就是託管方運行的那個 cclan，編譯成 WebAssembly，在 Web Worker 裡對著聯邦的一份副本啟動。命令幾毫秒內就有回應，沒有網絡頁面也照常工作，而且它做的任何事都不會觸發部署。",
+    "f1.h": "用表單設計一座城",
+    "f1.p1": "名稱、域名、應用、主機服務、居民怎樣加入，以及協調者的 did:zu。你一邊填，表單一邊寫出對應的 <code>cclan city new</code> 命令；點「預覽」會運行它，但什麼也不寫入。",
+    "f1.p2": "你創建的城留在瀏覽器的存儲裡。「下載」把整個聯邦打包成 .tar，交給託管方。",
+    "f2.h": "看清一次部署到底會做什麼",
+    "f2.p1": "<code>plan</code> 展示 clan 清單的變化，<code>up</code> 列出它將執行的步驟：生成、在 clan vars 裡詢問密鑰、再逐台部署機器。不加 <code>--write</code>，就到此為止。",
+    "f2.p2": "一台機器可以運行多座城。每座城都是獨立的 pol 主機，有自己的用戶、數據目錄、端口和 iroh 中繼。",
+    "f3.h": "不用安裝，也能用 clan 和 Nix",
+    "f3.p1": "輸入 <code>clan machines list</code>、<code>clan vars check</code> 或 <code>nix flake metadata</code>，cclan 根據聯邦自己的文件作答，並告訴你每個答案的出處。",
+    "f3.p2": "會構建或部署的命令則說明它們在哪裡運行，並給出要在裝有 Nix 的電腦上輸入的那一行。",
+    "f4.h": "手機上也行",
+    "f4.p1": "窄屏上表單和終端上下排列。接上鍵盤，Tab 補全、歷史記錄和 ctrl-r 的用法不變。",
+    "r.h2": "三種角色，誰都不需要別人的密鑰",
+    "r.intro": "託管方管機器，協調者管自己的城，居民擁有自己的數據。城內的權限是簽名記錄，不是服務器賬號，所以託管方在城裡沒有特權。",
+    "c1.h": "主理人和協調者",
+    "c1.who": "就在這個頁面，無需安裝",
+    "c1.p": "設計社區、預覽，再把城文件交給託管方。建城之後，由協調者的 did:zu 接納居民、選擇應用。",
+    "c2.h": "託管方",
+    "c2.who": "cclan web 或命令行，配合 clan",
+    "c2.p": "保管聯邦倉庫和機器。<code>cclan up</code> 通過 clan 部署，頁面裡的終端在他們自己的電腦上運行真正的 clan。",
+    "c3.h": "居民",
+    "c3.who": "他們自己的 did:zu",
+    "c3.p": "用自己的身份登錄這座城。pol 是本地優先的：他們記錄的權威副本在自己的設備上。",
+    "k.kicker": "密鑰",
+    "k.h2": "密鑰從不經過 cclan",
+    "k.p1": "城的 did:zu 私鑰由它自己的主機生成，從不離開那台機器。城裡各項服務需要的 API 密鑰，是 clan vars 裡不回顯的提示：只在託管方自己的終端上問一次，加密保存，只有這座城的用戶讀得到。",
+    "k.p2": "cclan 只知道密鑰的名字，從不知道它們的值。它不做任何遙測。你在這個頁面上寫的東西，只存在你的瀏覽器裡。",
+    "run.h2": "給託管方",
+    "run1.h": "安裝二進制文件",
+    "run1.p": "支持 Linux 和 macOS、amd64 和 arm64，並對照 SHA256SUMS 校驗。它自帶 WebAssembly，所以 <code>cclan web</code> 會在你自己的聯邦上打開這個頁面。",
+    "run2.h": "或者用 Nix",
+    "run2.p": "從模板建一個聯邦，開發環境裡帶有 clan 和 cclan。",
+    "run2.c": "# 然後在它裡面",
+    "fin.h2": "現在就設計你的社區",
+    "foot.built": "cclan &middot; 基於 clan 和 pol 構建 &middot; MIT",
+    "foot.src": "源碼",
+  },
+  "zh-CN": {
+    name: "简体中文",
+    "meta.desc": "多个社区，一个仓库：在浏览器里设计一座 pol 城邦，交给 clan 部署。",
+    "lang.label": "语言",
+    "nav.how": "工作原理",
+    "nav.roles": "谁做什么",
+    "nav.run": "自己运行",
+    "hero.h1": "多个社区，<br><em>一个仓库。</em>",
+    "hero.lead": "cclan 部署归社区自己所有的城邦。每个社区都是一座 <a href=\"https://github.com/zuchiangmai/pol\">pol</a> 城，有自己的 DID、域名和数据。一座城就是 git 仓库里的一个文件，<a href=\"https://clan.lol/\">clan</a> 把这个仓库变成运行中的机器。",
+    "ready.wait": "在你的浏览器里运行：约 4 MB，只下载一次",
+    "ready.on": "cclan 已就绪，离线也能用",
+    "win.bar": "cclan &middot; 设计表单与终端",
+    "alt.terminal": "cclan 页面：左边是设计社区的表单，右边的终端列出 cclan 的命令和 zuzalu 联邦的各座城。",
+    "alt.preview": "为一座新城填好的设计表单，终端正在预览它将写出的城文件。",
+    "alt.plan": "终端显示一座城的 cclan plan 和 cclan up：清单的变化，以及 clan 将执行的步骤。",
+    "alt.clan": "终端在浏览器里回答 clan vars check，列出每座城还缺的密钥名，并说明 clan machines update 在哪里运行。",
+    "alt.phone": "手机屏幕上的设计表单。",
+    "how.h2": "从一份申请到一座上线的城，只要四条命令",
+    "how.intro": "每条会改动东西的命令，都先展示计划，什么也不做。加上 <code>--write</code> 才真正执行，而且每个实际动作都会打印成它运行的那条命令。",
+    "s1.h": "设计",
+    "s1.p": "主理人填写表单，或由 zuzalu.ink 送来一份申请。这座城就成了 <code style=\"display:inline;padding:0 4px\">cities/&lt;name&gt;.toml</code>。",
+    "s2.h": "计划",
+    "s2.p": "cclan 把联邦编译成 clan 的清单，并展示哪台机器上会有什么变化。",
+    "s3.h": "部署",
+    "s3.p": "clan vars 只问一次这座城的 API 密钥，然后 clan 构建 NixOS，通过 ssh 切换机器。",
+    "s4.h": "建城",
+    "s4.p": "城的主机第一次启动时生成它的 did:zu，并任命协调者。cclan 记下这个 DID。",
+    "d.aria": "仓库里有 cclan.toml 和每座城一个文件。cclan 把它们编译成 clan 的清单。clan 把清单部署到机器上，每座城在 Caddy 后面作为独立的 pol 主机运行，密钥放在 clan vars 里。",
+    "d.repo": "联邦仓库",
+    "d.repo.sub": "  机器、节点、托管方",
+    "d.vars": "vars/  （加密的密钥）",
+    "d.compile": "编译",
+    "d.inventory": "清单",
+    "d.deploy": "vars · 部署",
+    "d.machine": "一台机器（NixOS）",
+    "d.caddy": "Caddy：每个域名一张证书",
+    "d.own": "独立用户，独立 /var/lib/pol/&lt;city&gt;",
+    "d.relay": "中继",
+    "b.kicker": "在浏览器里",
+    "b.h2": "cclan 本身，编译成 WebAssembly",
+    "b.intro": "下一页的终端不是演示。它就是托管方运行的那个 cclan，编译成 WebAssembly，在 Web Worker 里对着联邦的一份副本启动。命令几毫秒内就有回应，没有网络页面也照常工作，而且它做的任何事都不会触发部署。",
+    "f1.h": "用表单设计一座城",
+    "f1.p1": "名称、域名、应用、主机服务、居民怎样加入，以及协调者的 did:zu。你一边填，表单一边写出对应的 <code>cclan city new</code> 命令；点「预览」会运行它，但什么也不写入。",
+    "f1.p2": "你创建的城留在浏览器的存储里。「下载」把整个联邦打包成 .tar，交给托管方。",
+    "f2.h": "看清一次部署到底会做什么",
+    "f2.p1": "<code>plan</code> 展示 clan 清单的变化，<code>up</code> 列出它将执行的步骤：生成、在 clan vars 里询问密钥、再逐台部署机器。不加 <code>--write</code>，就到此为止。",
+    "f2.p2": "一台机器可以运行多座城。每座城都是独立的 pol 主机，有自己的用户、数据目录、端口和 iroh 中继。",
+    "f3.h": "不用安装，也能用 clan 和 Nix",
+    "f3.p1": "输入 <code>clan machines list</code>、<code>clan vars check</code> 或 <code>nix flake metadata</code>，cclan 根据联邦自己的文件作答，并告诉你每个答案的出处。",
+    "f3.p2": "会构建或部署的命令则说明它们在哪里运行，并给出要在装有 Nix 的电脑上输入的那一行。",
+    "f4.h": "手机上也行",
+    "f4.p1": "窄屏上表单和终端上下排列。接上键盘，Tab 补全、历史记录和 ctrl-r 的用法不变。",
+    "r.h2": "三种角色，谁都不需要别人的密钥",
+    "r.intro": "托管方管机器，协调者管自己的城，居民拥有自己的数据。城内的权限是签名记录，不是服务器账号，所以托管方在城里没有特权。",
+    "c1.h": "主理人和协调者",
+    "c1.who": "就在这个页面，无需安装",
+    "c1.p": "设计社区、预览，再把城文件交给托管方。建城之后，由协调者的 did:zu 接纳居民、选择应用。",
+    "c2.h": "托管方",
+    "c2.who": "cclan web 或命令行，配合 clan",
+    "c2.p": "保管联邦仓库和机器。<code>cclan up</code> 通过 clan 部署，页面里的终端在他们自己的电脑上运行真正的 clan。",
+    "c3.h": "居民",
+    "c3.who": "他们自己的 did:zu",
+    "c3.p": "用自己的身份登录这座城。pol 是本地优先的：他们记录的权威副本在自己的设备上。",
+    "k.kicker": "密钥",
+    "k.h2": "密钥从不经过 cclan",
+    "k.p1": "城的 did:zu 私钥由它自己的主机生成，从不离开那台机器。城里各项服务需要的 API 密钥，是 clan vars 里不回显的提示：只在托管方自己的终端上问一次，加密保存，只有这座城的用户读得到。",
+    "k.p2": "cclan 只知道密钥的名字，从不知道它们的值。它不做任何遥测。你在这个页面上写的东西，只存在你的浏览器里。",
+    "run.h2": "给托管方",
+    "run1.h": "安装二进制文件",
+    "run1.p": "支持 Linux 和 macOS、amd64 和 arm64，并对照 SHA256SUMS 校验。它自带 WebAssembly，所以 <code>cclan web</code> 会在你自己的联邦上打开这个页面。",
+    "run2.h": "或者用 Nix",
+    "run2.p": "从模板建一个联邦，开发环境里带有 clan 和 cclan。",
+    "run2.c": "# 然后在它里面",
+    "fin.h2": "现在就设计你的社区",
+    "foot.built": "cclan &middot; 基于 clan 和 pol 构建 &middot; MIT",
+    "foot.src": "源码",
+  },
+};
+
+// pickLang chooses among the languages the page has: ?lang= in the address,
+// then the choice kept in this browser, then the browser's own list.
+function pickLang(have) {
+  var want = [];
+  try { want.push(new URLSearchParams(location.search).get("lang")); } catch (e) {}
+  try { want.push(localStorage.getItem("cclan.lang")); } catch (e) {}
+  want = want.concat(navigator.languages || [navigator.language]);
+  for (var i = 0; i < want.length; i++) {
+    var w = String(want[i] || "").toLowerCase();
+    if (!w) continue;
+    for (var j = 0; j < have.length; j++) if (have[j].toLowerCase() === w) return have[j];
+    // Chinese goes by its script: Traditional for zh-Hant, Taiwan, Hong Kong and Macau
+    if (w.split("-")[0] === "zh") {
+      var zh = /hant|-tw|-hk|-mo/.test(w) ? "zh-TW" : "zh-CN";
+      if (have.indexOf(zh) >= 0) return zh;
+    }
+    // then the language without its region: pt-BR is pt, en-GB is en
+    for (var k = 0; k < have.length; k++) if (have[k].toLowerCase().split("-")[0] === w.split("-")[0]) return have[k];
+  }
+  return "en";
+}
+
+var lang = "en";
+function t(key, en) {
+  var v = (LANGS[lang] || {})[key];
+  return v === undefined ? en : v;
+}
+function setLang(next) {
+  lang = LANGS[next] ? next : "en";
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(function (el) {
+    if (el._en === undefined) el._en = el.innerHTML;
+    el.innerHTML = t(el.getAttribute("data-t"), el._en);
+  });
+  ["alt", "aria-label", "content"].forEach(function (attr) {
+    document.querySelectorAll("[data-t-" + attr + "]").forEach(function (el) {
+      var en = "_en_" + attr;
+      if (el[en] === undefined) el[en] = el.getAttribute(attr);
+      // attributes take plain text, and the tables write &middot; and &lt; as entities
+      var box = document.createElement("textarea");
+      box.innerHTML = t(el.getAttribute("data-t-" + attr), el[en]);
+      el.setAttribute(attr, box.value);
+    });
+  });
+  // the diagram's boxes do not grow with the text: a longer line is narrowed to its box
+  document.querySelectorAll(".diagram text").forEach(function (el) {
+    var x = +el.getAttribute("x"), edge = x < 240 ? 238 : x < 470 ? 468 : x < 700 ? 698 : 1040;
+    el.removeAttribute("textLength");
+    el.removeAttribute("lengthAdjust");
+    if (el.getComputedTextLength() > edge - x) {
+      el.setAttribute("textLength", edge - x);
+      el.setAttribute("lengthAdjust", "spacingAndGlyphs");
+    }
+  });
+}
+
+(function () {
+  var names = Object.keys(LANGS), sel = document.getElementById("uilang");
+  names.forEach(function (n) {
+    var o = document.createElement("option");
+    o.value = n; o.textContent = LANGS[n].name;
+    sel.appendChild(o);
+  });
+  setLang(pickLang(names));
+  sel.value = lang;
+  sel.addEventListener("change", function () {
+    try { localStorage.setItem("cclan.lang", sel.value); } catch (e) {}
+    setLang(sel.value);
+  });
+})();
+
 // Fetch cclan in the background while the visitor reads, so the terminal opens
 // at once. The service worker keeps it for later visits, also offline.
 (function () {
@@ -340,7 +1191,9 @@ cclan web</pre>
   navigator.serviceWorker.register("sw.js").then(function () {
     return navigator.serviceWorker.ready;
   }).then(function () {
-    ready.textContent = "cclan is ready, also offline";
+    ready._en = "cclan is ready, also offline";
+    ready.setAttribute("data-t", "ready.on");
+    ready.textContent = t("ready.on", ready._en);
     ready.classList.add("on");
   }).catch(function () {});
 })();
