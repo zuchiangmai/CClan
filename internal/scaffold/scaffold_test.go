@@ -135,3 +135,19 @@ func TestQuote(t *testing.T) {
 		}
 	}
 }
+
+// The example federation is a federation repository like any other: its flake
+// and clan.nix are the template's, so what the browser's `nix flake metadata`
+// shows on the published site is what `cclan init` writes.
+func TestExampleFlakeIsTheTemplate(t *testing.T) {
+	for _, f := range []string{"flake.nix", "clan.nix"} {
+		want, err := os.ReadFile(filepath.Join("federation", f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(filepath.Join("..", "..", "examples", "zuzalu", f))
+		if err != nil || string(got) != string(want) {
+			t.Errorf("examples/zuzalu/%s is not internal/scaffold/federation/%s: cp it over", f, f)
+		}
+	}
+}

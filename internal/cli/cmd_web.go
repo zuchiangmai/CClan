@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -216,6 +217,7 @@ type webInfo struct {
 	Services    []webService        `json:"services"`
 	AppServices map[string][]string `json:"appServices"`
 	Nodes       []webNode           `json:"nodes"`
+	Machines    []string            `json:"machines,omitempty"` // clan machine names, for completion
 	Taken       []string            `json:"taken"`
 	Reserved    []string            `json:"reserved"`
 	Problems    []string            `json:"problems,omitempty"`
@@ -302,6 +304,12 @@ func webInfoOf(root string) (webInfo, error) {
 		}
 		out.Services = append(out.Services, webService{sv.ID, sv.Name, keys})
 	}
+	for _, o := range repo.Owners() {
+		for _, m := range o.Machines {
+			out.Machines = append(out.Machines, m.ID)
+		}
+	}
+	sort.Strings(out.Machines)
 	for _, n := range fed.Nodes {
 		out.Nodes = append(out.Nodes, webNode{n.Name, n.Region, n.Capacity, len(repo.CitiesOn(n))})
 	}

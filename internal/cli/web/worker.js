@@ -461,7 +461,7 @@ async function run(msg) {
   }
   const env = Object.assign({ CLICOLOR_FORCE: "1", NO_COLOR: "" }, msg.env || {});
   if (env.NO_COLOR) delete env.CLICOLOR_FORCE; else delete env.NO_COLOR;
-  const handle = self.cclan.run(msg.argv, { stdin: msg.stdin || "", env, out });
+  const handle = self.cclan.run(msg.argv, msg.prog ? { stdin: "", env, out, prog: msg.prog } : { stdin: msg.stdin || "", env, out });
   running = { id: msg.id, handle };
   const code = await handle.done;
   if (running && running.id === msg.id) running = null;

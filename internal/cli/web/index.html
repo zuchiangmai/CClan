@@ -388,14 +388,14 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
 
   // wasmRun runs cclan in the worker. ctrl-c cancels its context; a command
   // that does not stop within a second loses its worker, which starts again.
-  function wasmRun(argv, io) {
+  function wasmRun(argv, io, prog) {
     const id = "r" + (++wseq);
     return new Promise((resolve) => {
       wwait.set(id, { resolve, out: io.write });
       const env = { COLUMNS: String(cols()) };
       if (io.piped) env.NO_COLOR = "1";
       if (S.mode === "local") env.CCLAN_OFFLINE = "1";
-      worker.postMessage({ t: "run", id, argv, cwd: S.cwd, stdin: io.stdin || "", env });
+      worker.postMessage({ t: "run", id, argv, cwd: S.cwd, stdin: io.stdin || "", env, prog });
       io.onCancel(() => {
         worker.postMessage({ t: "cancel", id });
         setTimeout(async () => {
@@ -875,7 +875,8 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
   }
 
   const VALUE_FLAGS = { node: "node", plan: "plan", from: "path", C: "dir", lang: "lang", services: "service", apps: "app", against: "rev" };
-  const CLAN_SUBS = [["--version", "clan's version"], ["machines list", "the federation's machines"], ["show", "the clan"], ["vars check", "are a machine's vars complete"], ["backups list", "a machine's backups"]];
+  const CLAN_SUBS = [["--help", "what clan does here"], ["machines list", "the federation's machines"], ["show", "the clan"], ["vars check", "are a machine's vars complete"], ["vars list", "the vars a machine needs (names only)"], ["backups list", "a machine's backups"]];
+  const NIX_SUBS = [["flake metadata", "the flake's inputs, locked or not"], ["--version", "nix's version"]];
   const GIT_SUBS = [["log --oneline -n 20", "recent history"], ["status", "what changed"], ["diff", "unstaged changes"], ["show", "the last commit"], ["branch", "the branch"]];
 
   async function candidates(toks, idx, word) {
@@ -890,6 +891,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       add("cclan", "the cclan command", "cmd");
       if (S.tree) for (const c of S.tree.commands) add(c.command, c.summary, "cmd");
       if (hostOK()) for (const h of ["clan", "git", "nix"]) add(h, "on the host", "host");
+      else if (S.local) { add("clan", "clan's view of the federation, in this browser", "host"); add("nix", "the flake's inputs, in this browser", "host"); }
       return dedupe(items);
     }
     const head = before[0];
@@ -914,8 +916,10 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     }
     if (head === "clan" && before.length === 1) { for (const [n, d] of CLAN_SUBS) add(n, d, "host"); return items; }
     if (head === "git" && before.length === 1) { for (const [n, d] of GIT_SUBS) add(n, d, "host"); return items; }
+    if (head === "nix" && before.length === 1) { for (const [n, d] of NIX_SUBS) add(n, d, "host"); return items; }
     if (head === "clan" && (before[1] === "vars" || before[1] === "backups") && before.length === 3) {
       for (const n of (S.info && S.info.machines) || []) add(n, "machine", "node");
+      return items;
     }
     const b = BUILTINS[head];
     if (b && b.args === "none") return [];
@@ -1339,7 +1343,22 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
   // ---- programs on the host: clan, git, nix
   const hostOK = () => S.mode === "server" && S.info && S.info.role === "operator";
 
+  // What the host runs of clan and nix (web_host.go's hostAllowed); the rest
+  // of their reading commands cclan answers in this browser.
+  function hostServes(name, args) {
+    const w = args.filter((a) => !a.startsWith("-"));
+    if (name === "nix") return args.length === 1 && args[0] === "--version";
+    if (name !== "clan") return true;
+    if (!w.length) return args.length > 0 && args.every((a) => a === "--version" || a === "--help");
+    const sub = w.slice(0, 2).join(" ");
+    return sub === "machines list" || sub === "vars check" || sub === "backups list" || w[0] === "show";
+  }
+
   async function hostProgram(name, args, io) {
+    if ((name === "clan" || name === "nix") && S.local && worker && !(hostOK() && hostServes(name, args))) {
+      io.where("browser");
+      return (await wasmRun(args, io, name)).code;
+    }
     if (!hostOK()) {
       io.write(2, ORANGE + name + R + " runs on the machine that holds the keys. " + (S.mode === "local"
         ? "This page lives only in your browser; run " + FUCHSIA + "cclan web" + R + " in your federation and open the address it prints, and " + name + " runs there for this terminal.\n"
@@ -1457,7 +1476,9 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     help: B("this help, and the keys", "builtin", async (args, io) => {
       io.write(1, BOLD + "ccsh" + R + ", the shell of cclan web. " + DIM + "cclan runs " + (S.local ? "in this browser, as WebAssembly, on a copy of the repository" : "on the server") + R + "\n\n");
       io.write(1, BOLD + "cclan" + R + "\n  " + FUCHSIA + "cclan" + R + "                 the commands; " + FUCHSIA + "city ls" + R + " is short for " + FUCHSIA + "cclan city ls" + R + "\n");
-      io.write(1, "  " + FUCHSIA + "clan" + R + ", " + FUCHSIA + "git" + R + "             run on the host, for the operator: " + FUCHSIA + "clan machines list" + R + ", " + FUCHSIA + "git log" + R + "\n\n");
+      if (hostOK()) io.write(1, "  " + FUCHSIA + "clan" + R + ", " + FUCHSIA + "git" + R + "             run on the host, for the operator: " + FUCHSIA + "clan machines list" + R + ", " + FUCHSIA + "git log" + R + "\n");
+      if (S.local) io.write(1, "  " + FUCHSIA + "clan" + R + ", " + FUCHSIA + "nix" + R + "             " + (hostOK() ? "and what the host does not run, " : "") + "answered in this browser from the inventory and the flake: " + FUCHSIA + "clan --help" + R + "\n");
+      io.write(1, "\n");
       io.write(1, BOLD + "builtins" + R + "\n");
       for (const [n, b] of Object.entries(BUILTINS)) io.write(1, "  " + n.padEnd(22) + DIM + b.help + R + "\n");
       io.write(1, "\n" + BOLD + "shell" + R + "\n  a | b   a ; b   a && b   a || b   a > file   a >> file   $?\n\n");

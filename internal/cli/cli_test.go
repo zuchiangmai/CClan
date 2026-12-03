@@ -442,7 +442,19 @@ func TestDoctor(t *testing.T) {
 	e := newEnv(t)
 	e.runner.Outputs["nix --version"] = "nix (Nix) 2.34.6\n"
 	out, _, _ := e.run("doctor")
-	mustContain(t, out, "Check", "specs", "nix (Nix) 2.34.6", "flake.nix has no `pol` input", "flake.lock does not pin")
+	mustContain(t, out, "Check", "specs", "nix (Nix) 2.34.6", "flake input pol", "flake.lock does not pin")
+
+	// a flake that lost its pol input
+	flake := filepath.Join(e.dir, "flake.nix")
+	data, err := os.ReadFile(flake)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(flake, []byte(strings.ReplaceAll(string(data), "pol.url", "polx.url")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, _, _ = e.run("doctor")
+	mustContain(t, out, "flake.nix has no `pol` input")
 }
 
 func TestDNSZone(t *testing.T) {

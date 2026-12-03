@@ -110,6 +110,16 @@ async function fill(p) {
     await term(p, 'city new paris --name "Zuzalu Paris" --write');
     await term(p, 'up paris --write');
     await p.screenshot({ path: OUT + '/20-browser-only.png' });
+    // clan and nix in the browser: answered from cclan/clan.json and the
+    // flake; what needs Nix says where it runs.
+    await p.keyboard.press('Control+l');
+    await term(p, 'clan vars check zuzalu-sg1');
+    await term(p, 'clan machines update zuzalu-sg1');
+    await p.screenshot({ path: OUT + '/21-clan-in-browser.png' });
+    await p.keyboard.press('Control+l');
+    await term(p, 'clan machines list --tags cclan-node');
+    await term(p, 'nix flake metadata');
+    await p.screenshot({ path: OUT + '/22-nix-in-browser.png' });
     await p.close();
   }
   // Phone.
