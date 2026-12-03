@@ -34,6 +34,7 @@ header { display: flex; align-items: center; gap: 12px; padding: 8px 16px; borde
 .mode.write { color: var(--orange); border-color: var(--orange); }
 .mode.deploy { color: var(--red); border-color: var(--red); }
 header button { padding: 3px 10px; font-size: 12px; }
+header select { width: auto; padding: 2px 6px; font-size: 12px; color: var(--muted); }
 /* Two panes that scroll on their own; the page itself never scrolls on a wide screen. */
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 main.wide { grid-template-columns: minmax(0, 1fr); }
@@ -173,116 +174,117 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
 <header>
   <span class="badge">cclan</span>
   <span class="crumb" id="crumb">• web</span>
-  <button type="button" id="side" aria-pressed="true" title="Show or hide the form (ctrl-\)">Design</button>
+  <button type="button" id="side" aria-pressed="true" title="Show or hide the form (ctrl-\)" data-t="hdr.design" data-t-title="hdr.design.title">Design</button>
   <span class="mode" id="mode">starting</span>
+  <select id="uilang" aria-label="Language" data-t-aria-label="lang.label"></select>
 </header>
 <main id="main">
   <section id="design" aria-labelledby="design-title">
-    <h2 id="design-title">Design a community</h2>
-    <p class="lead">Each community is its own pol city with its own DID, domain and data. This form writes the <code>cclan city new</code> command it stands for and deploys nothing; a deploy starts from the plan <code>up &lt;city&gt;</code> shows in the terminal, where the operator allows it.</p>
+    <h2 id="design-title" data-t="design.title">Design a community</h2>
+    <p class="lead" data-t="design.lead">Each community is its own pol city with its own DID, domain and data. This form writes the <code>cclan city new</code> command it stands for and deploys nothing; a deploy starts from the plan <code>up &lt;city&gt;</code> shows in the terminal, where the operator allows it.</p>
 
     <fieldset>
-      <legend>Community</legend>
-      <label><span>Name shown to residents</span><input type="text" id="display" placeholder="Zuzalu Berlin" autocomplete="off"></label>
-      <label><span>Subdomain</span><input type="text" id="sub" placeholder="berlin" autocomplete="off" spellcheck="false"></label>
-      <div class="hint" id="subhint">3 to 30 lowercase letters, digits and single dashes</div>
-      <label><span>Own domain instead (optional)</span><input type="text" id="domain" placeholder="community.example.org" autocomplete="off" spellcheck="false"></label>
-      <label><span>About, one line</span><textarea id="about" placeholder="Builders and researchers in Berlin, monthly gatherings."></textarea></label>
+      <legend data-t="fs.community">Community</legend>
+      <label><span data-t="f.display">Name shown to residents</span><input type="text" id="display" placeholder="Zuzalu Berlin" autocomplete="off"></label>
+      <label><span data-t="f.sub">Subdomain</span><input type="text" id="sub" placeholder="berlin" autocomplete="off" spellcheck="false"></label>
+      <div class="hint" id="subhint" data-t="sub.rule">3 to 30 lowercase letters, digits and single dashes</div>
+      <label><span data-t="f.domain">Own domain instead (optional)</span><input type="text" id="domain" placeholder="community.example.org" autocomplete="off" spellcheck="false"></label>
+      <label><span data-t="f.about">About, one line</span><textarea id="about" placeholder="Builders and researchers in Berlin, monthly gatherings." data-t-placeholder="ph.about"></textarea></label>
       <div class="row">
-        <label><span>Main language</span>
+        <label><span data-t="f.lang">Main language</span>
           <select id="lang">
             <option value="en">English</option><option value="de">Deutsch</option><option value="hi">हिन्दी</option>
             <option value="zh-TW">繁體中文</option><option value="zh-CN">简体中文</option><option value="ja">日本語</option>
             <option value="ko">한국어</option><option value="th">ไทย</option><option value="es">Español</option><option value="fr">Français</option>
           </select>
         </label>
-        <label><span>Time zone</span><input type="text" id="tz" value="UTC" spellcheck="false"></label>
+        <label><span data-t="f.tz">Time zone</span><input type="text" id="tz" value="UTC" spellcheck="false"></label>
       </div>
-      <label><span>Where (optional)</span><input type="text" id="location" placeholder="Berlin, DE"></label>
-      <div class="seg" role="radiogroup" aria-label="Kind">
-        <label><input type="radio" name="kind" value="permanent" checked>Permanent</label>
-        <label><input type="radio" name="kind" value="popup">Pop-up village</label>
+      <label><span data-t="f.location">Where (optional)</span><input type="text" id="location" placeholder="Berlin, DE"></label>
+      <div class="seg" role="radiogroup" aria-label="Kind" data-t-aria-label="aria.kind">
+        <label data-t-text="kind.permanent"><input type="radio" name="kind" value="permanent" checked>Permanent</label>
+        <label data-t-text="kind.popup"><input type="radio" name="kind" value="popup">Pop-up village</label>
       </div>
       <div class="row" id="window" hidden>
-        <label><span>Opens</span><input type="date" id="opens"></label>
-        <label><span>Closes</span><input type="date" id="closes"></label>
+        <label><span data-t="f.opens">Opens</span><input type="date" id="opens"></label>
+        <label><span data-t="f.closes">Closes</span><input type="date" id="closes"></label>
       </div>
     </fieldset>
 
     <fieldset>
-      <legend>Apps</legend>
-      <div class="seg" role="radiogroup" aria-label="Plan" id="plans"></div>
+      <legend data-t="fs.apps">Apps</legend>
+      <div class="seg" role="radiogroup" aria-label="Plan" data-t-aria-label="aria.plan" id="plans"></div>
       <div class="chips" id="apps"></div>
       <div class="hint" id="basehint"></div>
     </fieldset>
 
     <fieldset>
-      <legend>Host services</legend>
-      <div class="hint">Chosen from the apps unless you change them. API keys are asked once by clan vars on the operator's terminal and stay encrypted; they may be left empty.</div>
+      <legend data-t="fs.services">Host services</legend>
+      <div class="hint" data-t="svc.hint">Chosen from the apps unless you change them. API keys are asked once by clan vars on the operator's terminal and stay encrypted; they may be left empty.</div>
       <div class="chips" id="services"></div>
       <div class="hint" id="keyhint"></div>
     </fieldset>
 
     <fieldset>
-      <legend>Residents</legend>
-      <div class="seg" role="radiogroup" aria-label="Who may join">
-        <label><input type="radio" name="admit" value="manual" checked>Coordinators admit</label>
-        <label><input type="radio" name="admit" value="open">Everyone who asks</label>
+      <legend data-t="fs.residents">Residents</legend>
+      <div class="seg" role="radiogroup" aria-label="Who may join" data-t-aria-label="aria.admit">
+        <label data-t-text="admit.manual"><input type="radio" name="admit" value="manual" checked>Coordinators admit</label>
+        <label data-t-text="admit.open"><input type="radio" name="admit" value="open">Everyone who asks</label>
       </div>
-      <label class="chip" style="display:inline-flex"><input type="checkbox" id="handles"> every name is also <code id="handleex">name.domain</code></label>
-      <div class="hint">Needs a wildcard DNS record, which <code>cclan dns</code> lists.</div>
-      <label><span>Coordinator: your did:zu (Settings, Identity on any pol city)</span><input type="text" id="coord" placeholder="did:zu:..." spellcheck="false" autocomplete="off"></label>
-      <div class="hint" id="coordhint">Leave empty to add it after the city runs, with cclan city coordinator</div>
+      <label class="chip" style="display:inline-flex" data-t-text="res.handles"><input type="checkbox" id="handles"> every name is also <code id="handleex">name.domain</code></label>
+      <div class="hint" data-t="res.wildcard">Needs a wildcard DNS record, which <code>cclan dns</code> lists.</div>
+      <label><span data-t="f.coord">Coordinator: your did:zu (Settings, Identity on any pol city)</span><input type="text" id="coord" placeholder="did:zu:..." spellcheck="false" autocomplete="off"></label>
+      <div class="hint" id="coordhint" data-t="coord.empty">Leave empty to add it after the city runs, with cclan city coordinator</div>
     </fieldset>
 
     <fieldset>
-      <legend>Hosting</legend>
-      <div class="seg" role="radiogroup" aria-label="Hosting">
-        <label><input type="radio" name="hosting" value="shared" checked>Shared node</label>
-        <label><input type="radio" name="hosting" value="dedicated">Own server</label>
+      <legend data-t="fs.hosting">Hosting</legend>
+      <div class="seg" role="radiogroup" aria-label="Hosting" data-t-aria-label="aria.hosting">
+        <label data-t-text="hosting.shared"><input type="radio" name="hosting" value="shared" checked>Shared node</label>
+        <label data-t-text="hosting.dedicated"><input type="radio" name="hosting" value="dedicated">Own server</label>
       </div>
       <div id="sharedbox">
-        <label><span>Region</span><select id="node"></select></label>
+        <label><span data-t="f.region">Region</span><select id="node"></select></label>
       </div>
       <div id="dedbox" hidden>
         <div class="row">
-          <label><span>Server address</span><input type="text" id="host" placeholder="203.0.113.10" spellcheck="false"></label>
-          <label><span>Provider</span><input type="text" id="provider" placeholder="hetzner" spellcheck="false"></label>
+          <label><span data-t="f.host">Server address</span><input type="text" id="host" placeholder="203.0.113.10" spellcheck="false"></label>
+          <label><span data-t="f.provider">Provider</span><input type="text" id="provider" placeholder="hetzner" spellcheck="false"></label>
         </div>
       </div>
-      <label><span>Contact for the operators (never published)</span><input type="text" id="contact" placeholder="@telegram or email"></label>
-      <label><span>Note</span><input type="text" id="note" placeholder="about 40 people"></label>
+      <label><span data-t="f.contact">Contact for the operators (never published)</span><input type="text" id="contact" placeholder="@telegram or email" data-t-placeholder="ph.contact"></label>
+      <label><span data-t="f.note">Note</span><input type="text" id="note" placeholder="about 40 people" data-t-placeholder="ph.note"></label>
     </fieldset>
 
     <div class="cmdline" id="cmdline" aria-live="polite"></div>
     <div class="actions">
-      <button type="button" id="preview">Preview</button>
-      <button type="button" class="primary" id="create" disabled>Create city file</button>
+      <button type="button" id="preview" data-t="btn.preview">Preview</button>
+      <button type="button" class="primary" id="create" disabled data-t="btn.create">Create city file</button>
     </div>
   </section>
 
   <section id="coordpanel" hidden aria-labelledby="coord-title">
-    <h2 id="coord-title">Your city</h2>
+    <h2 id="coord-title" data-t="coord.title">Your city</h2>
     <p id="coordlead"></p>
     <div class="actions" id="coordactions"></div>
     <p id="coorddeploy"></p>
   </section>
 
 
-  <section id="term" aria-label="cclan terminal">
+  <section id="term" aria-label="cclan terminal" data-t-aria-label="aria.term">
     <div id="tbar">
       <span id="status"><span class="dot"></span>loading cclan</span>
       <span class="grow"></span>
-      <button type="button" id="b-open" hidden title="Load a federation folder from this computer into the browser">Open folder</button>
-      <button type="button" id="b-down" hidden title="Download the federation as a .tar">Download</button>
-      <button type="button" id="b-help">Keys</button>
+      <button type="button" id="b-open" hidden title="Load a federation folder from this computer into the browser" data-t="btn.open" data-t-title="btn.open.title">Open folder</button>
+      <button type="button" id="b-down" hidden title="Download the federation as a .tar" data-t="btn.down" data-t-title="btn.down.title">Download</button>
+      <button type="button" id="b-help" data-t="btn.keys">Keys</button>
     </div>
     <div id="screen" role="log" aria-live="polite">
       <div id="lines"></div>
       <div id="live" class="busy"><span class="ps1" id="ps1"></span><span id="ed"></span></div>
       <div id="menu" hidden role="listbox"></div>
     </div>
-    <textarea id="kbd" aria-label="command line" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" rows="1"></textarea>
+    <textarea id="kbd" aria-label="command line" data-t-aria-label="aria.kbd" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" rows="1"></textarea>
     <div id="keys">
       <button type="button" data-k="Tab">Tab</button>
       <button type="button" data-k="^C">^C</button>
@@ -296,11 +298,11 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       <button type="button" data-k="|">|</button>
     </div>
     <div id="editor" hidden>
-      <div class="eh"><b id="e-name"></b><span id="e-state"></span><span class="grow"></span><button type="button" id="e-save">Save ^S</button><button type="button" id="e-close">Close Esc</button></div>
+      <div class="eh"><b id="e-name"></b><span id="e-state"></span><span class="grow"></span><button type="button" id="e-save" data-t="ed.save">Save ^S</button><button type="button" id="e-close" data-t="ed.close">Close Esc</button></div>
       <textarea id="e-text" spellcheck="false" autocapitalize="off"></textarea>
       <div class="ef" id="e-foot"></div>
     </div>
-    <div id="drop" hidden>drop a federation folder to load it into the browser</div>
+    <div id="drop" hidden data-t="drop">drop a federation folder to load it into the browser</div>
     <input type="file" id="picker" webkitdirectory multiple hidden>
   </section>
 </main>
@@ -308,10 +310,195 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  // ================================================================ languages
+  // The page's languages. English is the markup and the texts in this script;
+  // every other language is a table from their keys to its text. The terminal
+  // itself stays in English, like cclan: only the form and the frame around
+  // the terminal change. The choice is kept in this browser and shared with
+  // the home page of the static site.
+  const LANGS = {
+    "en": { name: "English" },
+    "zh-CN": {
+      name: "简体中文",
+      "lang.label": "语言",
+      "hdr.design": "设计",
+      "hdr.design.title": "显示或隐藏表单（ctrl-\\）",
+      "hdr.about": "关于 cclan",
+      "design.title": "设计一个社区",
+      "design.lead": "每个社区都是一座独立的 pol 城，有自己的 DID、域名和数据。这张表单写出它对应的 <code>cclan city new</code> 命令，本身不部署任何东西；部署从终端里 <code>up &lt;city&gt;</code> 展示的计划开始，由托管方在那里放行。",
+      "fs.community": "社区",
+      "fs.apps": "应用",
+      "fs.services": "主机服务",
+      "fs.residents": "居民",
+      "fs.hosting": "托管",
+      "f.display": "居民看到的名称",
+      "f.sub": "子域名",
+      "f.domain": "改用自己的域名（可选）",
+      "f.about": "一句话简介",
+      "f.lang": "主要语言",
+      "f.tz": "时区",
+      "f.location": "地点（可选）",
+      "f.opens": "开放日期",
+      "f.closes": "关闭日期",
+      "f.coord": "协调者：你的 did:zu（任意一座 pol 城的「设置 › 身份」里）",
+      "f.region": "地区",
+      "f.host": "服务器地址",
+      "f.provider": "云服务商",
+      "f.contact": "给托管方的联系方式（绝不公开）",
+      "f.note": "备注",
+      "ph.about": "柏林的建设者与研究者，每月聚会。",
+      "ph.contact": "@telegram 或邮箱",
+      "ph.note": "大约 40 人",
+      "aria.kind": "类型",
+      "aria.plan": "方案",
+      "aria.admit": "谁可以加入",
+      "aria.hosting": "托管方式",
+      "aria.term": "cclan 终端",
+      "aria.kbd": "命令行",
+      "kind.permanent": "常驻",
+      "kind.popup": "快闪村",
+      "admit.manual": "由协调者接纳",
+      "admit.open": "申请即加入",
+      "hosting.shared": "共享节点",
+      "hosting.dedicated": "自有服务器",
+      "svc.hint": "默认随所选应用而定，你也可以改。API 密钥由 clan vars 在托管方的终端上问一次，并加密保存；可以留空。",
+      "svc.keys": "clan vars 会询问 {0}。",
+      "svc.nokeys": "不需要 API 密钥。",
+      "res.handles": " 每个名字同时也是 ",
+      "res.wildcard": "需要一条通配符 DNS 记录，<code>cclan dns</code> 会列出来。",
+      "res.resident": "居民",
+      "coord.bad": "did:zu 的样子是 did:zu: 加 24 位字母和数字",
+      "coord.ok": "城第一次启动时任命。",
+      "coord.empty": "留空的话，等城运行后用 cclan city coordinator 再加",
+      "coord.title": "你的城",
+      "coord.lead": "这个页面属于（{0}）的协调者。它只能触及 {0}，以及联邦的公开视图。",
+      "coord.deploy": "要部署，运行 up {0} --write：它会展示计划，并请你输入城的名字。",
+      "coord.nodeploy": "部署由托管方执行；up {0} 下的计划展示他们将运行什么。",
+      "sub.rule": "3 到 30 位小写字母、数字和单个连字符",
+      "sub.reserved": "{0} 是保留名",
+      "sub.taken": "{0} 已被占用",
+      "apps.base": "每座城都有 {0}。",
+      "apps.soon": "即将推出",
+      "node.closest": "最近且有空位的",
+      "node.cities": "{0} 座城",
+      "node.any": "不限",
+      "btn.preview": "预览",
+      "btn.create": "创建城文件",
+      "btn.create.off": "用 cclan web --allow-write 启动，才能在这里创建城",
+      "btn.open": "打开文件夹",
+      "btn.open.title": "把这台电脑上的联邦文件夹载入浏览器",
+      "btn.down": "下载",
+      "btn.down.title": "把联邦下载为 .tar",
+      "btn.keys": "按键",
+      "ed.save": "保存 ^S",
+      "ed.close": "关闭 Esc",
+      "ed.ro": "只读：仓库由主机保管",
+      "ed.new": "新文件",
+      "ed.foot": "ctrl-s 保存并运行 cclan check",
+      "ed.confirm": "不保存 {0} 就关闭吗？",
+      "drop": "把联邦文件夹拖到这里，载入浏览器",
+      "cmd.title": "点击把它放到命令行",
+      "mode.starting": "启动中",
+      "mode.local": "仅在此浏览器中",
+      "mode.coord": "{0} 的协调者",
+      "mode.addcoord": "可添加协调者",
+      "mode.ro": "只读",
+      "mode.write": "可写城文件",
+      "mode.deploy": "可部署",
+      "mode.sep": "，",
+      "st.loading0": "正在加载 cclan",
+      "st.loading": "正在加载 cclan（WebAssembly，4 MB）",
+      "st.ready": "cclan {0} 在此浏览器中 · WebAssembly · {1} 毫秒就绪",
+      "st.host": " · 主机：{0}",
+      "st.offline": " · 离线",
+      "st.nostart": "cclan 无法在此浏览器中启动",
+      "st.server": "cclan 在服务器上运行（{0}）",
+      "st.on": "cclan 位于 {0}",
+      "st.nowasm": " · 用 go generate ./internal/cli 构建 WebAssembly，才能在浏览器里运行",
+      "st.off": "未连接",
+      "st.nosave": "无法保存到此浏览器的存储",
+      "dep.blocked": "无法从这里部署：{0}。",
+      "dep.offer": "部署 <strong>（{0}）</strong>：上面的 {1} 个步骤将在主机上以 <code>cclan up {0} --write --no-input</code> 运行，计划 <code>{2}</code>。如果此计划之后有任何变化，部署会被拒绝。输入 <code>up {0} --write</code> 效果相同。",
+      "dep.btn": "部署 {0}",
+      "dep.running": "部署中",
+      "dep.done": "已部署",
+      "dep.stopped": "部署已停止",
+    },
+  };
+
+  // pickLang chooses among the languages the page has: ?lang= in the address,
+  // then the choice kept in this browser, then the browser's own list.
+  function pickLang(have) {
+    let want = [];
+    try { want.push(new URLSearchParams(location.search).get("lang")); } catch (e) {}
+    try { want.push(localStorage.getItem("cclan.lang")); } catch (e) {}
+    want = want.concat(navigator.languages || [navigator.language]);
+    for (const x of want) {
+      const w = String(x || "").toLowerCase();
+      if (!w) continue;
+      const exact = have.find((h) => h.toLowerCase() === w);
+      if (exact) return exact;
+      // zh-TW, zh-HK and zh-Hant read zh-CN better than English; en-GB is en
+      const near = have.find((h) => h.toLowerCase().split("-")[0] === w.split("-")[0]);
+      if (near) return near;
+    }
+    return "en";
+  }
+
+  let lang = pickLang(Object.keys(LANGS));
+  // tr is the text for key in the page's language, or the English given with
+  // it; {0}, {1} stand for the arguments.
+  function tr(key, en, ...args) {
+    const v = (LANGS[lang] || {})[key];
+    return (v === undefined ? en : v).replace(/\{(\d)\}/g, (m, i) => args[+i]);
+  }
+  // setLang writes the page's own markup in a language: data-t is an
+  // element's content, data-t-text the text beside its control, and
+  // data-t-<attribute> an attribute.
+  function setLang(next) {
+    lang = LANGS[next] ? next : "en";
+    document.documentElement.lang = lang;
+    for (const el of document.querySelectorAll("[data-t]")) {
+      if (el._en === undefined) el._en = el.innerHTML;
+      el.innerHTML = tr(el.getAttribute("data-t"), el._en);
+    }
+    for (const el of document.querySelectorAll("[data-t-text]")) {
+      const node = [...el.childNodes].find((n) => n.nodeType === 3 && n.nodeValue.trim());
+      if (!node) continue;
+      if (el._enText === undefined) el._enText = node.nodeValue;
+      node.nodeValue = tr(el.getAttribute("data-t-text"), el._enText);
+    }
+    for (const attr of ["title", "placeholder", "aria-label"]) {
+      for (const el of document.querySelectorAll("[data-t-" + attr + "]")) {
+        const en = "_en_" + attr;
+        if (el[en] === undefined) el[en] = el.getAttribute(attr);
+        el.setAttribute(attr, tr(el.getAttribute("data-t-" + attr), el[en]));
+      }
+    }
+  }
+  // startLang fills the language menu and writes the page in the language
+  // picked; choosing another one relabels everything at once, and keeps the
+  // form and the terminal as they are.
+  function startLang() {
+    const menu = $("uilang");
+    for (const n of Object.keys(LANGS)) {
+      const o = document.createElement("option");
+      o.value = n; o.textContent = LANGS[n].name;
+      menu.appendChild(o);
+    }
+    menu.value = lang;
+    menu.addEventListener("change", () => {
+      try { localStorage.setItem("cclan.lang", menu.value); } catch (e) {}
+      setLang(menu.value);
+      relabel();
+    });
+    setLang(lang);
+    relabel();
+  }
   // On the static site the badge leads back to its home page.
   if (document.querySelector('meta[name="cclan-site"]')) {
     const b = document.querySelector("header .badge"), a = document.createElement("a");
-    a.className = "badge"; a.href = "./"; a.title = "About cclan"; a.textContent = b.textContent;
+    a.className = "badge"; a.href = "./"; a.title = "About cclan"; a.setAttribute("data-t-title", "hdr.about"); a.textContent = b.textContent;
     a.style.textDecoration = "none";
     b.replaceWith(a);
   }
@@ -382,7 +569,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     else if (m.t === "exit" && w) { wwait.delete(m.id); w.resolve({ code: m.code, ms: m.ms }); }
     else if (m.t === "fsr" && w) { wwait.delete(m.id); if (m.err) w.reject(new Error(m.err)); else w.resolve(m.val); }
     else if (m.t === "fatal" && w) { wwait.delete(m.id); (w.reject || w.resolve)(w.reject ? new Error(m.error) : { code: 70 }); }
-    else if (m.t === "saved" && !m.ok) status("bad", "could not save in this browser's storage");
+    else if (m.t === "saved" && !m.ok) status("bad", () => tr("st.nosave", "could not save in this browser's storage"));
   }
 
   function fsop(op, args) {
@@ -508,7 +695,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       if (!style && !/https?:\/\//.test(t)) { this.line.appendChild(document.createTextNode(t)); return; }
       const span = document.createElement("span");
       if (style) span.setAttribute("style", style);
-      if (isCmd) { span.className = "cmd"; span.tabIndex = 0; span.title = "click to put it on the command line"; }
+      if (isCmd) { span.className = "cmd"; span.tabIndex = 0; span.title = tr("cmd.title", "click to put it on the command line"); }
       if (/https?:\/\//.test(t) && !isCmd) {
         let k = 0;
         t.replace(/https?:\/\/[^\s'"`<>)\]]+/g, (u, at) => {
@@ -595,8 +782,12 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
   }
 
   // ================================================================ status
+  // status takes a text, or a function that writes it in the page's language
+  // now, so the line follows a change of language.
+  let lastStatus = null;
   function status(kind, text) {
-    $("status").innerHTML = '<span class="dot ' + (kind || "") + '"></span>' + esc(text);
+    lastStatus = [kind, text];
+    $("status").innerHTML = '<span class="dot ' + (kind || "") + '"></span>' + esc(typeof text === "function" ? text() : text);
   }
 
   // ================================================================ line editor
@@ -1297,25 +1488,24 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     box.className = "deploybox";
     if (offer.blocked) {
       box.classList.add("blocked");
-      box.innerHTML = "<p>Not deployable from here: " + esc(offer.blocked) + ".</p>";
+      box.innerHTML = "<p>" + tr("dep.blocked", "Not deployable from here: {0}.", esc(offer.blocked)) + "</p>";
     } else {
-      box.innerHTML = "<p>Deploy <strong>(" + esc(offer.city) + ")</strong>: the " + offer.steps.length +
-        " steps above run on the host as <code>cclan up " + esc(offer.city) + " --write --no-input</code>, plan <code>" + esc(offer.plan) +
-        "</code>. If anything changed since this plan, the deploy is refused. Typing <code>up " + esc(offer.city) + " --write</code> does the same.</p>";
+      box.innerHTML = "<p>" + tr("dep.offer", "Deploy <strong>({0})</strong>: the {1} steps above run on the host as <code>cclan up {0} --write --no-input</code>, plan <code>{2}</code>. If anything changed since this plan, the deploy is refused. Typing <code>up {0} --write</code> does the same.",
+        esc(offer.city), offer.steps.length, esc(offer.plan)) + "</p>";
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "danger";
-      btn.textContent = "Deploy " + offer.city;
+      btn.textContent = tr("dep.btn", "Deploy {0}", offer.city);
       btn.addEventListener("click", async () => {
         btn.disabled = true;
         let job;
         try { job = await api("api/deploy", { city: offer.city, plan: offer.plan }); }
         catch (e) { btn.disabled = false; note(RED + "error: " + R + e.message + "\n"); return; }
-        btn.textContent = "Deploying";
+        btn.textContent = tr("dep.running", "Deploying");
         const jb = block("up " + offer.city + " --write --no-input");
         const code = await followJob(job, { write: jb.write, block: jb });
         jb.done(code, undefined, "host");
-        btn.textContent = code === 0 ? "Deployed" : "Deploy stopped";
+        btn.textContent = code === 0 ? tr("dep.done", "Deployed") : tr("dep.stopped", "Deploy stopped");
       });
       box.appendChild(btn);
     }
@@ -1716,11 +1906,11 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       const ro = S.mode === "server";
       edState = { path, label, orig: text, done, ro };
       $("e-name").textContent = label;
-      $("e-state").textContent = ro ? "read only: the host holds this repository" : isNew ? "new file" : "";
+      $("e-state").textContent = ro ? tr("ed.ro", "read only: the host holds this repository") : isNew ? tr("ed.new", "new file") : "";
       $("e-save").hidden = ro;
       $("e-text").value = text;
       $("e-text").readOnly = ro;
-      $("e-foot").textContent = ro ? "" : "ctrl-s saves and runs cclan check";
+      $("e-foot").textContent = ro ? "" : tr("ed.foot", "ctrl-s saves and runs cclan check");
       $("editor").hidden = false;
       $("e-text").focus();
       $("e-text").setSelectionRange(0, 0);
@@ -1742,7 +1932,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
   function closeEditor() {
     if (!edState) return;
     const changed = $("e-text").value !== edState.orig;
-    if (changed && !confirm("close without saving " + edState.label + "?")) return;
+    if (changed && !confirm(tr("ed.confirm", "close without saving {0}?", edState.label))) return;
     $("editor").hidden = true;
     const d = edState.done;
     edState = null;
@@ -1923,18 +2113,28 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       plans.appendChild(l);
     }
     sel.apps = new Set(S.info.presets[S.info.defaultPlan] || []);
+    labelForm();
+    try { $("tz").value = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) {}
+  }
+
+  // labelForm writes the parts of the form that come from the federation, in
+  // the page's language.
+  function labelForm() {
     renderApps();
-    $("basehint").textContent = "Every city has " + S.info.apps.filter((a) => a.status === "base").map((a) => a.name).join(", ") + ".";
-    const node = $("node");
-    node.innerHTML = '<option value="">closest with room</option>';
+    $("basehint").textContent = tr("apps.base", "Every city has {0}.", S.info.apps.filter((a) => a.status === "base").map((a) => a.name).join(", "));
+    const node = $("node"), chosen = node.value;
+    node.innerHTML = "";
+    const first = document.createElement("option");
+    first.value = ""; first.textContent = tr("node.closest", "closest with room");
+    node.appendChild(first);
     for (const n of S.info.nodes) {
       const o = document.createElement("option");
-      const room = n.capacity ? " (" + n.cities + "/" + n.capacity + ")" : " (" + n.cities + " cities)";
+      const room = n.capacity ? " (" + n.cities + "/" + n.capacity + ")" : " (" + tr("node.cities", "{0} cities", n.cities) + ")";
       o.value = n.name;
-      o.textContent = (n.region || "any") + ": " + n.name + room;
+      o.textContent = (n.region || tr("node.any", "any")) + ": " + n.name + room;
       node.appendChild(o);
     }
-    try { $("tz").value = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) {}
+    node.value = chosen;
   }
 
   function renderApps() {
@@ -1945,7 +2145,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       const l = document.createElement("label");
       const on = sel.apps.has(a.id);
       l.className = "chip" + (on ? " on" : "") + (a.status === "planned" ? " off" : "");
-      l.innerHTML = '<input type="checkbox"' + (on ? " checked" : "") + (a.status === "planned" ? " disabled" : "") + "> " + esc(a.name) + (a.status === "planned" ? " <small>soon</small>" : "");
+      l.innerHTML = '<input type="checkbox"' + (on ? " checked" : "") + (a.status === "planned" ? " disabled" : "") + "> " + esc(a.name) + (a.status === "planned" ? " <small>" + tr("apps.soon", "soon") + "</small>" : "");
       l.querySelector("input").addEventListener("change", (ev) => {
         if (ev.target.checked) sel.apps.add(a.id); else sel.apps.delete(a.id);
         l.classList.toggle("on", ev.target.checked);
@@ -1972,7 +2172,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       box.appendChild(l);
     }
     const keys = S.info.services.filter((s) => sel.services.has(s.id)).flatMap((s) => s.keys);
-    $("keyhint").textContent = keys.length ? "clan vars will ask for " + keys.join(", ") + "." : "No API keys needed.";
+    $("keyhint").textContent = keys.length ? tr("svc.keys", "clan vars will ask for {0}.", keys.join(", ")) : tr("svc.nokeys", "No API keys needed.");
   }
 
   function validate() {
@@ -1980,15 +2180,15 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     const hint = $("subhint");
     const domain = $("domain").value.trim();
     let ok = true;
-    if (!sub) { hint.className = "hint"; hint.textContent = "3 to 30 lowercase letters, digits and single dashes"; ok = false; }
-    else if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(sub) || sub.includes("--")) { hint.className = "hint bad"; hint.textContent = "3 to 30 lowercase letters, digits and single dashes"; ok = false; }
-    else if (S.info.reserved.includes(sub)) { hint.className = "hint bad"; hint.textContent = sub + " is reserved"; ok = false; }
-    else if (S.info.taken.includes(sub)) { hint.className = "hint bad"; hint.textContent = sub + " is taken"; ok = false; }
+    if (!sub) { hint.className = "hint"; hint.textContent = tr("sub.rule", "3 to 30 lowercase letters, digits and single dashes"); ok = false; }
+    else if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(sub) || sub.includes("--")) { hint.className = "hint bad"; hint.textContent = tr("sub.rule", "3 to 30 lowercase letters, digits and single dashes"); ok = false; }
+    else if (S.info.reserved.includes(sub)) { hint.className = "hint bad"; hint.textContent = tr("sub.reserved", "{0} is reserved", sub); ok = false; }
+    else if (S.info.taken.includes(sub)) { hint.className = "hint bad"; hint.textContent = tr("sub.taken", "{0} is taken", sub); ok = false; }
     else { hint.className = "hint ok"; hint.textContent = "https://" + (domain || sub + "." + S.info.domain); }
     const coord = $("coord").value.trim();
     const ch = $("coordhint");
-    if (coord && !/^did:(zu|plc):[a-z2-7]{24}$/.test(coord) && !/^did:web:[a-z0-9.-]+/.test(coord)) { ch.className = "hint bad"; ch.textContent = "a did:zu looks like did:zu: and 24 letters and digits"; ok = false; }
-    else { ch.className = "hint"; ch.textContent = coord ? "Appointed when the city first starts." : "Leave empty to add it after the city runs, with cclan city coordinator"; }
+    if (coord && !/^did:(zu|plc):[a-z2-7]{24}$/.test(coord) && !/^did:web:[a-z0-9.-]+/.test(coord)) { ch.className = "hint bad"; ch.textContent = tr("coord.bad", "a did:zu looks like did:zu: and 24 letters and digits"); ok = false; }
+    else { ch.className = "hint"; ch.textContent = coord ? tr("coord.ok", "Appointed when the city first starts.") : tr("coord.empty", "Leave empty to add it after the city runs, with cclan city coordinator"); }
     if (radio("kind") === "popup" && (!$("opens").value || !$("closes").value)) ok = false;
     return ok;
   }
@@ -2033,12 +2233,12 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     $("sharedbox").hidden = radio("hosting") !== "shared";
     $("dedbox").hidden = radio("hosting") !== "dedicated";
     const sub = $("sub").value.trim() || "name";
-    $("handleex").textContent = "<resident>." + ($("domain").value.trim() || sub + "." + S.info.domain);
+    $("handleex").textContent = "<" + tr("res.resident", "resident") + ">." + ($("domain").value.trim() || sub + "." + S.info.domain);
     const ok = validate();
     $("cmdline").textContent = "$ cclan " + command();
     $("preview").disabled = !ok;
     $("create").disabled = !ok || !S.info.write;
-    $("create").title = S.info.write ? "" : "start cclan web --allow-write to create cities from here";
+    $("create").title = S.info.write ? "" : tr("btn.create.off", "start cclan web --allow-write to create cities from here");
   }
 
   $("display").addEventListener("input", () => {
@@ -2083,15 +2283,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     S.info = info;
     S.cities = (info.taken || []).filter((n) => !(info.nodes || []).some((x) => x.name === n));
     $("crumb").textContent = "• " + (info.federation || "cclan") + " web";
-    const mode = [];
-    if (S.mode === "local") mode.push("in this browser only");
-    else {
-      if (info.role === "coordinator") mode.push("coordinators of " + info.city);
-      if (info.role === "coordinator") mode.push(info.write ? "may add coordinators" : "read only");
-      else mode.push(info.write ? "may write city files" : "read only");
-      if (info.deploy) mode.push("may deploy");
-    }
-    $("mode").textContent = mode.join(", ");
+    renderMode();
     $("mode").classList.toggle("write", !!info.write && !info.deploy);
     $("mode").classList.toggle("deploy", !!info.deploy);
     if (S.mode === "server" && info.job && !info.job.done && !following) {
@@ -2106,6 +2298,28 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     render();
   }
   let formBuilt = false;
+
+  // renderMode says in the header what this page may do.
+  function renderMode() {
+    const info = S.info, mode = [];
+    if (!info) { $("mode").textContent = tr("mode.starting", "starting"); return; }
+    if (S.mode === "local") mode.push(tr("mode.local", "in this browser only"));
+    else {
+      if (info.role === "coordinator") mode.push(tr("mode.coord", "coordinators of {0}", info.city));
+      if (info.role === "coordinator") mode.push(info.write ? tr("mode.addcoord", "may add coordinators") : tr("mode.ro", "read only"));
+      else mode.push(info.write ? tr("mode.write", "may write city files") : tr("mode.ro", "read only"));
+      if (info.deploy) mode.push(tr("mode.deploy", "may deploy"));
+    }
+    $("mode").textContent = mode.join(tr("mode.sep", ", "));
+  }
+
+  // relabel writes again, in the page's language, every text the script wrote.
+  function relabel() {
+    if (lastStatus) status(lastStatus[0], lastStatus[1]);
+    renderMode();
+    if (formBuilt) { labelForm(); update(); }
+    if (S.info && S.info.role === "coordinator") coordinatorText();
+  }
 
   async function loadSeed() {
     try {
@@ -2127,7 +2341,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     const c = S.info.city;
     $("design").hidden = true;
     $("coordpanel").hidden = false;
-    $("coordlead").textContent = "This page belongs to the coordinators of (" + c + "). It reaches only " + c + ", and the public views of the federation.";
+    coordinatorText();
     for (const l of ["city show " + c, "plan " + c, "up " + c, "status " + c, "dns " + c]) {
       const b = document.createElement("button");
       b.type = "button";
@@ -2135,9 +2349,13 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       b.addEventListener("click", () => { runLine("cclan " + l); focusKbd(); });
       $("coordactions").appendChild(b);
     }
+  }
+  function coordinatorText() {
+    const c = S.info.city;
+    $("coordlead").textContent = tr("coord.lead", "This page belongs to the coordinators of ({0}). It reaches only {0}, and the public views of the federation.", c);
     $("coorddeploy").textContent = S.info.deploy
-      ? "To deploy, run up " + c + " --write: it shows the plan and asks you to type the city's name."
-      : "Deploys are the operator's; the plan under up " + c + " shows what they will run.";
+      ? tr("coord.deploy", "To deploy, run up {0} --write: it shows the plan and asks you to type the city's name.", c)
+      : tr("coord.nodeploy", "Deploys are the operator's; the plan under up {0} shows what they will run.", c);
   }
 
   async function boot() {
@@ -2153,7 +2371,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
       S.info = info;
     } else if (why) {
       S.mode = "off";
-      status("bad", "not connected");
+      status("bad", () => tr("st.off", "not connected"));
       note(RED + "error: " + R + why + "\n");
       setBuf("");
       return;
@@ -2165,7 +2383,7 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     // build, and always for a page without a server.
     const wantLocal = S.mode === "local" || (info.wasm && info.role === "operator" && typeof WebAssembly === "object" && typeof DecompressionStream === "function");
     if (wantLocal) {
-      status("", "loading cclan (WebAssembly, 4 MB)");
+      status("", () => tr("st.loading", "loading cclan (WebAssembly, 4 MB)"));
       try {
         let init;
         if (S.mode === "server") {
@@ -2183,15 +2401,15 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
         S.local = true;
         // a static site (cclan site) keeps itself: the next visit starts at once, also offline
         if (S.mode === "local" && "serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
-        status("ok", "cclan " + ready.version + " in this browser · WebAssembly · ready in " + Math.round(ready.bootMs) + " ms" + (S.mode === "server" ? " · host: " + location.host : " · offline"));
+        status("ok", () => tr("st.ready", "cclan {0} in this browser · WebAssembly · ready in {1} ms", ready.version, Math.round(ready.bootMs)) + (S.mode === "server" ? tr("st.host", " · host: {0}", location.host) : tr("st.offline", " · offline")));
         if (ready.restored) note(DIM + "this browser kept " + ready.mount + " from last time; " + R + FUCHSIA + "reset" + R + DIM + " starts from the example again" + R + "\n");
       } catch (e) {
         worker = null; S.local = false;
-        if (S.mode === "local") { status("bad", "cclan could not start in this browser"); note(RED + "error: " + R + e.message + "\n"); return; }
-        status("", "cclan runs on the server (" + e.message + ")");
+        if (S.mode === "local") { status("bad", () => tr("st.nostart", "cclan could not start in this browser")); note(RED + "error: " + R + e.message + "\n"); return; }
+        status("", () => tr("st.server", "cclan runs on the server ({0})", e.message));
       }
     } else {
-      status("ok", "cclan on " + location.host + (info.wasm ? "" : " · build the WebAssembly with go generate ./internal/cli to run it in the browser"));
+      status("ok", () => tr("st.on", "cclan on {0}", location.host) + (info.wasm ? "" : tr("st.nowasm", " · build the WebAssembly with go generate ./internal/cli to run it in the browser")));
     }
     $("b-open").hidden = S.mode !== "local";
     $("b-down").hidden = !S.local;
@@ -2225,6 +2443,8 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
     } catch (e) {}
   }
 
+  status("", () => tr("st.loading0", "loading cclan"));
+  startLang();
   render();
   boot();
 })();

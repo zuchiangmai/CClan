@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cclan</title>
-<meta name="description" content="Many communities, one repository: design a pol city-state in your browser, and let clan deploy it.">
+<meta name="description" data-t-content="meta.desc" content="Many communities, one repository: design a pol city-state in your browser, and let clan deploy it.">
 <link rel="icon" href="data:,">
 <style>
 :root {
@@ -35,6 +35,8 @@ header .wrap { display: flex; align-items: center; gap: 16px; height: 52px; }
 header nav { display: flex; gap: 18px; margin-left: auto; font: 13px var(--mono); }
 header nav a { color: var(--muted); text-decoration: none; }
 header nav a:hover { color: var(--text); }
+#uilang { background: var(--bg); color: var(--muted); border: 1px solid var(--line); font: 12px var(--mono); padding: 4px 6px; }
+#uilang:hover, #uilang:focus-visible { color: var(--text); outline: none; }
 @media (max-width: 640px) { header nav a.wide { display: none; } }
 
 .open { display: inline-flex; align-items: center; gap: 10px; background: var(--purple); color: #282a36; border: 0; text-decoration: none; font: 600 15px var(--mono); padding: 10px 20px; }
@@ -118,57 +120,58 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
   <div class="wrap">
     <a class="badge" href="./">cclan</a>
     <nav>
-      <a href="#how">How it works</a>
-      <a href="#roles" class="wide">Who does what</a>
-      <a href="#run" class="wide">Run it yourself</a>
+      <a href="#how" data-t="nav.how">How it works</a>
+      <a href="#roles" class="wide" data-t="nav.roles">Who does what</a>
+      <a href="#run" class="wide" data-t="nav.run">Run it yourself</a>
     </nav>
+    <select id="uilang" aria-label="Language" data-t-aria-label="lang.label"></select>
     <a class="open small" href="cclan.html">cclan <span class="arrow">&rarr;</span></a>
   </div>
 </header>
 
 <main>
 <div class="wrap hero">
-  <h1>Many communities,<br><em>one repository.</em></h1>
-  <p class="lead">cclan deploys community-owned city-states. Each community is a <a href="https://github.com/zuchiangmai/pol">pol</a> city with its own DID, domain and data. A city is one file in a git repository, and <a href="https://clan.lol/">clan</a> turns that repository into running machines.</p>
+  <h1 data-t="hero.h1">Many communities,<br><em>one repository.</em></h1>
+  <p class="lead" data-t="hero.lead">cclan deploys community-owned city-states. Each community is a <a href="https://github.com/zuchiangmai/pol">pol</a> city with its own DID, domain and data. A city is one file in a git repository, and <a href="https://clan.lol/">clan</a> turns that repository into running machines.</p>
   <div class="cta">
     <a class="open" href="cclan.html">cclan <span class="arrow">&rarr;</span></a>
-    <span id="ready">runs in your browser: about 4 MB, downloaded once</span>
+    <span id="ready" data-t="ready.wait">runs in your browser: about 4 MB, downloaded once</span>
   </div>
   <div class="window">
-    <div class="bar"><i></i><i></i><i></i><span>cclan &middot; design form and terminal</span></div>
-    <img class="shot" src="home/terminal.webp" width="1440" height="900" alt="The cclan page: a form to design a community on the left, and on the right a terminal listing cclan's commands and the cities of the zuzalu federation.">
+    <div class="bar"><i></i><i></i><i></i><span data-t="win.bar">cclan &middot; design form and terminal</span></div>
+    <img class="shot" src="home/terminal.webp" data-t-alt="alt.terminal" width="1440" height="900" alt="The cclan page: a form to design a community on the left, and on the right a terminal listing cclan's commands and the cities of the zuzalu federation.">
   </div>
 </div>
 
 <section id="how">
   <div class="wrap">
-    <p class="kicker">How it works</p>
-    <h2>From an order to a live city in four commands</h2>
-    <p class="intro">Every command that changes something first shows its plan and does nothing. It runs only when you add <code>--write</code>, and each real action is printed as the command it runs.</p>
+    <p class="kicker" data-t="nav.how">How it works</p>
+    <h2 data-t="how.h2">From an order to a live city in four commands</h2>
+    <p class="intro" data-t="how.intro">Every command that changes something first shows its plan and does nothing. It runs only when you add <code>--write</code>, and each real action is printed as the command it runs.</p>
     <div class="steps">
       <div class="step">
-        <h3>Design</h3>
-        <p>An organizer fills in the form, or zuzalu.ink sends an order. The city becomes <code style="display:inline;padding:0 4px">cities/&lt;name&gt;.toml</code>.</p>
+        <h3 data-t="s1.h">Design</h3>
+        <p data-t="s1.p">An organizer fills in the form, or zuzalu.ink sends an order. The city becomes <code style="display:inline;padding:0 4px">cities/&lt;name&gt;.toml</code>.</p>
         <code>cclan city new tokyo --write</code>
       </div>
       <div class="step">
-        <h3>Plan</h3>
-        <p>cclan compiles the federation into clan's inventory and shows what would change on which machine.</p>
+        <h3 data-t="s2.h">Plan</h3>
+        <p data-t="s2.p">cclan compiles the federation into clan's inventory and shows what would change on which machine.</p>
         <code>cclan plan tokyo</code>
       </div>
       <div class="step">
-        <h3>Deploy</h3>
-        <p>clan vars asks once for the city's API keys, then clan builds NixOS and switches the machine over ssh.</p>
+        <h3 data-t="s3.h">Deploy</h3>
+        <p data-t="s3.p">clan vars asks once for the city's API keys, then clan builds NixOS and switches the machine over ssh.</p>
         <code>cclan up tokyo --write</code>
       </div>
       <div class="step">
-        <h3>Found</h3>
-        <p>The city's host makes its did:zu on first start and appoints the coordinator. cclan records the DID.</p>
+        <h3 data-t="s4.h">Found</h3>
+        <p data-t="s4.p">The city's host makes its did:zu on first start and appoints the coordinator. cclan records the DID.</p>
         <code>cclan city found tokyo --write</code>
       </div>
     </div>
 
-    <div class="diagram" role="img" aria-label="The repository holds cclan.toml and one file per city. cclan compiles them into clan's inventory. clan deploys it to machines, where every city runs as its own pol host behind Caddy, with keys in clan vars.">
+    <div class="diagram" role="img" data-t-aria-label="d.aria" aria-label="The repository holds cclan.toml and one file per city. cclan compiles them into clan's inventory. clan deploys it to machines, where every city runs as its own pol host behind Caddy, with keys in clan vars.">
       <svg viewBox="0 0 1040 300" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9a9cab"/></marker>
@@ -188,26 +191,26 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
           <line x1="700" y1="150" x2="756" y2="150"/>
         </g>
         <g font-size="13" fill="#f1efe6">
-          <text x="26" y="30" fill="#bd93f9" font-weight="600">the federation repo</text>
+          <text x="26" y="30" fill="#bd93f9" font-weight="600" data-t="d.repo">the federation repo</text>
           <text x="30" y="80">cclan.toml</text>
-          <text x="30" y="102" fill="#9a9cab">  machines, nodes, operators</text>
+          <text x="30" y="102" fill="#9a9cab" data-t="d.repo.sub">  machines, nodes, operators</text>
           <text x="30" y="136">cities/tokyo.toml</text>
           <text x="30" y="158">cities/lanna.toml</text>
           <text x="30" y="180">cities/chiangmai.toml</text>
-          <text x="30" y="214" fill="#9a9cab">vars/  (encrypted keys)</text>
+          <text x="30" y="214" fill="#9a9cab" data-t="d.vars">vars/  (encrypted keys)</text>
           <text x="30" y="240" fill="#9a9cab">flake.nix  clan.nix</text>
           <text x="352" y="140" fill="#bd93f9" font-weight="600">cclan</text>
           <text x="318" y="164" fill="#9a9cab">check · plan</text>
-          <text x="318" y="184" fill="#9a9cab">compile</text>
+          <text x="318" y="184" fill="#9a9cab" data-t="d.compile">compile</text>
           <text x="590" y="140" font-weight="600">clan</text>
-          <text x="548" y="164" fill="#9a9cab">inventory</text>
-          <text x="548" y="184" fill="#9a9cab">vars · deploy</text>
-          <text x="776" y="12" fill="#bd93f9" font-weight="600">a machine (NixOS)</text>
-          <text x="780" y="58" fill="#9a9cab">Caddy: certificates per domain</text>
-          <text x="794" y="105">pol-tokyo  + relay</text>
-          <text x="794" y="155">pol-lanna  + relay</text>
-          <text x="794" y="205">pol-paris  + relay</text>
-          <text x="780" y="252" fill="#9a9cab">own user, own /var/lib/pol/&lt;city&gt;</text>
+          <text x="548" y="164" fill="#9a9cab" data-t="d.inventory">inventory</text>
+          <text x="548" y="184" fill="#9a9cab" data-t="d.deploy">vars · deploy</text>
+          <text x="776" y="12" fill="#bd93f9" font-weight="600" data-t="d.machine">a machine (NixOS)</text>
+          <text x="780" y="58" fill="#9a9cab" data-t="d.caddy">Caddy: certificates per domain</text>
+          <text x="794" y="105">pol-tokyo  + <tspan data-t="d.relay">relay</tspan></text>
+          <text x="794" y="155">pol-lanna  + <tspan data-t="d.relay">relay</tspan></text>
+          <text x="794" y="205">pol-paris  + <tspan data-t="d.relay">relay</tspan></text>
+          <text x="780" y="252" fill="#9a9cab" data-t="d.own">own user, own /var/lib/pol/&lt;city&gt;</text>
         </g>
       </svg>
     </div>
@@ -216,67 +219,67 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
 
 <section>
   <div class="wrap">
-    <p class="kicker">In the browser</p>
-    <h2>cclan itself, compiled to WebAssembly</h2>
-    <p class="intro">The terminal on the next page is not a demo. It is the same cclan the operators run, compiled to WebAssembly and started in a Web Worker against a copy of the federation. Commands answer in a few milliseconds, the page keeps working without a network, and nothing it does can deploy.</p>
+    <p class="kicker" data-t="b.kicker">In the browser</p>
+    <h2 data-t="b.h2">cclan itself, compiled to WebAssembly</h2>
+    <p class="intro" data-t="b.intro">The terminal on the next page is not a demo. It is the same cclan the operators run, compiled to WebAssembly and started in a Web Worker against a copy of the federation. Commands answer in a few milliseconds, the page keeps working without a network, and nothing it does can deploy.</p>
 
     <div class="feature">
       <div class="text">
-        <h3>Design a city with a form</h3>
-        <p>Name, domain, apps, host services, how residents join, and the coordinator's did:zu. The form writes the matching <code>cclan city new</code> command as you type, and Preview runs it without writing anything.</p>
-        <p>Cities you create stay in your browser's storage. Download packs the whole federation as a .tar for an operator.</p>
+        <h3 data-t="f1.h">Design a city with a form</h3>
+        <p data-t="f1.p1">Name, domain, apps, host services, how residents join, and the coordinator's did:zu. The form writes the matching <code>cclan city new</code> command as you type, and Preview runs it without writing anything.</p>
+        <p data-t="f1.p2">Cities you create stay in your browser's storage. Download packs the whole federation as a .tar for an operator.</p>
       </div>
-      <img class="shot" src="home/preview.webp" width="1440" height="900" loading="lazy" alt="The design form filled in for a new city, with the terminal previewing the city file it would write.">
+      <img class="shot" src="home/preview.webp" data-t-alt="alt.preview" width="1440" height="900" loading="lazy" alt="The design form filled in for a new city, with the terminal previewing the city file it would write.">
     </div>
 
     <div class="feature flip">
       <div class="text">
-        <h3>See exactly what a deploy would do</h3>
-        <p><code>plan</code> shows the change to clan's inventory, and <code>up</code> lists the steps it would run: generate, ask for keys in clan vars, then deploy each machine. Without <code>--write</code> it stops there.</p>
-        <p>One machine runs many cities. Each is its own pol host with its own user, data directory, port and iroh relay.</p>
+        <h3 data-t="f2.h">See exactly what a deploy would do</h3>
+        <p data-t="f2.p1"><code>plan</code> shows the change to clan's inventory, and <code>up</code> lists the steps it would run: generate, ask for keys in clan vars, then deploy each machine. Without <code>--write</code> it stops there.</p>
+        <p data-t="f2.p2">One machine runs many cities. Each is its own pol host with its own user, data directory, port and iroh relay.</p>
       </div>
-      <img class="shot" src="home/plan.webp" width="1440" height="900" loading="lazy" alt="The terminal showing cclan plan and cclan up for a city: the inventory change and the steps clan would run.">
+      <img class="shot" src="home/plan.webp" data-t-alt="alt.plan" width="1440" height="900" loading="lazy" alt="The terminal showing cclan plan and cclan up for a city: the inventory change and the steps clan would run.">
     </div>
 
     <div class="feature">
       <div class="text">
-        <h3>clan and Nix, without installing them</h3>
-        <p>Type <code>clan machines list</code>, <code>clan vars check</code> or <code>nix flake metadata</code>. cclan answers from the federation's own files and tells you where each answer came from.</p>
-        <p>Commands that build or deploy explain where they run, and give you the exact line to type on a computer with Nix.</p>
+        <h3 data-t="f3.h">clan and Nix, without installing them</h3>
+        <p data-t="f3.p1">Type <code>clan machines list</code>, <code>clan vars check</code> or <code>nix flake metadata</code>. cclan answers from the federation's own files and tells you where each answer came from.</p>
+        <p data-t="f3.p2">Commands that build or deploy explain where they run, and give you the exact line to type on a computer with Nix.</p>
       </div>
-      <img class="shot" src="home/clan.webp" width="1440" height="900" loading="lazy" alt="The terminal answering clan vars check in the browser, listing each city's key names as missing, and explaining where clan machines update runs.">
+      <img class="shot" src="home/clan.webp" data-t-alt="alt.clan" width="1440" height="900" loading="lazy" alt="The terminal answering clan vars check in the browser, listing each city's key names as missing, and explaining where clan machines update runs.">
     </div>
 
     <div class="feature flip">
       <div class="text">
-        <h3>On a phone, too</h3>
-        <p>The form and the terminal stack on a narrow screen. Tab completion, history and ctrl-r work the same with a keyboard.</p>
+        <h3 data-t="f4.h">On a phone, too</h3>
+        <p data-t="f4.p1">The form and the terminal stack on a narrow screen. Tab completion, history and ctrl-r work the same with a keyboard.</p>
       </div>
-      <img class="shot phone" src="home/phone.webp" width="640" height="1090" loading="lazy" alt="The design form on a phone-sized screen.">
+      <img class="shot phone" src="home/phone.webp" data-t-alt="alt.phone" width="640" height="1090" loading="lazy" alt="The design form on a phone-sized screen.">
     </div>
   </div>
 </section>
 
 <section id="roles">
   <div class="wrap">
-    <p class="kicker">Who does what</p>
-    <h2>Three roles, and none of them needs the others' keys</h2>
-    <p class="intro">Operators run machines. Coordinators run their city. Residents own their data. Permissions inside a city are signed records, not server accounts, so the operator has no special power there.</p>
+    <p class="kicker" data-t="nav.roles">Who does what</p>
+    <h2 data-t="r.h2">Three roles, and none of them needs the others' keys</h2>
+    <p class="intro" data-t="r.intro">Operators run machines. Coordinators run their city. Residents own their data. Permissions inside a city are signed records, not server accounts, so the operator has no special power there.</p>
     <div class="cards">
       <div class="card">
-        <h3>Organizers and coordinators</h3>
-        <p class="who">this page, nothing to install</p>
-        <p>Design the community, preview it, and hand the city file to an operator. Once the city is founded, the coordinator's did:zu admits residents and chooses the apps.</p>
+        <h3 data-t="c1.h">Organizers and coordinators</h3>
+        <p class="who" data-t="c1.who">this page, nothing to install</p>
+        <p data-t="c1.p">Design the community, preview it, and hand the city file to an operator. Once the city is founded, the coordinator's did:zu admits residents and chooses the apps.</p>
       </div>
       <div class="card">
-        <h3>Operators</h3>
-        <p class="who">cclan web or the CLI, with clan</p>
-        <p>Keep the federation repo and the machines. <code>cclan up</code> deploys through clan, and the page's terminal runs the real clan on their computer.</p>
+        <h3 data-t="c2.h">Operators</h3>
+        <p class="who" data-t="c2.who">cclan web or the CLI, with clan</p>
+        <p data-t="c2.p">Keep the federation repo and the machines. <code>cclan up</code> deploys through clan, and the page's terminal runs the real clan on their computer.</p>
       </div>
       <div class="card">
-        <h3>Residents</h3>
-        <p class="who">their own did:zu</p>
-        <p>Sign in to the city with their own identity. pol is local-first: the authoritative copy of their records is on their own devices.</p>
+        <h3 data-t="c3.h">Residents</h3>
+        <p class="who" data-t="c3.who">their own did:zu</p>
+        <p data-t="c3.p">Sign in to the city with their own identity. pol is local-first: the authoritative copy of their records is on their own devices.</p>
       </div>
     </div>
   </div>
@@ -285,30 +288,30 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
 <section>
   <div class="wrap">
     <div class="keys">
-      <p class="kicker" style="color:var(--orange)">Keys</p>
-      <h2>Keys never pass through cclan</h2>
-      <p>A city's did:zu key is made by its own host and never leaves the machine. The API keys a city's services need are hidden prompts in clan vars. They are asked once, on the operator's own terminal, stored encrypted, and readable only by that city's user.</p>
-      <p>cclan knows the names of keys, never their values. It keeps no telemetry. This page stores what you write only in your browser.</p>
+      <p class="kicker" style="color:var(--orange)" data-t="k.kicker">Keys</p>
+      <h2 data-t="k.h2">Keys never pass through cclan</h2>
+      <p data-t="k.p1">A city's did:zu key is made by its own host and never leaves the machine. The API keys a city's services need are hidden prompts in clan vars. They are asked once, on the operator's own terminal, stored encrypted, and readable only by that city's user.</p>
+      <p data-t="k.p2">cclan knows the names of keys, never their values. It keeps no telemetry. This page stores what you write only in your browser.</p>
     </div>
   </div>
 </section>
 
 <section id="run">
   <div class="wrap">
-    <p class="kicker">Run it yourself</p>
-    <h2>For operators</h2>
+    <p class="kicker" data-t="nav.run">Run it yourself</p>
+    <h2 data-t="run.h2">For operators</h2>
     <div class="runs">
       <div>
-        <h3>Install the binary</h3>
-        <p>Linux and macOS, amd64 and arm64, checked against SHA256SUMS. It carries the WebAssembly, so <code>cclan web</code> opens this page on your own federation.</p>
+        <h3 data-t="run1.h">Install the binary</h3>
+        <p data-t="run1.p">Linux and macOS, amd64 and arm64, checked against SHA256SUMS. It carries the WebAssembly, so <code>cclan web</code> opens this page on your own federation.</p>
 <pre>curl -fsSL https://raw.githubusercontent.com/zuchiangmai/CClan/main/install.sh | sh
 cclan web</pre>
       </div>
       <div>
-        <h3>Or with Nix</h3>
-        <p>Start a federation from the template, with clan and cclan in its dev shell.</p>
+        <h3 data-t="run2.h">Or with Nix</h3>
+        <p data-t="run2.p">Start a federation from the template, with clan and cclan in its dev shell.</p>
 <pre>nix run github:zuchiangmai/CClan -- init my-federation --domain example.org --write
-<span class="c"># then, inside it</span>
+<span class="c" data-t="run2.c"># then, inside it</span>
 nix develop
 cclan web</pre>
       </div>
@@ -318,7 +321,7 @@ cclan web</pre>
 
 <section class="final">
   <div class="wrap">
-    <h2>Design your community now</h2>
+    <h2 data-t="fin.h2">Design your community now</h2>
     <a class="open" href="cclan.html">cclan <span class="arrow">&rarr;</span></a>
   </div>
 </section>
@@ -326,12 +329,152 @@ cclan web</pre>
 
 <footer>
   <div class="wrap">
-    <span>cclan &middot; built on clan and pol &middot; MIT</span>
-    <span><a href="https://github.com/zuchiangmai/CClan">source</a></span>
+    <span data-t="foot.built">cclan &middot; built on clan and pol &middot; MIT</span>
+    <span><a href="https://github.com/zuchiangmai/CClan" data-t="foot.src">source</a></span>
   </div>
 </footer>
 
 <script>
+// The page's languages. English is the markup itself; every other language is
+// a table from the data-t keys to its text. The choice is kept in this
+// browser and shared with the terminal page (cclan.html).
+var LANGS = {
+  "en": { name: "English" },
+  "zh-CN": {
+    name: "简体中文",
+    "meta.desc": "多个社区，一个仓库：在浏览器里设计一座 pol 城邦，交给 clan 部署。",
+    "lang.label": "语言",
+    "nav.how": "工作原理",
+    "nav.roles": "谁做什么",
+    "nav.run": "自己运行",
+    "hero.h1": "多个社区，<br><em>一个仓库。</em>",
+    "hero.lead": "cclan 部署归社区自己所有的城邦。每个社区都是一座 <a href=\"https://github.com/zuchiangmai/pol\">pol</a> 城，有自己的 DID、域名和数据。一座城就是 git 仓库里的一个文件，<a href=\"https://clan.lol/\">clan</a> 把这个仓库变成运行中的机器。",
+    "ready.wait": "在你的浏览器里运行：约 4 MB，只下载一次",
+    "ready.on": "cclan 已就绪，离线也能用",
+    "win.bar": "cclan &middot; 设计表单与终端",
+    "alt.terminal": "cclan 页面：左边是设计社区的表单，右边的终端列出 cclan 的命令和 zuzalu 联邦的各座城。",
+    "alt.preview": "为一座新城填好的设计表单，终端正在预览它将写出的城文件。",
+    "alt.plan": "终端显示一座城的 cclan plan 和 cclan up：清单的变化，以及 clan 将执行的步骤。",
+    "alt.clan": "终端在浏览器里回答 clan vars check，列出每座城还缺的密钥名，并说明 clan machines update 在哪里运行。",
+    "alt.phone": "手机屏幕上的设计表单。",
+    "how.h2": "从一份申请到一座上线的城，只要四条命令",
+    "how.intro": "每条会改动东西的命令，都先展示计划，什么也不做。加上 <code>--write</code> 才真正执行，而且每个实际动作都会打印成它运行的那条命令。",
+    "s1.h": "设计",
+    "s1.p": "主理人填写表单，或由 zuzalu.ink 送来一份申请。这座城就成了 <code style=\"display:inline;padding:0 4px\">cities/&lt;name&gt;.toml</code>。",
+    "s2.h": "计划",
+    "s2.p": "cclan 把联邦编译成 clan 的清单，并展示哪台机器上会有什么变化。",
+    "s3.h": "部署",
+    "s3.p": "clan vars 只问一次这座城的 API 密钥，然后 clan 构建 NixOS，通过 ssh 切换机器。",
+    "s4.h": "建城",
+    "s4.p": "城的主机第一次启动时生成它的 did:zu，并任命协调者。cclan 记下这个 DID。",
+    "d.aria": "仓库里有 cclan.toml 和每座城一个文件。cclan 把它们编译成 clan 的清单。clan 把清单部署到机器上，每座城在 Caddy 后面作为独立的 pol 主机运行，密钥放在 clan vars 里。",
+    "d.repo": "联邦仓库",
+    "d.repo.sub": "  机器、节点、托管方",
+    "d.vars": "vars/  （加密的密钥）",
+    "d.compile": "编译",
+    "d.inventory": "清单",
+    "d.deploy": "vars · 部署",
+    "d.machine": "一台机器（NixOS）",
+    "d.caddy": "Caddy：每个域名一张证书",
+    "d.own": "独立用户，独立 /var/lib/pol/&lt;city&gt;",
+    "d.relay": "中继",
+    "b.kicker": "在浏览器里",
+    "b.h2": "cclan 本身，编译成 WebAssembly",
+    "b.intro": "下一页的终端不是演示。它就是托管方运行的那个 cclan，编译成 WebAssembly，在 Web Worker 里对着联邦的一份副本启动。命令几毫秒内就有回应，没有网络页面也照常工作，而且它做的任何事都不会触发部署。",
+    "f1.h": "用表单设计一座城",
+    "f1.p1": "名称、域名、应用、主机服务、居民怎样加入，以及协调者的 did:zu。你一边填，表单一边写出对应的 <code>cclan city new</code> 命令；点「预览」会运行它，但什么也不写入。",
+    "f1.p2": "你创建的城留在浏览器的存储里。「下载」把整个联邦打包成 .tar，交给托管方。",
+    "f2.h": "看清一次部署到底会做什么",
+    "f2.p1": "<code>plan</code> 展示 clan 清单的变化，<code>up</code> 列出它将执行的步骤：生成、在 clan vars 里询问密钥、再逐台部署机器。不加 <code>--write</code>，就到此为止。",
+    "f2.p2": "一台机器可以运行多座城。每座城都是独立的 pol 主机，有自己的用户、数据目录、端口和 iroh 中继。",
+    "f3.h": "不用安装，也能用 clan 和 Nix",
+    "f3.p1": "输入 <code>clan machines list</code>、<code>clan vars check</code> 或 <code>nix flake metadata</code>，cclan 根据联邦自己的文件作答，并告诉你每个答案的出处。",
+    "f3.p2": "会构建或部署的命令则说明它们在哪里运行，并给出要在装有 Nix 的电脑上输入的那一行。",
+    "f4.h": "手机上也行",
+    "f4.p1": "窄屏上表单和终端上下排列。接上键盘，Tab 补全、历史记录和 ctrl-r 的用法不变。",
+    "r.h2": "三种角色，谁都不需要别人的密钥",
+    "r.intro": "托管方管机器，协调者管自己的城，居民拥有自己的数据。城内的权限是签名记录，不是服务器账号，所以托管方在城里没有特权。",
+    "c1.h": "主理人和协调者",
+    "c1.who": "就在这个页面，无需安装",
+    "c1.p": "设计社区、预览，再把城文件交给托管方。建城之后，由协调者的 did:zu 接纳居民、选择应用。",
+    "c2.h": "托管方",
+    "c2.who": "cclan web 或命令行，配合 clan",
+    "c2.p": "保管联邦仓库和机器。<code>cclan up</code> 通过 clan 部署，页面里的终端在他们自己的电脑上运行真正的 clan。",
+    "c3.h": "居民",
+    "c3.who": "他们自己的 did:zu",
+    "c3.p": "用自己的身份登录这座城。pol 是本地优先的：他们记录的权威副本在自己的设备上。",
+    "k.kicker": "密钥",
+    "k.h2": "密钥从不经过 cclan",
+    "k.p1": "城的 did:zu 私钥由它自己的主机生成，从不离开那台机器。城里各项服务需要的 API 密钥，是 clan vars 里不回显的提示：只在托管方自己的终端上问一次，加密保存，只有这座城的用户读得到。",
+    "k.p2": "cclan 只知道密钥的名字，从不知道它们的值。它不做任何遥测。你在这个页面上写的东西，只存在你的浏览器里。",
+    "run.h2": "给托管方",
+    "run1.h": "安装二进制文件",
+    "run1.p": "支持 Linux 和 macOS、amd64 和 arm64，并对照 SHA256SUMS 校验。它自带 WebAssembly，所以 <code>cclan web</code> 会在你自己的联邦上打开这个页面。",
+    "run2.h": "或者用 Nix",
+    "run2.p": "从模板建一个联邦，开发环境里带有 clan 和 cclan。",
+    "run2.c": "# 然后在它里面",
+    "fin.h2": "现在就设计你的社区",
+    "foot.built": "cclan &middot; 基于 clan 和 pol 构建 &middot; MIT",
+    "foot.src": "源码"
+  }
+};
+
+// pickLang chooses among the languages the page has: ?lang= in the address,
+// then the choice kept in this browser, then the browser's own list.
+function pickLang(have) {
+  var want = [];
+  try { want.push(new URLSearchParams(location.search).get("lang")); } catch (e) {}
+  try { want.push(localStorage.getItem("cclan.lang")); } catch (e) {}
+  want = want.concat(navigator.languages || [navigator.language]);
+  for (var i = 0; i < want.length; i++) {
+    var w = String(want[i] || "").toLowerCase();
+    if (!w) continue;
+    for (var j = 0; j < have.length; j++) if (have[j].toLowerCase() === w) return have[j];
+    // zh-TW, zh-HK and zh-Hant read zh-CN better than English; en-GB is en
+    for (var k = 0; k < have.length; k++) if (have[k].toLowerCase().split("-")[0] === w.split("-")[0]) return have[k];
+  }
+  return "en";
+}
+
+var lang = "en";
+function t(key, en) {
+  var v = (LANGS[lang] || {})[key];
+  return v === undefined ? en : v;
+}
+function setLang(next) {
+  lang = LANGS[next] ? next : "en";
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(function (el) {
+    if (el._en === undefined) el._en = el.innerHTML;
+    el.innerHTML = t(el.getAttribute("data-t"), el._en);
+  });
+  ["alt", "aria-label", "content"].forEach(function (attr) {
+    document.querySelectorAll("[data-t-" + attr + "]").forEach(function (el) {
+      var en = "_en_" + attr;
+      if (el[en] === undefined) el[en] = el.getAttribute(attr);
+      // attributes take plain text, and the tables write &middot; and &lt; as entities
+      var box = document.createElement("textarea");
+      box.innerHTML = t(el.getAttribute("data-t-" + attr), el[en]);
+      el.setAttribute(attr, box.value);
+    });
+  });
+}
+
+(function () {
+  var names = Object.keys(LANGS), sel = document.getElementById("uilang");
+  names.forEach(function (n) {
+    var o = document.createElement("option");
+    o.value = n; o.textContent = LANGS[n].name;
+    sel.appendChild(o);
+  });
+  setLang(pickLang(names));
+  sel.value = lang;
+  sel.addEventListener("change", function () {
+    try { localStorage.setItem("cclan.lang", sel.value); } catch (e) {}
+    setLang(sel.value);
+  });
+})();
+
 // Fetch cclan in the background while the visitor reads, so the terminal opens
 // at once. The service worker keeps it for later visits, also offline.
 (function () {
@@ -340,7 +483,9 @@ cclan web</pre>
   navigator.serviceWorker.register("sw.js").then(function () {
     return navigator.serviceWorker.ready;
   }).then(function () {
-    ready.textContent = "cclan is ready, also offline";
+    ready._en = "cclan is ready, also offline";
+    ready.setAttribute("data-t", "ready.on");
+    ready.textContent = t("ready.on", ready._en);
     ready.classList.add("on");
   }).catch(function () {});
 })();
