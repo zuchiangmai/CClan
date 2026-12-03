@@ -120,6 +120,12 @@ shell 本身的操作和平常的終端一樣。Tab 補全命令、子命令、�
 
 同一個頁面也能脫離伺服器使用。`cclan site /tmp/site --write` 把頁面、cclan 的 WebAssembly、一個 Service Worker 與這個聯邦的 `seed.json`（不含 `.git`、`vars/` 與每座城的 `contact`）寫進一個目錄，放在任何靜態網站上，打開它就是一個只活在瀏覽器裡的聯邦：右上角標著 `in this browser only`，cclan 以 `--offline` 執行，`city new --write`、`gen --write` 寫進瀏覽器的檔案系統並存在 IndexedDB 裡，重新整理之後還在；`up --write` 在第一步之前就以離線為由停下，什麼都不會做一半。第一次造訪之後 Service Worker 留著整個網站，再打開時不必重新下載，斷網也能開。`Open folder` 或把資料夾拖進終端，會把本機的一個聯邦讀進來（同樣略過 `.git` 與 `vars/`），`download` 把它打包成 `.tar` 帶走，`reset` 回到範例。
 
+clan 與 Nix 不能在瀏覽器裡執行，但 clan 讀的東西可以。cclan 把聯邦編譯成 `cclan/clan.json`，`clan.nix` 原樣把它交給 clan，所以瀏覽器裡的 cclan 能照 clan 的方式回答它的讀取命令：`clan machines list`（含 `--tags`）、`clan show`、`clan vars check <機器>` 與 `clan vars list <機器>`，以及 Nix 的 `nix flake metadata`（讀 `flake.nix` 與 `flake.lock`）。每個回答的第一行灰字說明它從哪裡來，命令右邊標著 `browser`。`clan vars check` 依每座城的主機服務列出 clan vars 該有的生成器，再看 `vars/per-machine/` 底下有沒有那個目錄：缺的標成 `missing`，並寫出哪一條 `cclan up` 會讓 clan 去問；鑰匙只有名稱，值從來不在瀏覽器裡。會建構、部署或碰鑰匙的命令（`clan machines update`、`machines install`、`vars generate`、`nix build`）不假裝執行，而是說明它在哪裡跑，並列出在有 Nix 的電腦上、在這個聯邦裡要打的命令，例如 `clan machines update zuzalu-sg1` 會列出那臺機器上每座城的 `nix develop -c cclan up <城> --write`；`vars get` 與 `vars set` 直接拒絕。運營者的頁面上，`cclan web` 允許在主機上跑的那幾條（`clan machines list`、`vars check`、`nix --version`）仍然交給主機上真的 clan 與 nix，其餘的才在瀏覽器裡回答。
+
+![靜態頁面上的 clan：vars check 標出缺少的鑰匙，machines update 列出在有 Nix 的電腦上要跑的命令](img/web/21-clan-in-browser.png)
+
+![靜態頁面上的 clan machines list 與 nix flake metadata：都從聯邦的檔案回答，不需要 Nix](img/web/22-nix-in-browser.png)
+
 ![只在瀏覽器裡：city new 寫進瀏覽器的檔案系統，up --write 以離線為由在第一步之前停下](img/web/20-browser-only.png)
 
 ### 從網頁部署，以及主理人自己的頁面

@@ -31,7 +31,9 @@ func (w jsWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// run(argv, {stdin, env, out}) returns {done: Promise<exit code>, cancel()}.
+// run(argv, {stdin, env, out, prog}) returns {done: Promise<exit code>, cancel()}.
+// With prog ("clan" or "nix"), argv are that program's arguments, answered by
+// cli.BrowserProgram.
 func run(_ js.Value, a []js.Value) any {
 	argv := make([]string, a[0].Length())
 	for i := range argv {
@@ -78,6 +80,12 @@ func run(_ js.Value, a []js.Value) any {
 			cancel()
 			resolve.Invoke(code)
 		}()
+		// {prog: "clan"} or "nix": answered here, where neither runs
+		if prog := opts.Get("prog"); prog.Type() == js.TypeString {
+			dir, _ := os.Getwd()
+			code = cli.BrowserProgram(dir, prog.String(), argv, stdout, stderr)
+			return
+		}
 		code = cli.Run(cli.Env{
 			Context: ctx,
 			Runner:  &clan.Host{Stdout: stdout, Stderr: stderr},
