@@ -7,7 +7,9 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	iofs "io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -22,7 +24,9 @@ var siteCmd = &command{
 	summary: "Writes cclan for the browser as a static site: the terminal, the design form and this federation, offline",
 	about: "Writes the page of `cclan web` with cclan itself as WebAssembly into dir, as\n" +
 		"plain files for any static host (GitHub Pages, a bucket, a CDN, the federation's\n" +
-		"own site). A visitor opens it and the browser downloads everything once, about\n" +
+		"own site). index.html introduces cclan, and its cclan button opens the terminal\n" +
+		"and the form (cclan.html). The home page fetches cclan in the background, so the\n" +
+		"terminal opens at once. A visitor's browser downloads everything once, about\n" +
 		"4 MB; a service worker keeps it, so the next visit starts at once and works\n" +
 		"offline. cclan runs there with --offline: organizers design cities, preview\n" +
 		"them, write city files into the browser's storage and download the federation\n" +
@@ -104,16 +108,40 @@ func runSite(c *Ctx, fs *flag.FlagSet, args []string) error {
 		return err
 	}
 
-	page, err := webFiles.ReadFile("web/index.html")
+	csp := `<meta http-equiv="Content-Security-Policy" content="` + siteCSP + `">`
+	withMeta := func(name, meta string) ([]byte, error) {
+		page, err := webFiles.ReadFile(name)
+		if err != nil {
+			return nil, err
+		}
+		return []byte(strings.Replace(string(page), `<meta charset="utf-8">`, `<meta charset="utf-8">`+"\n"+meta, 1)), nil
+	}
+	// the home page in front, and the terminal behind its cclan button;
+	// cclan-site tells the terminal there is no server behind it to ask
+	home, err := withMeta("web/home/index.html", csp)
 	if err != nil {
 		return err
 	}
-	meta := `<meta http-equiv="Content-Security-Policy" content="` + siteCSP + `">`
-	page = []byte(strings.Replace(string(page), `<meta charset="utf-8">`, `<meta charset="utf-8">`+"\n"+meta, 1))
+	page, err := withMeta("web/index.html", csp+"\n"+`<meta name="cclan-site" content="static">`)
+	if err != nil {
+		return err
+	}
 	files := map[string][]byte{
-		"index.html": page,
+		"index.html": home,
+		"cclan.html": page,
 		"seed.json":  seedJSON,
 		".nojekyll":  nil, // GitHub Pages: serve the files as they are
+	}
+	pictures, err := iofs.Glob(webFiles, "web/home/*.webp")
+	if err != nil {
+		return err
+	}
+	for _, p := range pictures {
+		data, err := webFiles.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		files["home/"+path.Base(p)] = data
 	}
 	for name := range webAssets {
 		data, err := webFiles.ReadFile("web/" + name)
