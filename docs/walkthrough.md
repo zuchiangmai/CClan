@@ -1,12 +1,13 @@
 # 驗證流程走查
 
-這份文檔是一份可以從頭照著跑的驗證流程，對象是規格版本 3（pol V0.3 的城）。它用範例聯邦 `examples/zuzalu/` 的一份副本，把一位社區主理人從設計社區到城上線的每一步走一遍，每一步都說明要跑什麼、應該看到什麼、看到什麼才算過。流程分成三段，越往後需要的東西越多：第 1 到 6 節只需要 Go，第 7 節另外需要一份 pol 檢出與 Node 22.18 以上，第 8 節需要 Docker，第 9 節才碰真的伺服器。前八節都不會改變任何線上的東西，第 9 節的每條命令都要你加上 `--write` 才會執行。文中的命令輸出是 2026-11-27 在範例上實際執行的結果，CLI 的介面是英文，關掉了顏色；DID、埠與天數會因時間與機器不同而不同，其餘應該逐字一致。每個鍵的定義見 [spec.md](spec.md)，每條命令見 [cli.md](cli.md)，`@cclan/pol` 在機器上做了什麼見 [../nix/services/README.md](../nix/services/README.md)，設計的來由見 [architecture.md](architecture.md)。
+這份文檔是一份可以從頭照著跑的驗證流程，對象是規格版本 3（pol V0.3 的城）。它用範例聯邦 `examples/zuzalu/` 的一份副本，把一位社區主理人從設計社區到城上線的每一步走一遍，每一步都說明要跑什麼、應該看到什麼、看到什麼才算過。流程越往後需要的東西越多：第 1 到 6 節只需要 Go 或 Nix，第 7 節另外需要一份 pol 檢出與 Node 22.18 以上，第 8 節需要 Docker（或 Nix 與 clan），第 9 節說明權限，第 10 節才碰真的伺服器。前九節都不會改變任何線上的東西，第 10 節的每條命令都要你加上 `--write` 才會執行。想先裝好工具、或從網站與二進位開始，見 [../getstarted.md](../getstarted.md)。文中的命令輸出是 2026-11-27 在範例上實際執行的結果，第 2 節的截圖在 2026-12-03 重拍，CLI 的介面是英文，關掉了顏色；DID、埠與天數會因時間與機器不同而不同，其餘應該逐字一致。每個鍵的定義見 [spec.md](spec.md)，每條命令見 [cli.md](cli.md)，`@cclan/pol` 在機器上做了什麼見 [../nix/services/README.md](../nix/services/README.md)，設計的來由見 [architecture.md](architecture.md)。
 
 ## 0. 準備
 
-在 cclan 倉庫的根目錄建出 `cclan`，再把範例聯邦複製一份來玩，之後所有命令都在副本裡跑，倉庫本身保持乾淨：
+在 cclan 倉庫的根目錄建出 `cclan`，再把範例聯邦複製一份來玩，之後所有命令都在副本裡跑，倉庫本身保持乾淨。`go generate` 先把 cclan 編成 WebAssembly，讓第 2 節的頁面能在瀏覽器裡跑它；略過這一步，頁面會退回由伺服器執行每條命令。有 Nix 的話，`nix build .#cclan` 做的是同一件事，產物在 `result/bin/cclan`；已經從 Releases 安裝的 cclan 也帶著 WebAssembly。
 
 ```bash
+go generate ./internal/cli
 go build -o /tmp/cclan ./cmd/cclan
 rm -rf /tmp/zuzalu && cp -r examples/zuzalu /tmp/zuzalu && cd /tmp/zuzalu
 export CCLAN=$OLDPWD           # cclan 倉庫的位置，後面幾節要用
@@ -36,7 +37,7 @@ ok  zuzalu: 4 cities, 2 nodes, 3 machines, 9 clan instances
 warn: cities/lanna.toml:9: (lanna) has no coordinators: the city starts with nobody who can admit residents or change its card; add city.coordinators (a did:zu)
 ```
 
-四座城各代表一種情況。chiangmai 獨立託管在自己的機器上，開放個人短名；tokyo 與 lanna 住在共享機器 sg1 上，同一臺機器會跑兩個 pol 主機；lanna 是快閃城市，入城方式是 `open`，也故意沒有主理人，所以 `check` 給出一條提醒；montenegro 已經歸檔，不會被部署。四座城都還沒有記下城的 DID，所以 stage 都停在 `ready`，等到第 6 節記下 DID 才會變成 `live`。這一節過關的條件是 `check` 以 `ok` 結束、退出碼是 0，提醒不影響退出碼。
+範例是一個完整的聯邦倉庫：`cclan.toml` 與 `cities/*.toml` 是聲明，`cclan/` 是 cclan 編譯出的 inventory 與生成檔，`flake.nix` 與 `clan.nix` 和 `cclan init` 寫出的完全相同（有測試保證），把 clan-core、cclan 與 pol 接在一起。四座城各代表一種情況。chiangmai 獨立託管在自己的機器上，開放個人短名；tokyo 與 lanna 住在共享機器 sg1 上，同一臺機器會跑兩個 pol 主機；lanna 是快閃城市，入城方式是 `open`，也故意沒有主理人，所以 `check` 給出一條提醒；montenegro 已經歸檔，不會被部署。四座城都還沒有記下城的 DID，所以 stage 都停在 `ready`，等到第 6 節記下 DID 才會變成 `live`。這一節過關的條件是 `check` 以 `ok` 結束、退出碼是 0，提醒不影響退出碼。
 
 ## 2. 主理人在瀏覽器裡設計社區：`cclan web`
 
@@ -110,7 +111,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -d '{"line":"city ls"}' http://127.0.0.
 
 這個終端是一個小小的 shell（`ccsh`），裡面的 cclan 是真的 cclan：`go generate ./internal/cli` 把 `cmd/cclan` 以 `GOOS=js GOARCH=wasm` 編成 `cclan.wasm.gz`（約 4 MB），`cclan web` 把它嵌在自己裡面。頁面打開時，Worker 把它編譯一次、啟動一次 Go 執行環境，之後每一條命令只是對這個常駐程式的一次呼叫，不再起新的程序，所以從冷啟動到第一條命令可用不到半秒，之後每條讀取命令十幾到幾十毫秒。cclan 讀寫檔案時，Go 的系統呼叫落在 Worker 裡的一個記憶體檔案系統上，裡面是伺服器交給運營者頁面的倉庫快照（`GET /api/fs`）：城的文件、`cclan.toml`、`cclan/`，不含 `.git`，也不含 `vars/` 裡加密過的鑰匙，只帶 `vars/per-machine/<機器>/<生成器>` 這些目錄的名稱，讓 cclan 知道哪座城的鑰匙已經問過。
 
-不是每條命令都在瀏覽器裡跑。終端依 `cclan --json` 描述的命令樹分派：會寫東西（`--write`）、會連網（`status`、`dns`、`city found`）或要用到機器（`doctor`、`ssh`）的命令，交給伺服器照原本的權限檢查執行；寫完之後，頁面重新載入快照，所以下一條在瀏覽器裡跑的命令看到的就是剛寫進倉庫的東西。`clan` 與 `git` 也能直接打：`clan machines list`、`clan vars check <機器>`、`git log --oneline` 由伺服器在倉庫裡執行，輸出一邊產生一邊流回終端，ctrl-c 會停下伺服器上的那個程序。這張清單很短，而且只有讀取：會改機器的 `clan machines update` 只能經過下面的部署確認，碰到鑰匙的 `clan vars get/set/list` 一律拒絕，帶 `--flake`、`--no-index`、`--output` 這類會讀出倉庫之外或寫檔的參數也拒絕；只有運營者的頁面能用。
+不是每條命令都在瀏覽器裡跑。終端依 `cclan --json` 描述的命令樹分派：會寫東西（`--write`）、會連網（`status`、`dns`、`city found`）或要用到機器（`doctor`、`ssh`）的命令，交給伺服器照原本的權限檢查執行；寫完之後，頁面重新載入快照，所以下一條在瀏覽器裡跑的命令看到的就是剛寫進倉庫的東西。`clan` 與 `git` 也能直接打：`clan machines list`、`clan vars check <機器>`、`git log --oneline` 由伺服器在倉庫裡執行，輸出一邊產生一邊流回終端，ctrl-c 會停下伺服器上的那個程序。這張清單很短，而且只有讀取：會改機器的 `clan machines update` 只能經過下面的部署確認，碰到鑰匙的 `clan vars get/set` 一律拒絕（`clan vars list` 改由瀏覽器只列名稱，見下文），帶 `--flake`、`--no-index`、`--output` 這類會讀出倉庫之外或寫檔的參數也拒絕；只有運營者的頁面能用。
 
 shell 本身的操作和平常的終端一樣。Tab 補全命令、子命令、旗標（附上每個旗標的說明）、城名、節點名、方案、服務與檔案路徑，有多個候選時打開選單；打字時灰色的字是歷史裡最近一條以此開頭的命令，→ 或 ctrl-f 接受，alt-f 只接受一個詞；↑ ↓ 只翻以目前輸入開頭的歷史，ctrl-r 搜尋歷史；ctrl-a、ctrl-e、alt-b、alt-f、ctrl-w、ctrl-u、ctrl-k、ctrl-y 照 readline 的意思；ctrl-l 清畫面，ctrl-c 停下正在跑的命令。命令可以用 `|`、`;`、`&&`、`||` 串起來，`$?` 是上一條的退出碼，提示符在退出碼不是 0 時會標出來；接到管線後面的 cclan 不輸出顏色，就像輸出不是終端時一樣。內建的 `ls`、`cd`、`cat`（TOML 與 JSON 有顏色）、`tree`、`grep`、`head`、`tail`、`wc`、`edit`、`download`、`which`、`jobs` 都讀那份快照；`help` 列出全部。一條命令還在跑時可以繼續打字，按 Enter 的命令排在後面依序執行；一次貼上好幾行也是一行一行跑。
 
@@ -326,7 +327,7 @@ ok: /.well-known/zu-svc 200 application/cbor
 
 過關的條件是最後兩行 `ok`：主機自己生成了城的 DID（金鑰在城的資料目錄裡，從不經過倉庫），用的是 layer 裡的入城方式與名稱，並在兩個 well-known 端點正確回答。中間兩行說明沒有 API 鑰匙時服務照樣啟動，只是只有主理人看得到；這正是 clan vars 提示留空時機器上會發生的事。帶上鑰匙再跑一次，這兩行就會消失：`DEEPSEEK_API_KEY=sk-... tests/pol-host.sh tokyo`。換一座城試開放入城：`tests/pol-host.sh lanna` 應該印出 `admission: open`。也可以讓它起第 3 節在副本裡新建的城：`PORT=41300 tests/pol-host.sh seoul /tmp/zuzalu`。加上 `HOLD=1` 時主機會一直運行，直到你按 ctrl-c，期間可以自己 `curl http://127.0.0.1:41234/.well-known/pol-city`。
 
-## 8. 真實 clan-core 求值、clan vars 與 Nix 構建 pol（需要 Docker）
+## 8. 真實 clan-core 求值、clan vars 與 Nix 構建 pol（需要 Docker，或 Nix 與 clan）
 
 這一節回答兩個在雲端驗證不了的問題：範例聯邦交給真實的 clan-core 能不能把每臺機器求值成完整的 NixOS 系統，以及 pol 能不能用 Nix 構建出來並從 Nix 商店裡起一座城。它在 Docker 裡裝好 Nix，跑 `tests/eval.sh`；只用 pol 檢出裡已提交的內容（預設是 `origin/main`），不碰工作區：
 
@@ -389,12 +390,14 @@ cclan status tokyo                    # DID 相符、服務在答、證書天數
 
 ## 11. 每一層驗證到了哪裡
 
-下表是寫這份文檔時（2026-11-27）每一層已經驗證到的程度，你照著跑完第 8 節之後，最後兩列就可以改成「通過」。
+下表是每一層已經驗證到的程度（2026-12-03 更新），你照著跑完第 8 節之後，最後兩列就可以改成「通過」。
 
 | 層 | 怎麼驗的 | 結果 |
 | --- | --- | --- |
 | CLI、規格與編譯器 | `go test ./...`、`gofmt`、`go vet`、範例的 `cclan check`，CI 在每個 PR 上跑 | 通過 |
-| `cclan web` | 單元測試（允許清單、令牌、`-C`、主理人授權的範圍、部署的計劃比對與背景任務、clan vars 未問完時不部署），Playwright 走過表單、預覽、寫出城文件、手機寬度，以及以替身 clan 從頁面部署 | 通過 |
+| `cclan web` | 單元測試（允許清單、令牌、`-C`、主理人授權的範圍、部署的計劃比對與背景任務、clan vars 未問完時不部署、主機上 clan 與 git 的允許清單），Playwright 走過表單、預覽、寫出城文件、手機寬度、以替身 clan 從頁面部署，以及終端在主機與瀏覽器之間的分流 | 通過 |
+| 瀏覽器裡的 cclan | WebAssembly 構建在 CI 上檢查；Playwright 在 Chromium 裡跑運營者頁面與靜態網站，含 Service Worker 接手後斷網重新整理；瀏覽器裡 clan 與 nix 的讀取命令有單元測試 | 通過 |
+| Nix 構建與發布 | `nix` 流程以提交的 `flake.lock` 在 Linux x86_64、aarch64 與 macOS 上構建 `.#cclan` 與 `.#site`；`pages` 流程把網站發布到 GitHub Pages；`release` 的構建步驟與 `install.sh`（含經 `gh` 下載與校驗碼不符時拒絕）在本機模擬過 | 通過；第一次真正的發布待推送標籤 |
 | `@cclan/pol` 模組 | `tests/pol-module.nix` 以樁替代 clan 選項求值兩臺範例機器；生成的 Caddy 設定經 `caddy validate`；ask 端點只對城網域下的一層名稱答 200 | 通過 |
 | layer 交給真的 pol 主機 | 第 7 節的 `tests/pol-host.sh`，對 pol `main` 的檢出，以及對 Nix 構建出的 pol | 通過：建城、入城方式、兩個 well-known 端點 |
 | Nix 構建 pol | `nix/pol/package.nix` 對 pol `main` 的檢出實際構建（這次修好了網頁輸出到錯誤目錄的問題） | 通過 |
