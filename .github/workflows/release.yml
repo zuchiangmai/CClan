@@ -14,10 +14,11 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          cache: false # cclan has no dependencies, so no go.sum to key a cache on
       - name: the tag is the version of nix/package.nix
         run: grep -q "version = \"${GITHUB_REF_NAME#v}\";" nix/package.nix
       - name: build

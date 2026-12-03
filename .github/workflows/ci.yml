@@ -8,10 +8,11 @@ jobs:
   go:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          cache: false # cclan has no dependencies, so no go.sum to key a cache on
       - name: gofmt
         run: test -z "$(gofmt -l .)"
       - run: go vet ./...

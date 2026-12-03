@@ -42,7 +42,7 @@ nix build "${O[@]}" .#cclan
 curl -fsSL https://raw.githubusercontent.com/kurtpan666/CClan/main/install.sh | sh
 ```
 
-這行要等 `install.sh` 合併進 `main`、並且打過第一個版本標籤之後才能用。在那之前，可以從本機的檢出直接跑 `sh install.sh`，用 `CCLAN_RELEASE=v0.3.0` 指定版本，或者用 `CCLAN_BASE` 指向一個放著同樣檔案的鏡像。
+這行要等打過第一個版本標籤之後才能用。倉庫是私有的時候，匿名下載拿不到 Releases，先裝 GitHub CLI 並 `gh auth login`，再改用 `gh api repos/kurtpan666/CClan/contents/install.sh -H 'Accept: application/vnd.github.raw' | sh`，腳本會經 `gh` 下載並核對 SHA256SUMS。在那之前，可以從本機的檢出直接跑 `sh install.sh`，用 `CCLAN_RELEASE=v0.3.0` 指定版本，或者用 `CCLAN_BASE` 指向一個放著同樣檔案的鏡像。
 
 用 Nix 的人，專案設好 Cachix 之後只要信任那個快取一次，`nix run` 與 `nix build .#cclan` 就直接下載構建好的 cclan，不再在本機編譯：
 

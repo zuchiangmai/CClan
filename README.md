@@ -33,7 +33,13 @@ CREATE A COMMUNITY
 curl -fsSL https://raw.githubusercontent.com/kurtpan666/CClan/main/install.sh | sh
 ```
 
-用 Nix 的人跑 `nix run github:kurtpan666/CClan -- web`；倉庫提交了 `flake.lock`，工具鏈只下載一次，設好 Cachix 之後（`cachix use <快取名稱>`）連 cclan 本身都是下載構建好的。在有 Nix 的本機上從原始碼逐層驗證，見 [getstarted.md](getstarted.md)。發布流程在 `.github/workflows/`：`release.yml` 在推送 `v*` 標籤時構建並發布二進位與靜態網站，`pages.yml` 在 `main` 更新時發布網站（倉庫的 Settings 裡 Pages 的來源要選 GitHub Actions），`cachix.yml` 在倉庫設了變數 `CACHIX_NAME` 與密鑰 `CACHIX_AUTH_TOKEN` 之後把每個平台的構建推上快取。
+倉庫是私有的時候，Releases 與 `install.sh` 都要登入才拿得到：裝好 GitHub CLI 並 `gh auth login` 之後，用下面這行代替上面那行，腳本會改經 `gh` 下載並同樣核對 SHA256SUMS。
+
+```bash
+gh api repos/kurtpan666/CClan/contents/install.sh -H 'Accept: application/vnd.github.raw' | sh
+```
+
+用 Nix 的人跑 `nix run github:kurtpan666/CClan -- web`（私有倉庫要先在 `~/.config/nix/nix.conf` 加一行 `access-tokens = github.com=<權杖>`，權杖只寫在你自己的設定裡）；倉庫提交了 `flake.lock`，工具鏈只下載一次，設好 Cachix 之後（`cachix use <快取名稱>`）連 cclan 本身都是下載構建好的。在有 Nix 的本機上從原始碼逐層驗證，見 [getstarted.md](getstarted.md)。發布流程在 `.github/workflows/`：`ci.yml` 跑 Go 的檢查與 WebAssembly 構建；`nix.yml` 在每個 PR 與 `main` 上以提交的 `flake.lock` 在 Linux（x86_64、aarch64）與 macOS 上構建 `.#cclan` 與 `.#site`，倉庫設了變數 `CACHIX_NAME` 與密鑰 `CACHIX_AUTH_TOKEN` 之後同時推上快取；`release.yml` 在推送 `v*` 標籤時構建並發布二進位與靜態網站；`pages.yml` 在 `main` 更新時發布網站（倉庫的 Settings 裡 Pages 的來源要選 GitHub Actions；私有倉庫要付費方案才能開 Pages）。`.github/dependabot.yml` 每月把這些 action 更新到 GitHub 支援的版本。
 
 ### 本機試用（只需要 Go，不需要 Nix 或伺服器）
 
