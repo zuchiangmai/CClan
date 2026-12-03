@@ -23,15 +23,15 @@ cd CClan
 倉庫裡沒有提交 `flake.lock`，第一次跑任何 `nix build`、`nix run` 或 `nix develop` 時，Nix 會向 GitHub 查詢 nixpkgs 的最新版本並在倉庫根目錄寫一份 `flake.lock`。這是正常的，那份檔案留在你本機即可。如果你的網路連 GitHub 的 API 很慢，或者遇到 403 的速率限制，可以讓 nixpkgs 改從 NixOS 的頻道下載，並且不寫鎖檔；這一行在本文件撰寫時實際用過，結果與從 GitHub 取得的相同：
 
 ```bash
-export O="--override-input nixpkgs https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz --no-write-lock-file"
+O=(--override-input nixpkgs https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz --no-write-lock-file)
 ```
 
-下文的命令都寫成 `nix build $O ...` 的樣子，沒有設 `O` 的時候它就是空的，不影響任何事。
+`O` 是一個陣列，在 bash 與 zsh 裡寫法相同。下文的命令都寫成 `nix build "${O[@]}" ...` 的樣子，陣列裡的每一項各自成為一個參數；沒有設 `O` 的時候它展開成空的，不影響任何事。不要把它寫成一個字串再以 `$O` 引用：zsh 不會按空白切開未加引號的變數，nix 會把整串當成一個旗標而回報 `unrecognised flag`。
 
 ## 1. 用 Nix 構建 cclan
 
 ```bash
-nix build $O .#cclan
+nix build "${O[@]}" .#cclan
 ```
 
 這一步用 `nix/package.nix` 裡的 `buildGoModule` 構建 cclan。構建前它先跑 `internal/cli/web/build.sh`，把 cclan 自己再編譯一次成 WebAssembly、壓成 `cclan.wasm.gz`，並從 Go 的工具鏈複製 `wasm_exec.js`，所以 Nix 構建出來的 cclan 本身就帶著網頁終端需要的一切。構建時會跑整套 `go test`，第一次大約一兩分鐘，之後若原始碼沒有變，Nix 直接從商店取用。成功之後倉庫根目錄多了一個 `result` 連結（它已被 `.gitignore` 忽略）：
@@ -46,9 +46,9 @@ nix build $O .#cclan
 ./result/bin/cclan -C examples/zuzalu check
 ```
 
-成功時第一行是 `ok  zuzalu: 4 cities, 2 nodes, 3 machines, 9 clan instances`，後面跟著一條關於 `lanna` 沒有主理人的提醒，這是範例故意留下的，用來展示提醒長什麼樣子。不想留 `result` 連結的話，`nix run $O . -- -C examples/zuzalu check` 做的是同一件事。
+成功時第一行是 `ok  zuzalu: 4 cities, 2 nodes, 3 machines, 9 clan instances`，後面跟著一條關於 `lanna` 沒有主理人的提醒，這是範例故意留下的，用來展示提醒長什麼樣子。不想留 `result` 連結的話，`nix run "${O[@]}" . -- -C examples/zuzalu check` 做的是同一件事。
 
-如果要改程式碼，`nix develop $O` 會給你一個有 Go 與 gopls 的 shell。在裡面跑 `go generate ./internal/cli` 生成 WebAssembly（生成的兩個檔案不進 git），然後就可以用 `go run ./cmd/cclan` 代替 `./result/bin/cclan`。提交前要通過的檢查和 CI 相同，寫在 [AGENTS.md](AGENTS.md) 裡：`gofmt -l .` 沒有輸出、`go vet ./...`、`go test ./...`、範例的 `check`，以及 `GOOS=js GOARCH=wasm go vet ./cmd/cclan ./internal/...`。
+如果要改程式碼，`nix develop "${O[@]}"` 會給你一個有 Go 與 gopls 的 shell。在裡面跑 `go generate ./internal/cli` 生成 WebAssembly（生成的兩個檔案不進 git），然後就可以用 `go run ./cmd/cclan` 代替 `./result/bin/cclan`。提交前要通過的檢查和 CI 相同，寫在 [AGENTS.md](AGENTS.md) 裡：`gofmt -l .` 沒有輸出、`go vet ./...`、`go test ./...`、範例的 `check`，以及 `GOOS=js GOARCH=wasm go vet ./cmd/cclan ./internal/...`。
 
 ## 2. 在瀏覽器裡跑 cclan
 
@@ -87,11 +87,11 @@ git clone https://github.com/zuchiangmai/pol ~/src/pol
 ```
 
 ```bash
-nix shell $O nixpkgs#nodejs -c sh -c 'cd ~/src/pol && npm ci'
+nix shell "${O[@]}" nixpkgs#nodejs -c sh -c 'cd ~/src/pol && npm ci'
 ```
 
 ```bash
-nix shell $O nixpkgs#nodejs -c tests/pol-host.sh tokyo
+nix shell "${O[@]}" nixpkgs#nodejs -c tests/pol-host.sh tokyo
 ```
 
 `tests/pol-host.sh` 讀 cclan 為 tokyo 編譯出的 layer，以 `pol-tokyo.service` 在機器上啟動它的同一種方式在本機起一個真的 pol 主機，只是資料目錄與連接埠搬到臨時目錄，did:zu 目錄換成 pol 自己只聽本機的開發用目錄，所以不會向 https://plc.zuzalu.ink 登記任何東西。它確認主機生成了這座城的 DID、`/.well-known/pol-city` 與 `/.well-known/zu-svc` 有回答，最後印出 `ok` 的行。加上 `HOLD=1` 會讓主機一直跑到你按 ctrl-c，期間可以用瀏覽器打開它看看；連接埠被佔用時用 `PORT=` 換一個。沒有給 API 鑰匙時，AI 與轉寫服務只對主理人開放，這是預期的行為，不是錯誤。
@@ -112,7 +112,7 @@ tests/eval.sh
 
 它把範例複製到臨時目錄，把聯邦模板裡的 `cclan` 輸入改指向你這份檢出（`path:` 加上倉庫路徑），把 `pol` 指向 `$POL`，鎖定 flake 輸入，生成一把臨時的 age 鑰匙，然後跑真實的 `clan vars generate`：每一個需要人回答的提示都以 `cclan-test` 自動回答，你的真鑰匙從頭到尾不會出現。接著它用 Nix 構建 cclan、跑 `cclan gen` 與 `cclan check`，以 `clan vars get` 確認每座開了服務的城的鑰匙名稱都進了 clan vars（印出 `ok: tokyo on zuzalu-sg1 has DEEPSEEK_API_KEY SONIOX_API_KEY from clan vars` 這樣的行），最後把每臺機器求值到 `system.build.toplevel`，印出一份 JSON。三臺機器都有 `system` 欄位就是通過。整個過程不構建、不部署任何東西。
 
-鎖定輸入時若 GitHub 很慢，可以把第 0 節的覆寫交給它：`NIX_FLAGS="--override-input nixpkgs https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz" tests/eval.sh`。想親手翻看 clan vars 生成了什麼，加 `KEEP=1`，它結束時會印出保留的臨時聯邦與 age 鑰匙的位置，查看方式見 walkthrough 第 8 節。想更進一步用 Nix 真的構建 pol 並從 Nix 商店裡起一座城，加 `BUILD=1`；第一次跑時它會停在 pol 的 npm 依賴並印出 `pol npm_deps_hash = sha256-...`，把那個值以 `NPM_DEPS_HASH=sha256-... BUILD=1 tests/eval.sh` 再跑一次即可。那個雜湊也可以事先算好：`nix run $O nixpkgs#prefetch-npm-deps -- ~/src/pol/package-lock.json`。機器是 ARM 而沒有 x86_64 模擬時，加 `EVAL_SYSTEM=aarch64-linux` 讓每臺機器都按本機平台求值。沒有 Nix 但有 Docker 的人可以改跑 `tests/docker-eval.sh`，做的是同一件事。
+鎖定輸入時若 GitHub 很慢，可以把第 0 節的覆寫交給它：`NIX_FLAGS="--override-input nixpkgs https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz" tests/eval.sh`。想親手翻看 clan vars 生成了什麼，加 `KEEP=1`，它結束時會印出保留的臨時聯邦與 age 鑰匙的位置，查看方式見 walkthrough 第 8 節。想更進一步用 Nix 真的構建 pol 並從 Nix 商店裡起一座城，加 `BUILD=1`；第一次跑時它會停在 pol 的 npm 依賴並印出 `pol npm_deps_hash = sha256-...`，把那個值以 `NPM_DEPS_HASH=sha256-... BUILD=1 tests/eval.sh` 再跑一次即可。那個雜湊也可以事先算好：`nix run "${O[@]}" nixpkgs#prefetch-npm-deps -- ~/src/pol/package-lock.json`。機器是 ARM 而沒有 x86_64 模擬時，加 `EVAL_SYSTEM=aarch64-linux` 讓每臺機器都按本機平台求值。沒有 Nix 但有 Docker 的人可以改跑 `tests/docker-eval.sh`，做的是同一件事。
 
 ## 6. 建立自己的聯邦，以及上真機
 
@@ -132,4 +132,4 @@ tests/eval.sh
 
 ## 出問題時
 
-`nix build` 卡在下載 nixpkgs 或回報 GitHub 的 403，多半是 API 的速率限制，用第 0 節的 `$O`。構建在 `go test` 失敗時，`nix log` 加上它印出的 derivation 路徑可以看到完整的測試輸出，用 `nix develop $O -c go test ./...` 也能在本機重現。網頁終端的狀態列寫著 `cclan on 127.0.0.1:8484 · build the WebAssembly with go generate ./internal/cli ...` 而不是 `in this browser`，表示這個 cclan 是用 `go build` 或 `go run` 構建、事先沒有跑 `go generate ./internal/cli`，所以沒有帶 WebAssembly。頁面這時退回由伺服器執行每條命令，仍然可用，只是每條命令都標著 `host`；改用 Nix 構建的 `./result/bin/cclan`，或先跑 `go generate` 再構建即可。只有運營者的令牌會在瀏覽器裡跑，以 `--grant` 發給主理人的頁面一律由伺服器執行，這是設計如此。終端裡 `clan machines list` 說找不到 clan，就在有 clan 的 shell 裡啟動 `cclan web`（第五節的 `nix shell`，或聯邦倉庫的 `nix develop`）。`tests/pol-host.sh` 說找不到依賴，是 pol 檢出裡還沒跑 `npm ci`。`tests/eval.sh` 在鎖定輸入時失敗，先確認 `POL` 指向的是一個 git 倉庫（它以 `git+file://` 引用，只看已提交的內容），再確認連得到 git.clan.lol。
+`nix build` 卡在下載 nixpkgs 或回報 GitHub 的 403，多半是 API 的速率限制，用第 0 節的 `O`。構建在 `go test` 失敗時，`nix log` 加上它印出的 derivation 路徑可以看到完整的測試輸出，用 `nix develop "${O[@]}" -c go test ./...` 也能在本機重現。網頁終端的狀態列寫著 `cclan on 127.0.0.1:8484 · build the WebAssembly with go generate ./internal/cli ...` 而不是 `in this browser`，表示這個 cclan 是用 `go build` 或 `go run` 構建、事先沒有跑 `go generate ./internal/cli`，所以沒有帶 WebAssembly。頁面這時退回由伺服器執行每條命令，仍然可用，只是每條命令都標著 `host`；改用 Nix 構建的 `./result/bin/cclan`，或先跑 `go generate` 再構建即可。只有運營者的令牌會在瀏覽器裡跑，以 `--grant` 發給主理人的頁面一律由伺服器執行，這是設計如此。終端裡 `clan machines list` 說找不到 clan，就在有 clan 的 shell 裡啟動 `cclan web`（第五節的 `nix shell`，或聯邦倉庫的 `nix develop`）。`tests/pol-host.sh` 說找不到依賴，是 pol 檢出裡還沒跑 `npm ci`。`tests/eval.sh` 在鎖定輸入時失敗，先確認 `POL` 指向的是一個 git 倉庫（它以 `git+file://` 引用，只看已提交的內容），再確認連得到 git.clan.lol。
