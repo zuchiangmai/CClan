@@ -1,62 +1,66 @@
-# CLI 參考
+# CLI reference
 
-`cclan` 的介面一律是英文：命令、說明、表格、錯誤與提示都是英文，文檔是繁體中文。交互審美取自 [pico.sh](https://pico.sh/)：不帶參數執行時，它像 pico 的首頁一樣先印一行提示符，再是一頁 man page：DESCRIPTION、一條命令接一個 `# =>` 結果的用法、COMMANDS 表、方括號裡的 SEE ALSO。訊息一律小寫，主體放在括號裡，例如 `(tokyo) city written to cities/tokyo.toml`；任何會改變東西的命令預設只顯示它將做什麼，結尾附上 `NOTICE: changes not committed, use --write to save operation`，加上 `--write` 才執行。配色沿用 pico TUI：紫底黑字的標籤，綠色是正常與上線，紅色是失敗，橙色是提醒，品紅色是可以照抄的命令，灰色是次要資訊。輸出不是終端機時不上色，`NO_COLOR` 也會關掉顏色。每個命令都接受 `-h` 與 `--json`；給腳本與 agent 的約定見下面「給腳本與 agent」一節，資料存在哪裡、誰讀得到見 [privacy.md](privacy.md)。
+`cclan` speaks English everywhere: commands, help, tables, errors and hints. Its look is taken from [pico.sh](https://pico.sh/). Run without arguments, it prints a prompt line and then a man page, like pico's home page: DESCRIPTION, usage as a command followed by a `# =>` result, a COMMANDS table, and SEE ALSO in brackets. Messages are lowercase with the subject in parentheses, such as `(tokyo) city written to cities/tokyo.toml`. Every command that changes something shows by default only what it would do, ending with `NOTICE: changes not committed, use --write to save operation`, and runs only with `--write`. The colors follow pico's TUI: a black label on purple, green for healthy and live, red for failure, orange for warnings, fuchsia for commands you can copy, and gray for secondary information. Output that is not a terminal is not colored, and `NO_COLOR` turns color off. Every command takes `-h` and `--json`. The contract for scripts and agents is in "For scripts and agents" below; where data lives and who can read it is in [privacy.md](privacy.md).
 
-## 全域旗標
+## Global flags
 
-| 旗標 | 說明 |
+| Flag | Description |
 | --- | --- |
-| `-C 目錄` | 在指定目錄下執行，向上尋找 `cclan.toml` |
-| `--json` | stdout 只有一份 JSON 文件；人讀的輸出、提醒與錯誤（每行一個 JSON 物件）都去 stderr |
-| `--offline` | 拒絕一切網路請求與一切 clan、ssh 命令（也可設 `CCLAN_OFFLINE=1`） |
-| `--no-input` | 絕不等人：會向人要輸入的一步不執行，改以退出碼 3 結束（也可設 `CCLAN_NO_INPUT=1`） |
-| `--no-color` | 不上色 |
-| `--write` | 執行會改變東西的操作；對唯讀命令使用會報錯 |
-| `--now 日期` | 假設今天是某一天，用來預覽快閃城市在某天的階段 |
+| `-C dir` | Run in dir, looking upwards for `cclan.toml` |
+| `--json` | stdout holds exactly one JSON document; human output, notices and errors (one JSON object per line) go to stderr |
+| `--offline` | Refuse every network request and every clan or ssh command (also `CCLAN_OFFLINE=1`) |
+| `--no-input` | Never wait for a person: a step that would ask a person for input is not run, and the command exits with 3 (also `CCLAN_NO_INPUT=1`) |
+| `--no-color` | No color |
+| `--write` | Carry out operations that change things; an error on read-only commands |
+| `--now date` | Assume today is that date, to preview the phase of a pop-up city on a given day |
 
-## 城
+## Cities
 
-`cclan city new <子網域>` 聲明一座城。常用旗標：`--name`（社區名稱）、`--about`、`--lang`、`--plan gathering|village|minimal`、`--apps +sola,-tape`（在方案上增減，或直接給完整列表）、`--services ai,stt`（城要開的主機服務，預設是所選應用用得到的那些，`none` 表示都不開）、`--admit manual|open`（由主理人逐一放行，或任何人都能入城）、`--handles`（為居民開放 `<名字>.<網域>` 的個人短名）、`--coordinator did:zu:...`（逗號分隔，可給多位）、`--contact`、`--popup --opens --closes`、`--timezone`、`--location`。共享託管時按 `--region` 放在還有空位、城最少的機器上，或用 `--node` 指定；`--dedicated --host <ip> [--disk]` 則聲明一臺自己的機器，你的 SSH 公鑰成為第一位管家。`--from <文件>` 或 `--from -` 讀 zuzalu.ink 送出的申請 JSON，命令列上的旗標優先；申請裡舊的 `founder` 欄位會被當作主理人並提醒一次。寫入前用新文件校驗整個聯邦。
+`cclan city new <subdomain>` declares a city. Common flags: `--name` (the community's name), `--about`, `--lang`, `--plan gathering|village|minimal`, `--apps +sola,-tape` (add to or remove from the plan, or give the full list), `--services ai,stt` (the host services the city turns on; by default those its apps use, `none` for none), `--admit manual|open` (coordinators admit one by one, or anyone can join), `--handles` (residents get `<name>.<domain>`), `--coordinator did:zu:...` (comma-separated, several allowed), `--contact`, `--popup --opens --closes`, `--timezone` and `--location`. A shared city is placed by `--region` on the machine with room and the fewest cities, or on the one `--node` names. `--dedicated --host <ip> [--disk]` declares a machine of its own, with your SSH key as its first steward. `--from <file>` or `--from -` reads the order JSON zuzalu.ink sends; flags on the command line win, and an old `founder` field in the order is taken as a coordinator with a warning. Before writing, the whole federation is validated with the new file.
 
-`cclan city ls` 列出每座城的 stage、機器、階段、窗口、網域與方案。`cclan city show <城>` 顯示申請、機器、兩個埠、資料目錄、入城方式、主機服務與它們需要的 API 鑰匙、是否開放短名、主理人、城的 DID，以及下一步該由誰做什麼；`--json` 給出它在 registry 裡的條目（不含聯絡方式）。
+`cclan city ls` lists every city's stage, machine, phase, window, domain and plan. `cclan city show <city>` shows the order, the machine, both ports, the data directory, how residents join, the host services and the API keys they need, whether handles are open, the coordinators, the city's DID, and who should do what next; `--json` gives its entry in the registry (without contacts).
 
-`cclan city coordinator <城> <did>` 為城加一位主理人，`--remove` 撤下；主機在建城時任命這些主理人（pol 的 `cities.appoint`），之後的任免在城裡進行。`cclan city found <城>` 在主機生成城的 DID 之後記下它：問城的網域 `/.well-known/pol-city`，把答到的 DID 寫進 `city.did`；`--did` 直接給出。記下之後，下一次 `cclan up` 起主機不再在缺少金鑰文件時建城，還原出錯時會報錯，而不是悄悄生出第二座城。
+`cclan city coordinator <city> <did>` adds a coordinator to a city, and `--remove` removes one. The host appoints these coordinators when it founds the city (pol's `cities.appoint`); later appointments happen inside the city. `cclan city found <city>` records the city's DID once the host has made it: it asks the city's domain for `/.well-known/pol-city` and writes the DID it answers into `city.did`; `--did` gives it directly. Once it is recorded, the next `cclan up` starts a host that no longer founds a city when its key file is missing, so a botched restore is an error instead of a quiet second city.
 
-## 機器
+## Machines
 
-`cclan node ls` 列出共享機器與獨立機器，以及它們的 clan 機器名、機房、城數與剩餘空位。`cclan node show <機器>` 列出這臺機器上的每座城：網域、http 埠與中繼埠、資料目錄、開的服務與要問的鑰匙；`--json` 給出每座城的主機啟動時讀的 layer，與 `cclan/clan.json` 裡的完全相同。
+`cclan node ls` lists shared and dedicated machines with their clan machine names, data centers, number of cities and room left. `cclan node show <machine>` lists every city on the machine: domains, http and relay ports, data directory, the services turned on and the keys to ask for; `--json` gives the layer each city's host starts with, exactly as in `cclan/clan.json`.
 
-## 編譯與部署
+## Compiling and deploying
 
-`cclan check` 校驗所有聲明並確認 `cclan/` 是最新的，有問題時以「位置、問題」的表列出並以 1 退出；提醒（不影響退出碼）包括進入 sunset 的快閃城市與還沒有主理人的城。適合放在每個 PR 的 CI 裡。`cclan gen` 重新生成 `cclan/` 下的三個文件。`cclan plan [城...]` 顯示聲明相對於磁碟上的 `cclan/clan.json`（或 `--against <git 版本>`）會讓 clan 的 inventory 發生什麼變化、需要重新部署哪些機器；選一座共享的城時，它所在的機器也算在內。`--diff` 另外印出行級差異。
+`cclan check` validates every declaration and that `cclan/` is up to date. Problems are listed as a table of "where, problem" and the command exits with 1. Warnings (which do not change the exit code) include pop-up cities entering sunset and cities without coordinators. It suits the CI of every PR. `cclan gen` regenerates the three files under `cclan/`. `cclan plan [city...]` shows what the declarations would change in clan's inventory compared with `cclan/clan.json` on disk (or `--against <git revision>`), and which machines would need a new deploy; selecting a shared city includes the machine it lives on. `--diff` also prints a line diff.
 
-`cclan up [城...]` 依序：重新生成；帶 `--install` 時為尚未安裝的機器偵測硬體、寫入磁碟佈局並安裝；`clan vars generate`（第一次部署開了服務的城時，它會以隱藏輸入問一次每把 API 鑰匙，留空表示暫時不開，之後加密保存在倉庫裡）；`clan machines update`。選一座城就部署它所在的機器，以及入口頁所在的機器（registry 寫著每座城的 stage，zuzalu.ink 的進度頁讀它）。`commons` 代表公地的機器。已歸檔與沒有機器的城會被略過，已經關閉的快閃城市需要 `--force`；本地分支落後上游時也需要 `--force`。結尾列出每座城的地址，還沒記下 DID 的城附上 `cclan city found` 這一步。
+`cclan up [city...]` runs, in order: regenerate; with `--install`, detect hardware, write the disk layout and install machines that are not installed yet; `clan vars generate` (on the first deploy of a city with services, it asks once for each API key with hidden input; leaving one empty keeps that service off for now; the keys are stored encrypted in the repository); `clan machines update`. Selecting a city deploys the machine it lives on, and the portal's machine (the registry carries every city's stage, which zuzalu.ink's progress page reads). `commons` stands for the commons' machines. Archived cities and cities without a machine are skipped. A pop-up city that has closed needs `--force`, as does a local branch behind its upstream. At the end it lists every city's address, adding the `cclan city found` step for cities whose DID is not recorded yet.
 
-## 網頁
+## The web page
 
-`cclan web` 在 127.0.0.1:8484（`--listen` 可改）起一個頁面，印出帶令牌的網址。頁面右邊是 cclan 的終端，跑的是同一套命令與同樣的輸出，命令可以點擊重跑；左邊是「設計社區」的表單，即時拼出它代表的 `cclan city new` 命令並以預覽方式執行。預設只跑唯讀命令（`check`、`plan`、`city ls/show`、`node ls/show`、`registry`、`dns`、`status`，以及不帶 `--write` 的 `up` 與 `sunset`）；加上 `--allow-write` 後，`city new`、`city coordinator`、`city found` 與 `gen` 可以寫入倉庫。每個請求都要帶令牌（`--token` 可指定運營者的，預設隨機），`-C` 被拒絕，命令逐條排隊執行，60 秒逾時。`--grant tokyo,seoul:deploy` 為每座城的主理人各發一把令牌，只能跑點名自己那座城的命令（以及公開的 `city ls`、`registry`）。加上 `--allow-deploy` 後，運營者與帶 `:deploy` 的授權可以從頁面部署一座城：先跑 `up <城>` 看計劃，再按計劃底下的 Deploy 按鈕；伺服器重算計劃並比對雜湊，一致才在背景執行 `cclan up <城> --write --no-input`，頁面即時顯示日誌。鑰匙永遠不經過頁面：clan vars 還有鑰匙要問時不提供部署，請運營者在終端上跑一次。每次寫入與部署都記在 `cclan web` 的終端上。
+`cclan web` starts a page on 127.0.0.1:8484 (`--listen` changes it) and prints its address with a token. The right of the page is cclan's terminal, running the same commands with the same output, and commands can be clicked to run again. The left is the "Design a community" form, which writes the `cclan city new` command it stands for as you type and runs it as a preview. By default only read-only commands run (`check`, `plan`, `city ls/show`, `node ls/show`, `registry`, `dns`, `status`, and `up` and `sunset` without `--write`). With `--allow-write`, `city new`, `city coordinator`, `city found` and `gen` can write to the repository. Every request needs the token (`--token` sets the operator's; random by default), `-C` is refused, and commands queue one at a time with a 60-second timeout. `--grant tokyo,seoul:deploy` issues a token for each city's coordinators that runs only commands naming their own city (and the public `city ls` and `registry`). With `--allow-deploy`, the operator and grants with `:deploy` can deploy a city from the page: run `up <city>` to see the plan, then press Deploy under it. The server recomputes the plan and compares hashes, and only if they match runs `cclan up <city> --write --no-input` in the background, with the log shown live on the page. Keys never pass through the page: while clan vars still has keys to ask, the page offers no deploy and asks the operator to run it once in a terminal. Every write and deploy is logged in the terminal running `cclan web`.
 
-`go generate ./internal/cli` 之後（Nix 套件會自動做），`cclan web` 帶著 cclan 自己的 WebAssembly 版本（`GOOS=js GOARCH=wasm`，gzip 後約 4 MB）。運營者的頁面把它載入一個 Web Worker，從 `GET /api/fs` 拿到倉庫的快照（不含 `.git`、`vars/` 的內容與大於 512 KB 的檔案），放進 Worker 的記憶體檔案系統；之後讀取類的命令都在瀏覽器裡跑，通常幾十毫秒。會寫、會連網或要用機器的命令，終端照 `cclan --json` 的 `write`、`network`、`input` 交給伺服器的 `/api/run`，寫完重新載入快照。`clan`、`git`、`nix --version` 經 `POST /api/exec` 在伺服器上執行並以 JSON 行串流回來，只接受讀取的子命令（`clan --version`、`machines list`、`show`、`vars check`、`backups list`；`git log`、`status`、`diff`、`show` 等），拒絕改機器、碰鑰匙或讀到倉庫之外的參數，只對運營者開放。`up <城> --write` 在能部署的頁面上會先顯示伺服器算出的計劃，再要求在命令列上打出城名確認。主理人的頁面不拿快照，命令都在伺服器上跑。沒有 WebAssembly 版本時，頁面照舊把每條命令交給伺服器。同一組檔案（`index.html` 與 `app/worker.js`、`app/wasm_exec.js`、`app/cclan.wasm.gz`，外加可選的 `seed.json`）放在任何靜態網站上，就是一個只在瀏覽器裡、以 `--offline` 執行的 cclan，資料存在該瀏覽器的 IndexedDB。沒有主機可用時（靜態頁面，或主機不跑的子命令），終端裡的 `clan` 與 `nix` 由瀏覽器裡的 cclan 回答：`clan show`、`machines list [--tags]`、`vars check`、`vars list` 讀 `cclan/clan.json` 與 `vars/` 底下的目錄名稱，`nix flake metadata` 讀 `flake.nix` 與 `flake.lock`；需要 Nix、鑰匙或機器的子命令說明它在哪裡跑並列出要打的命令，以 1 退出。終端的按鍵與內建命令見 `help`。
+After `go generate ./internal/cli` (the Nix package does it for you), `cclan web` carries cclan's own WebAssembly build (`GOOS=js GOARCH=wasm`, about 4 MB gzipped). The operator's page loads it into a Web Worker, fetches a snapshot of the repository from `GET /api/fs` (without `.git`, the contents of `vars/`, or files over 512 KB) and puts it in the Worker's in-memory file system. Reading commands then run in the browser, usually in tens of milliseconds. Commands that write, connect to the network or need the machine are handed to the server's `/api/run` according to `write`, `network` and `input` in `cclan --json`, and the snapshot reloads after a write. `clan`, `git` and `nix --version` run on the server through `POST /api/exec` and stream back as JSON lines. Only reading subcommands are accepted (`clan --version`, `machines list`, `show`, `vars check`, `backups list`; `git log`, `status`, `diff`, `show` and the like); arguments that change machines, touch keys or reach outside the repository are refused, and only the operator can use it. On a page that can deploy, `up <city> --write` first shows the plan the server computed, then asks for the city's name to be typed on the command line. A coordinator's page gets no snapshot, and its commands run on the server. Without the WebAssembly build, the page hands every command to the server as before.
 
-`cclan site <目錄>` 把同一個頁面寫成靜態網站：`index.html`（帶著 CSP 的 meta）、`app/` 下的 Worker、`wasm_exec.js` 與 `cclan.wasm.gz`、`seed.json`，以及一個 `sw.js`。訪客第一次打開時瀏覽器下載這些檔案（約 4 MB），Service Worker 把它們留在瀏覽器裡，之後立即開啟、斷網也能用；`sw.js` 的名字帶著所有檔案的雜湊，網站更新後的下一次造訪就換成新版。`seed.json` 是 `-C` 所在的聯邦，和運營者頁面拿到的快照一樣不含 `.git` 與 `vars/`，另外拿掉每座城的 `contact`；`--empty` 不放聯邦。目錄裡已有 `cclan.toml` 時拒絕寫入，寫在聯邦裡的網站不會進它自己的 `seed.json`。cclan 沒有帶 WebAssembly（沒跑過 `go generate ./internal/cli`）時，這條命令會說明並停下。`nix build .#site` 以範例聯邦做出同一個網站。
+The same files on any static site are a cclan that lives only in the browser and runs with `--offline`, keeping its data in that browser's IndexedDB. With no host to ask (a static page, or a subcommand the host does not run), the terminal's `clan` and `nix` are answered by the browser's cclan: `clan show`, `machines list [--tags]`, `vars check` and `vars list` read `cclan/clan.json` and the directory names under `vars/`, and `nix flake metadata` reads `flake.nix` and `flake.lock`. Subcommands that need Nix, keys or a machine say where they run, list the commands to type, and exit with 1. The terminal's keys and built-in commands are listed by `help`.
 
-## 運維
+`cclan site <dir>` writes this page as a static site: a home page, `index.html`, that introduces cclan with pictures (`home/*.webp`), and behind its cclan button the terminal and form, `cclan.html`; both carry a CSP meta. With them come the Worker, `wasm_exec.js` and `cclan.wasm.gz` under `app/`, `seed.json`, and an `sw.js`. On a visitor's first visit the browser downloads these files (about 4 MB); the home page registers the service worker, so cclan downloads while the visitor reads, and the terminal opens at once. The service worker keeps the files in the browser, so later visits start at once and work offline. The name in `sw.js` carries a hash of every file, so the visit after a site update switches to the new version. `seed.json` is the federation `-C` points at: like the operator page's snapshot it has no `.git` and no `vars/`, and every city's `contact` is removed; `--empty` leaves the federation out. A directory that already holds `cclan.toml` is refused, and a site written inside the federation does not go into its own `seed.json`. When cclan carries no WebAssembly (`go generate ./internal/cli` never ran), the command says so and stops. `nix build .#site` makes the same site from the example federation, and `nixosModules.site` serves it with Caddy from a NixOS machine (see [../getstarted.md](../getstarted.md)).
 
-`cclan status [城...]` 問每座城每個網域的 `/.well-known/pol-city` 與 `/.well-known/zu-svc`、入口頁的 registry 與每個 app 的健康路徑，報告主機答出的城 DID 是否與 `city.did` 相同、服務是否在答、證書剩餘天數；任何一項 fail 或 mismatch 時以 1 退出。`cclan dns [城...]` 列出每個公開名稱需要的記錄（開了短名的城另有 `*.<網域>`）並即時查驗，`--zone` 改為輸出 zone 文件。`cclan registry` 印出入口頁發布的 registry。
+## Operations
 
-`cclan sunset <城>` 為關閉後的快閃城市收尾：統計居民、最後一次備份它的資料目錄、標為已歸檔、重新生成，最後提示要部署什麼。`cclan doctor` 檢查工具鏈、你的身份、倉庫的完整性，以及 pol 的鎖定版本是否在 `origin/main` 上。`cclan ssh <城>[/<機器>]` 經 clan 打開一個 shell：共享的城打開它所在的機器，`commons/hub` 打開公地的機器。`cclan version` 顯示版本。
+`cclan status [city...]` asks every domain of every city for `/.well-known/pol-city` and `/.well-known/zu-svc`, the portal for the registry and every app for its health path. It reports whether the DID the host answers equals `city.did`, whether the services answer, and how many days the certificates have left; it exits with 1 on any fail or mismatch. `cclan dns [city...]` lists the records every public name needs (cities with handles also need `*.<domain>`) and checks them live; `--zone` prints a zone file instead. `cclan registry` prints the registry the portal publishes.
 
-## 給腳本與 agent
+`cclan sunset <city>` closes a pop-up city once its window has ended: it counts residents, backs up its data directory one last time, marks it archived, regenerates, and says what to deploy. `cclan doctor` checks the toolchain, your identity, the repository's integrity, and whether pol's locked version is on `origin/main`. `cclan ssh <city>[/<machine>]` opens a shell through clan: a shared city opens the machine it lives on, and `commons/hub` opens a commons machine. `cclan version` prints the version.
 
-cclan 的使用者是社區，但真正敲命令的常常是運營者的腳本，或替主理人辦事的 agent，所以每條命令對機器的承諾和對人的一樣重要，而且寫成可以檢查的規則。第一條是命令會自我描述：`cclan --json` 印出整棵命令樹，包括每條命令的參數、旗標（名稱、型別、說明、預設值）、是否接受 `--write`、會連到網路上的哪裡（`network`）、會不會等人輸入（`input`），以及全域旗標、環境變數、退出碼的含義，還有資料地圖（每種資料存在哪裡、誰讀得到）；`cclan <命令> -h --json` 只印那一條。agent 應該從這份描述學會 cclan，而不是去解析說明文字。
+## For scripts and agents
 
-第二條是 `--json` 時 stdout 永遠恰好是一份 JSON 文件。本來就有 JSON 輸出的命令（`check`、`plan`、`gen`、`city ls`、`city show`、`node ls`、`node show`、`registry`、`dns`、`status`、`doctor`、`version`）照舊；其餘命令，包括會寫東西的 `city new`、`city coordinator`、`city found`、`up`、`sunset`、`init`，結尾印出一份信封 `{"command", "ok", "exit", "write", "error"?, ...}`，再加上命令自己記下的欄位：`city new` 給出 `file`、`node`、`url` 與將寫入的 `content`，`up` 給出 `steps`（每一步的命令與原因）、`notes`、`endpoints`，以及 clan vars 將要詢問的 `prompts`（每項只有機器、城、生成器與鑰匙名稱，絕不含值），`city found` 給出 `did` 與它的來源。用法錯誤也一樣是一份信封。人讀的輸出改去 stderr，提醒與錯誤在 stderr 上是每行一個 `{"level":"warn"|"error","message":...}`，clan 自己的輸出也被導到 stderr，所以 `cclan --json up tokyo | jq .steps` 總是可行。
+cclan's users are communities, but the one typing is often an operator's script or an agent working for an organizer. So what each command promises a machine matters as much as what it promises a person, and it is written down as rules you can check.
 
-第三條是不加 `--write` 永遠不改任何東西，而且同一條命令的預覽與執行給出同樣的計劃，所以 agent 可以先預覽、交給人看、再加 `--write` 執行。第四條是退出碼穩定（見下表），其中 3 專門表示「這一步需要一個人」：加上 `--no-input`（或設 `CCLAN_NO_INPUT=1`）時，`cclan up --write` 若會讓 clan vars 詢問新城的 API 鑰匙，就在執行任何一步之前以 3 結束，並說明要在終端上親自跑一次；`ssh`、`web` 也以 3 結束。第五條是 `--offline`（或 `CCLAN_OFFLINE=1`）讓 cclan 不碰網路：HTTP 請求與 DNS 查詢被拒絕，clan 與 ssh 不會被執行，只做本地的 git 讀取；會部署的 `up --write` 與 `sunset --write` 在第一步之前就拒絕，不會做一半。校驗、計劃、生成、`city new`、`city found --did` 這些純本地的事在離線時照常可用，適合在沙盒裡的 agent 或 CI 裡跑。
+First, commands describe themselves. `cclan --json` prints the whole command tree: each command's arguments, flags (name, type, description, default), whether it takes `--write`, where on the network it connects (`network`) and whether it waits for input (`input`), plus the global flags, environment variables, the meaning of exit codes, and the data map (where each kind of data lives and who can read it). `cclan <command> -h --json` prints just that command. Agents should learn cclan from this description, not by parsing help text.
 
-一個典型的 agent 流程是：`cclan --json` 讀命令樹；`cclan --json city new seoul --from order.json` 預覽並把 `content` 給人看；人同意後加 `--write`；`cclan --json check` 確認 `ok`；`cclan --json --no-input up seoul --write` 部署，若退出碼是 3，就把 `prompts` 列出的鑰匙名稱告訴運營者，請對方在自己的終端上跑一次，鑰匙從頭到尾不經過 agent。
+Second, with `--json`, stdout is always exactly one JSON document. Commands that already have JSON output (`check`, `plan`, `gen`, `city ls`, `city show`, `node ls`, `node show`, `registry`, `dns`, `status`, `doctor`, `version`) keep it. Every other command, including the writing `city new`, `city coordinator`, `city found`, `up`, `sunset` and `init`, ends with an envelope `{"command", "ok", "exit", "write", "error"?, ...}` plus the fields the command records: `city new` gives `file`, `node`, `url` and the `content` it would write; `up` gives `steps` (each step's command and reason), `notes`, `endpoints`, and the `prompts` clan vars would ask (each with only the machine, city, generator and key name, never a value); `city found` gives `did` and where it came from. Usage errors are an envelope too. Human output goes to stderr, where notices and errors are one `{"level":"warn"|"error","message":...}` per line, and clan's own output is sent to stderr as well, so `cclan --json up tokyo | jq .steps` always works.
 
-## 一個完整的例子
+Third, without `--write` nothing ever changes, and a command's preview and its run give the same plan, so an agent can preview, show it to a person, and then run it with `--write`. Fourth, exit codes are stable (table below), and 3 means exactly "this step needs a person". With `--no-input` (or `CCLAN_NO_INPUT=1`), `cclan up --write` exits with 3 before running any step if clan vars would ask for a new city's API keys, and says to run it once in a terminal; `ssh` and `web` exit with 3 too. Fifth, `--offline` (or `CCLAN_OFFLINE=1`) keeps cclan off the network: HTTP requests and DNS queries are refused, clan and ssh are not run, and only local git reads happen. The deploying `up --write` and `sunset --write` refuse before their first step instead of doing half. Purely local work (validation, plans, generation, `city new`, `city found --did`) works offline as usual, which suits agents in a sandbox or CI.
+
+A typical agent flow: `cclan --json` to read the command tree; `cclan --json city new seoul --from order.json` to preview, showing `content` to a person; `--write` once they agree; `cclan --json check` to confirm `ok`; `cclan --json --no-input up seoul --write` to deploy. If the exit code is 3, tell the operator the key names listed in `prompts` and ask them to run it once in their own terminal. The keys never pass through the agent.
+
+## A complete example
 
 ```bash
 cclan init zuzalu --domain zuzalu.ink --pol git+file://$HOME/src/pol --write
@@ -66,22 +70,22 @@ cclan init zuzalu --domain zuzalu.ink --pol git+file://$HOME/src/pol --write
 cd zuzalu && git init && git add -A
 ```
 
-在 `cclan.toml` 裡聲明公地的機器、入口頁、備份與一臺共享機器 `[nodes.sg1]`，然後：
+Declare the commons' machines, the portal, backups and a shared machine `[nodes.sg1]` in `cclan.toml`, then:
 
 ```bash
 cclan up commons --install --write
 ```
 
 ```bash
-cclan web --allow-write    # 主理人在頁面上設計社區並寫出 cities/tokyo.toml
-cclan web --allow-deploy --grant tokyo:deploy    # 運營者與 tokyo 的主理人可以從頁面部署 tokyo
+cclan web --allow-write    # organizers design a community on the page and write cities/tokyo.toml
+cclan web --allow-deploy --grant tokyo:deploy    # the operator and tokyo's coordinators can deploy tokyo from the page
 ```
 
 ```bash
 cclan plan tokyo && cclan up tokyo --write
 ```
 
-主機第一次啟動時生成城的 DID 並任命主理人；主理人打開 `https://tokyo.zuzalu.ink` 用自己的 did:zu 登入。然後：
+On first start the host makes the city's DID and appoints the coordinators; a coordinator opens `https://tokyo.zuzalu.ink` and signs in with their own did:zu. Then:
 
 ```bash
 cclan city found tokyo --write && cclan up tokyo --write
@@ -91,22 +95,22 @@ cclan city found tokyo --write && cclan up tokyo --write
 cclan status tokyo
 ```
 
-## 退出碼
+## Exit codes
 
-| 碼 | 含義 |
+| Code | Meaning |
 | --- | --- |
-| 0 | 成功；不加 `--write` 的命令顯示了計劃，什麼都沒改 |
-| 1 | 命令執行了但發現問題：聲明無效、產物過期、檢查失敗、DNS 不符、外部命令失敗，或離線時被拒絕 |
-| 2 | 用法錯誤：未知命令、旗標錯誤、對唯讀命令使用 `--write`；什麼都沒執行 |
-| 3 | 需要一個人：在 `--no-input` 下，某一步會要人輸入（API 鑰匙的提示、互動 shell、瀏覽器）；什麼都沒執行 |
+| 0 | Success; a command without `--write` showed its plan and changed nothing |
+| 1 | The command ran but found a problem: invalid declarations, stale output, a failed check, DNS that does not match, an external command that failed, or a refusal while offline |
+| 2 | Usage error: an unknown command, a wrong flag, `--write` on a read-only command; nothing ran |
+| 3 | A person is needed: under `--no-input`, a step would ask a person for input (an API key prompt, an interactive shell, a browser); nothing ran |
 
-## 環境變數
+## Environment variables
 
-| 變數 | 說明 |
+| Variable | Description |
 | --- | --- |
-| `CCLAN_CLAN` | clan 可執行文件的路徑，預設是 PATH 裡的 `clan` |
-| `CCLAN_POL` | pol 檢出的路徑，優先於 `pol.checkout` |
-| `CCLAN_OFFLINE` | 等同 `--offline` |
-| `CCLAN_NO_INPUT` | 等同 `--no-input` |
-| `NO_COLOR`、`CLICOLOR_FORCE` | 關閉或強制顏色 |
-| `AGE_KEY`、`AGE_KEYFILE` | clan 的 age 身份；都未設定、常見位置也沒有身份文件時，cclan 把 `~/.ssh/id_ed25519` 作為 `AGE_KEYFILE` 傳給 clan |
+| `CCLAN_CLAN` | Path to the clan executable; `clan` on PATH by default |
+| `CCLAN_POL` | Path to a pol checkout; wins over `pol.checkout` |
+| `CCLAN_OFFLINE` | Same as `--offline` |
+| `CCLAN_NO_INPUT` | Same as `--no-input` |
+| `NO_COLOR`, `CLICOLOR_FORCE` | Turn color off or force it |
+| `AGE_KEY`, `AGE_KEYFILE` | clan's age identity; when neither is set and no identity file is in the usual places, cclan passes `~/.ssh/id_ed25519` to clan as `AGE_KEYFILE` |
