@@ -118,7 +118,7 @@ shell 本身的操作和平常的終端一樣。Tab 補全命令、子命令、�
 
 ![ctrl-r 搜尋歷史](img/web/19-history-search.png)
 
-同一個頁面也能脫離伺服器使用。把 `internal/cli/web/` 裡的 `index.html` 放在任何靜態網站上，旁邊放 `app/worker.js`、`app/wasm_exec.js`、`app/cclan.wasm.gz`，再放一個 `seed.json`（`{"root": "/zuzalu", "files": {"cclan.toml": "...", ...}}`），打開它就是一個只活在瀏覽器裡的聯邦：右上角標著 `in this browser only`，cclan 以 `--offline` 執行，`city new --write`、`gen --write` 寫進瀏覽器的檔案系統並存在 IndexedDB 裡，重新整理之後還在；`up --write` 在第一步之前就以離線為由停下，什麼都不會做一半。`Open folder` 或把資料夾拖進終端，會把本機的一個聯邦讀進來（同樣略過 `.git` 與 `vars/`），`download` 把它打包成 `.tar` 帶走，`reset` 回到範例。
+同一個頁面也能脫離伺服器使用。`cclan site /tmp/site --write` 把頁面、cclan 的 WebAssembly、一個 Service Worker 與這個聯邦的 `seed.json`（不含 `.git`、`vars/` 與每座城的 `contact`）寫進一個目錄，放在任何靜態網站上，打開它就是一個只活在瀏覽器裡的聯邦：右上角標著 `in this browser only`，cclan 以 `--offline` 執行，`city new --write`、`gen --write` 寫進瀏覽器的檔案系統並存在 IndexedDB 裡，重新整理之後還在；`up --write` 在第一步之前就以離線為由停下，什麼都不會做一半。第一次造訪之後 Service Worker 留著整個網站，再打開時不必重新下載，斷網也能開。`Open folder` 或把資料夾拖進終端，會把本機的一個聯邦讀進來（同樣略過 `.git` 與 `vars/`），`download` 把它打包成 `.tar` 帶走，`reset` 回到範例。
 
 ![只在瀏覽器裡：city new 寫進瀏覽器的檔案系統，up --write 以離線為由在第一步之前停下](img/web/20-browser-only.png)
 

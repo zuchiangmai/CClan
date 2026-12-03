@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>cclan web</title>
+<link rel="icon" href="data:,">
 <style>
 :root {
   --bg: #1d1e26;
@@ -2149,6 +2150,8 @@ button.danger { background: var(--red); color: #1d1e26; border-color: var(--red)
         const ready = await startWorker(init);
         S.mount = ready.mount; S.cwd = ready.cwd || ready.mount;
         S.local = true;
+        // a static site (cclan site) keeps itself: the next visit starts at once, also offline
+        if (S.mode === "local" && "serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
         status("ok", "cclan " + ready.version + " in this browser · WebAssembly · ready in " + Math.round(ready.bootMs) + " ms" + (S.mode === "server" ? " · host: " + location.host : " · offline"));
         if (ready.restored) note(DIM + "this browser kept " + ready.mount + " from last time; " + R + FUCHSIA + "reset" + R + DIM + " starts from the example again" + R + "\n");
       } catch (e) {

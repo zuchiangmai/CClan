@@ -64,6 +64,7 @@ var dataMap = []dataDoc{
 	{"the city's did:zu key", "/var/lib/pol/<city>/city.json on its machine, made there by the host", "the city's system user; never in the repository, never seen by cclan"},
 	{"residents' records, blobs, gardens", "/var/lib/pol/<city> on its machine, and residents' own devices", "the people who signed them, under the city's rules; backups go to the federation's own vault"},
 	{"residents' keys", "residents' own devices", "only them"},
+	{"the federation in a static site (cclan site)", "seed.json of the site: the repository without .git, vars/ and city.contact", "everyone who can open the site"},
 	{"the repository, for cclan in the browser", "the memory of the operator's `cclan web` tab, without .git and without the files in vars/; a page without a server keeps its own federation in that browser's IndexedDB", "the operator's browser; coordinators' pages get no copy"},
 }
 

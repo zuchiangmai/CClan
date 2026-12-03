@@ -25,6 +25,16 @@ CREATE A COMMUNITY
 
 ## 快速開始
 
+### 安裝與開啟
+
+三種方式，從最省事的開始。只想設計一座城的主理人，打開專案的公開網站（GitHub Pages，由 `.github/workflows/pages.yml` 發布 `cclan site` 的產物）即可：第一次打開時瀏覽器自動下載約 4 MB 的 cclan 與範例聯邦，由 Service Worker 留在瀏覽器裡，之後幾乎立即開啟，斷網也能用，只是不能部署。運營者用一行命令安裝版本發布頁上的二進位（Linux 與 macOS，amd64 與 arm64，核對 SHA256SUMS），它本身就帶著網頁終端需要的 WebAssembly，安裝後 `cclan web` 打開的頁面立即可用：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/kurtpan666/CClan/main/install.sh | sh
+```
+
+用 Nix 的人跑 `nix run github:kurtpan666/CClan -- web`；倉庫提交了 `flake.lock`，工具鏈只下載一次，設好 Cachix 之後（`cachix use <快取名稱>`）連 cclan 本身都是下載構建好的。在有 Nix 的本機上從原始碼逐層驗證，見 [getstarted.md](getstarted.md)。發布流程在 `.github/workflows/`：`release.yml` 在推送 `v*` 標籤時構建並發布二進位與靜態網站，`pages.yml` 在 `main` 更新時發布網站（倉庫的 Settings 裡 Pages 的來源要選 GitHub Actions），`cachix.yml` 在倉庫設了變數 `CACHIX_NAME` 與密鑰 `CACHIX_AUTH_TOKEN` 之後把每個平台的構建推上快取。
+
 ### 本機試用（只需要 Go，不需要 Nix 或伺服器）
 
 在範例聯邦的副本上，把一張 zuzalu.ink 申請變成一座城，看 CClan 會讓 clan 做什麼。所有會改變機器的命令不加 `--write` 都只顯示計劃：

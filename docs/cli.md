@@ -38,6 +38,8 @@
 
 `go generate ./internal/cli` 之後（Nix 套件會自動做），`cclan web` 帶著 cclan 自己的 WebAssembly 版本（`GOOS=js GOARCH=wasm`，gzip 後約 4 MB）。運營者的頁面把它載入一個 Web Worker，從 `GET /api/fs` 拿到倉庫的快照（不含 `.git`、`vars/` 的內容與大於 512 KB 的檔案），放進 Worker 的記憶體檔案系統；之後讀取類的命令都在瀏覽器裡跑，通常幾十毫秒。會寫、會連網或要用機器的命令，終端照 `cclan --json` 的 `write`、`network`、`input` 交給伺服器的 `/api/run`，寫完重新載入快照。`clan`、`git`、`nix --version` 經 `POST /api/exec` 在伺服器上執行並以 JSON 行串流回來，只接受讀取的子命令（`clan --version`、`machines list`、`show`、`vars check`、`backups list`；`git log`、`status`、`diff`、`show` 等），拒絕改機器、碰鑰匙或讀到倉庫之外的參數，只對運營者開放。`up <城> --write` 在能部署的頁面上會先顯示伺服器算出的計劃，再要求在命令列上打出城名確認。主理人的頁面不拿快照，命令都在伺服器上跑。沒有 WebAssembly 版本時，頁面照舊把每條命令交給伺服器。同一組檔案（`index.html` 與 `app/worker.js`、`app/wasm_exec.js`、`app/cclan.wasm.gz`，外加可選的 `seed.json`）放在任何靜態網站上，就是一個只在瀏覽器裡、以 `--offline` 執行的 cclan，資料存在該瀏覽器的 IndexedDB。終端的按鍵與內建命令見 `help`。
 
+`cclan site <目錄>` 把同一個頁面寫成靜態網站：`index.html`（帶著 CSP 的 meta）、`app/` 下的 Worker、`wasm_exec.js` 與 `cclan.wasm.gz`、`seed.json`，以及一個 `sw.js`。訪客第一次打開時瀏覽器下載這些檔案（約 4 MB），Service Worker 把它們留在瀏覽器裡，之後立即開啟、斷網也能用；`sw.js` 的名字帶著所有檔案的雜湊，網站更新後的下一次造訪就換成新版。`seed.json` 是 `-C` 所在的聯邦，和運營者頁面拿到的快照一樣不含 `.git` 與 `vars/`，另外拿掉每座城的 `contact`；`--empty` 不放聯邦。目錄裡已有 `cclan.toml` 時拒絕寫入，寫在聯邦裡的網站不會進它自己的 `seed.json`。cclan 沒有帶 WebAssembly（沒跑過 `go generate ./internal/cli`）時，這條命令會說明並停下。`nix build .#site` 以範例聯邦做出同一個網站。
+
 ## 運維
 
 `cclan status [城...]` 問每座城每個網域的 `/.well-known/pol-city` 與 `/.well-known/zu-svc`、入口頁的 registry 與每個 app 的健康路徑，報告主機答出的城 DID 是否與 `city.did` 相同、服務是否在答、證書剩餘天數；任何一項 fail 或 mismatch 時以 1 退出。`cclan dns [城...]` 列出每個公開名稱需要的記錄（開了短名的城另有 `*.<網域>`）並即時查驗，`--zone` 改為輸出 zone 文件。`cclan registry` 印出入口頁發布的 registry。

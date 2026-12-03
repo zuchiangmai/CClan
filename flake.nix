@@ -18,6 +18,11 @@
       packages = forAll (pkgs: {
         cclan = pkgs.callPackage ./nix/package.nix { };
         default = self.packages.${pkgs.stdenv.hostPlatform.system}.cclan;
+        # cclan for the browser as a static site, with the example federation:
+        # what the pages workflow publishes.
+        site = pkgs.runCommand "cclan-site" {
+          nativeBuildInputs = [ self.packages.${pkgs.stdenv.hostPlatform.system}.cclan ];
+        } "cclan --offline --no-color -C ${./examples/zuzalu} site $out --write";
       });
 
       apps = forAll (pkgs: {
@@ -56,6 +61,7 @@
 
       checks = forAll (pkgs: {
         cclan = self.packages.${pkgs.stdenv.hostPlatform.system}.cclan;
+        site = self.packages.${pkgs.stdenv.hostPlatform.system}.site;
       });
     };
 }

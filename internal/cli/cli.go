@@ -119,7 +119,7 @@ var root = &command{name: "cclan"}
 func init() {
 	root.subs = []*command{
 		helpCmd, initCmd, cityCmd, nodeCmd, checkCmd, planCmd, genCmd, upCmd,
-		statusCmd, dnsCmd, registryCmd, sunsetCmd, doctorCmd, sshCmd, webCmd, versionCmd,
+		statusCmd, dnsCmd, registryCmd, sunsetCmd, doctorCmd, sshCmd, webCmd, siteCmd, versionCmd,
 	}
 }
 
