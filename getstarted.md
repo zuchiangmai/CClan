@@ -4,7 +4,7 @@ cclan has three ways in, each needing more than the last. Organizers who only wa
 
 ## Open the website, install nothing
 
-Every time `main` changes, the `pages` workflow of GitHub Actions builds a static site with `cclan site` and publishes it to GitHub Pages (for this repository, `https://kurtpan666.github.io/CClan/`). The site opens on a home page that explains what cclan does, with pictures and a diagram. While you read, the browser downloads cclan (compiled to WebAssembly, about 4 MB) and the example federation in the background, and a service worker keeps them. Press the cclan button and the terminal and form open at once; later visits start almost immediately, also offline. The terminal's status line says `cclan 0.3.0 in this browser · WebAssembly · ready in ... ms · offline`, and the top right says `in this browser only`.
+Every time `main` changes, the `pages` workflow of GitHub Actions builds a static site with `cclan site` and publishes it to GitHub Pages. The federation's own copy is meant to live at `https://cclan.zuzalu.ink`, served from a machine of its own (below). The site opens on a home page that explains what cclan does, with pictures and a diagram. While you read, the browser downloads cclan (compiled to WebAssembly, about 4 MB) and the example federation in the background, and a service worker keeps them. Press the cclan button and the terminal and form open at once; later visits start almost immediately, also offline. The terminal's status line says `cclan 0.3.0 in this browser · WebAssembly · ready in ... ms · offline`, and the top right says `in this browser only`.
 
 The form on the left designs a city, and the right is the real cclan's terminal: `city ls`, `city show tokyo`, `plan` and `up tokyo` all run in the browser and answer in about ten milliseconds. `city new ... --write` writes into the browser's own file system, kept in IndexedDB, so it survives a reload; `download` packs the whole federation as a `.tar` to hand to an operator. `Open folder`, or dragging a folder onto the terminal, loads a federation from your computer. clan and Nix cannot run in a browser, but their reading commands can be typed all the same: the browser's cclan answers `clan machines list`, `clan vars check zuzalu-sg1` and `nix flake metadata` from the federation's files. Commands that build or deploy, such as `clan machines update` and `nix build`, say where they run and list the commands to type on a computer with Nix. The site's cclan runs with `--offline` and deploys nothing.
 
@@ -17,25 +17,25 @@ imports = [ inputs.cclan.nixosModules.site ];
 services.cclan-site = { enable = true; hostName = "cclan.zuzalu.ink"; };
 ```
 
-`inputs.cclan` is this repository (`github:kurtpan666/CClan`) as an input of the configuration's flake. Point the domain's A record (and AAAA, with IPv6) at the machine, open ports 80 and 443, and deploy as usual; for a clan machine that is `clan machines update <machine>`. The site runs entirely in the visitor's browser: the machine runs no commands for it, holds no keys and keeps no state, so it does not interfere with the machine's other services. The default site carries the example federation, and `services.cclan-site.package` can be a site made from your own federation instead. The module has every visit check the server for a new version, and a new `sw.js` switches visitors to the new site on their next visit. `site-caddy` in `nix flake check` validates the Caddy configuration it writes.
+`inputs.cclan` is this repository (`github:zuchiangmai/CClan`) as an input of the configuration's flake. Point the domain's A record (and AAAA, with IPv6) at the machine, open ports 80 and 443, and deploy as usual; for a clan machine that is `clan machines update <machine>`. The site runs entirely in the visitor's browser: the machine runs no commands for it, holds no keys and keeps no state, so it does not interfere with the machine's other services. The default site carries the example federation, and `services.cclan-site.package` can be a site made from your own federation instead. The module has every visit check the server for a new version, and a new `sw.js` switches visitors to the new site on their next visit. `site-caddy` in `nix flake check` validates the Caddy configuration it writes.
 
 ## Install cclan
 
 Pushing a tag such as `v0.3.0` has the `release` workflow build four binaries, for Linux and macOS on amd64 and arm64, and publish them on Releases with an archive of the static site and `SHA256SUMS`. Each binary is about 14 MB and already carries the WebAssembly, so the page `cclan web` opens works at once. The install script checks `SHA256SUMS` and refuses on a mismatch, and installs to `~/.local/bin` by default:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kurtpan666/CClan/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/zuchiangmai/CClan/main/install.sh | sh
 ```
 
 While the repository is private, anonymous downloads cannot reach the script or the Releases. Install the GitHub CLI and sign in (`gh auth login`), then use the line below instead; the script sees the signed-in `gh` and downloads through `gh release download`, checking the checksums the same way:
 
 ```bash
-gh api repos/kurtpan666/CClan/contents/install.sh -H 'Accept: application/vnd.github.raw' | sh
+gh api repos/zuchiangmai/CClan/contents/install.sh -H 'Accept: application/vnd.github.raw' | sh
 ```
 
 `CCLAN_RELEASE=v0.3.0` picks a version, `CCLAN_BIN` the install location, and `CCLAN_BASE` a mirror holding the same files (for example when GitHub is slow to reach).
 
-With Nix there is nothing to install: `nix run github:kurtpan666/CClan -- web`. For Nix to fetch a private repository with a token, add a line `access-tokens = github.com=<token>` to your own `~/.config/nix/nix.conf`; the token stays in your own configuration. Once the project has Cachix set up (see the last section), trust that cache once and `nix run` downloads the built cclan instead of compiling it locally:
+With Nix there is nothing to install: `nix run github:zuchiangmai/CClan -- web`. For Nix to fetch a private repository with a token, add a line `access-tokens = github.com=<token>` to your own `~/.config/nix/nix.conf`; the token stays in your own configuration. Once the project has Cachix set up (see the last section), trust that cache once and `nix run` downloads the built cclan instead of compiling it locally:
 
 ```bash
 nix run nixpkgs#cachix -- use <cache name>
@@ -52,10 +52,10 @@ export NIX_CONFIG="experimental-features = nix-command flakes"
 ```
 
 ```bash
-git clone https://github.com/kurtpan666/CClan.git && cd CClan
+git clone https://github.com/zuchiangmai/CClan.git && cd CClan
 ```
 
-To clone a private repository, sign in first: `gh repo clone kurtpan666/CClan` after `gh auth login`, or clone `git@github.com:kurtpan666/CClan.git` with an SSH key registered on GitHub.
+To clone a private repository, sign in first: `gh repo clone zuchiangmai/CClan` after `gh auth login`, or clone `git@github.com:zuchiangmai/CClan.git` with an SSH key registered on GitHub.
 
 The repository commits `flake.lock`, which pins nixpkgs to one version. Everyone builds with the same nixpkgs, so toolchains such as the Go compiler and stdenv download only once on your machine (a little over two hundred MB compressed, about 1.5 GiB unpacked in `/nix/store`). Every later build and `nix develop` uses that copy in the store, until someone deliberately runs `nix flake update` to change the version.
 
@@ -179,13 +179,13 @@ Create a new federation repository with the cclan you built; `--pol` can point a
 ./result/bin/cclan init ~/my-federation --domain example.org --pol git+file://$HOME/src/pol --write
 ```
 
-The generated `flake.nix` writes the `cclan` input as `github:zuchiangmai/CClan`. The `@cclan/*` clan services come from that input, and the newest code is in `kurtpan666/CClan`, not yet synced there. Until it is, point the input at this repository or at your local checkout when locking:
+The generated `flake.nix` takes the `cclan` input from `github:zuchiangmai/CClan`, where the `@cclan/*` clan services come from. Lock it:
 
 ```bash
-cd ~/my-federation && git init -q && git add -A && nix flake lock --override-input cclan github:kurtpan666/CClan
+cd ~/my-federation && git init -q && git add -A && nix flake lock
 ```
 
-For a local checkout, use `--override-input cclan path:$HOME/CClan`. Then `nix develop` enters the federation's shell, which has clan and cclan, and you can work with `cclan city new`, `cclan plan` and `cclan up` as in section 3 onwards of [docs/walkthrough.md](docs/walkthrough.md). You can also open `cclan web` on this repository, or give organizers a version that lives only in the browser with `cclan site`.
+To try changes to cclan itself before they are pushed, lock against your local checkout instead with `nix flake lock --override-input cclan path:$HOME/CClan`. Then `nix develop` enters the federation's shell, which has clan and cclan, and you can work with `cclan city new`, `cclan plan` and `cclan up` as in section 3 onwards of [docs/walkthrough.md](docs/walkthrough.md). You can also open `cclan web` on this repository, or give organizers a version that lives only in the browser with `cclan site`.
 
 Real machines change things, so follow section 10 of the walkthrough step by step. `cclan up <city>` without `--write` only lists the steps it would run in order and the names of the keys clan vars would ask. With `--write`, clan vars asks for the API keys in your own terminal; keys are typed only there and stored in clan vars' encrypted files, and cclan itself never reads, logs or sends a key's value. A machine that already runs NixOS and serves something is not reinstalled with `--install`: first bring its current configuration into the federation, then deploy it with `cclan up`.
 

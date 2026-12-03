@@ -100,7 +100,7 @@ section p.intro { color: #d6d4cc; max-width: 760px; margin: 0 0 32px; }
 .keys h2 { color: var(--orange); }
 .keys p { margin: 0 0 10px; color: #e6e1d3; max-width: 820px; }
 
-pre { background: var(--panel); border: 1px solid var(--line); padding: 12px 14px; overflow-x: auto; font-size: 13px; color: var(--fuchsia); margin: 0 0 14px; }
+pre { background: var(--panel); border: 1px solid var(--line); padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.7; color: var(--fuchsia); margin: 0 0 14px; }
 pre .c { color: var(--muted); }
 .runs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 @media (max-width: 860px) { .runs { grid-template-columns: minmax(0, 1fr); } }
@@ -301,13 +301,13 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
       <div>
         <h3>Install the binary</h3>
         <p>Linux and macOS, amd64 and arm64, checked against SHA256SUMS. It carries the WebAssembly, so <code>cclan web</code> opens this page on your own federation.</p>
-<pre>curl -fsSL https://raw.githubusercontent.com/kurtpan666/CClan/main/install.sh | sh
+<pre>curl -fsSL https://raw.githubusercontent.com/zuchiangmai/CClan/main/install.sh | sh
 cclan web</pre>
       </div>
       <div>
         <h3>Or with Nix</h3>
         <p>Start a federation from the template, with clan and cclan in its dev shell.</p>
-<pre>nix run github:kurtpan666/CClan -- init my-federation --domain example.org --write
+<pre>nix run github:zuchiangmai/CClan -- init my-federation --domain example.org --write
 <span class="c"># then, inside it</span>
 nix develop
 cclan web</pre>
@@ -327,7 +327,7 @@ cclan web</pre>
 <footer>
   <div class="wrap">
     <span>cclan &middot; built on clan and pol &middot; MIT</span>
-    <span><a href="https://github.com/kurtpan666/CClan">source</a></span>
+    <span><a href="https://github.com/zuchiangmai/CClan">source</a></span>
   </div>
 </footer>
 

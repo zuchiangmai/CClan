@@ -30,16 +30,16 @@ CREATE A COMMUNITY
 Three ways, the easiest first. Organizers who only want to design a city open the project's public website (GitHub Pages, publishing the output of `cclan site` from `.github/workflows/pages.yml`). It opens on a home page that explains cclan with pictures; meanwhile the browser downloads cclan and the example federation, about 4 MB, and a service worker keeps them, so the cclan button opens the terminal at once and later visits work offline. It just cannot deploy. Operators install the binary from the releases page with one command (Linux and macOS, amd64 and arm64, checked against SHA256SUMS). It carries the WebAssembly the web terminal needs, so the page `cclan web` opens works right after installing:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kurtpan666/CClan/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/zuchiangmai/CClan/main/install.sh | sh
 ```
 
 While the repository is private, Releases and `install.sh` need a sign-in. With the GitHub CLI installed and `gh auth login` done, use the line below instead; the script then downloads through `gh` and checks SHA256SUMS the same way.
 
 ```bash
-gh api repos/kurtpan666/CClan/contents/install.sh -H 'Accept: application/vnd.github.raw' | sh
+gh api repos/zuchiangmai/CClan/contents/install.sh -H 'Accept: application/vnd.github.raw' | sh
 ```
 
-With Nix, run `nix run github:kurtpan666/CClan -- web` (for a private repository, first add a line `access-tokens = github.com=<token>` to `~/.config/nix/nix.conf`; the token stays in your own configuration). The repository commits `flake.lock`, so toolchains download only once, and once Cachix is set up (`cachix use <cache name>`) even cclan itself is downloaded built. To verify every layer from source on a machine with Nix, see [getstarted.md](getstarted.md), which also shows how to serve the site from a NixOS machine of your own with `nixosModules.site`.
+With Nix, run `nix run github:zuchiangmai/CClan -- web` (for a private repository, first add a line `access-tokens = github.com=<token>` to `~/.config/nix/nix.conf`; the token stays in your own configuration). The repository commits `flake.lock`, so toolchains download only once, and once Cachix is set up (`cachix use <cache name>`) even cclan itself is downloaded built. To verify every layer from source on a machine with Nix, see [getstarted.md](getstarted.md), which also shows how to serve the site from a NixOS machine of your own with `nixosModules.site`.
 
 The release workflows are in `.github/workflows/`. `ci.yml` runs Go's checks and the WebAssembly build. `nix.yml` builds `.#cclan` and `.#site` with the committed `flake.lock` on Linux (x86_64, aarch64) and macOS on every PR and on `main`, validates the site module's Caddyfile on Linux, and pushes to a cache once the repository has the variable `CACHIX_NAME` and the secret `CACHIX_AUTH_TOKEN`. `release.yml` builds and publishes the binaries and the static site when a `v*` tag is pushed. `pages.yml` publishes the site when `main` changes (Pages must have GitHub Actions as its source in the repository's Settings, and private repositories need a paid plan for Pages). `.github/dependabot.yml` updates these actions to versions GitHub supports every month.
 

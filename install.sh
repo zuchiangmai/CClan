@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs cclan from the GitHub releases, for Linux and macOS:
 #
-#   curl -fsSL https://raw.githubusercontent.com/kurtpan666/CClan/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/zuchiangmai/CClan/main/install.sh | sh
 #
 # The binary carries everything `cclan web` serves, the WebAssembly build
 # included; nothing else is downloaded. It is checked against SHA256SUMS.
@@ -10,16 +10,16 @@
 # logged in (gh auth login), the script downloads through gh instead, and
 # the script itself comes from the repository the same way:
 #
-#   gh api repos/kurtpan666/CClan/contents/install.sh -H 'Accept: application/vnd.github.raw' | sh
+#   gh api repos/zuchiangmai/CClan/contents/install.sh -H 'Accept: application/vnd.github.raw' | sh
 #
 # Environment:
-#   CCLAN_REPO     where the releases are (default: kurtpan666/CClan)
+#   CCLAN_REPO     where the releases are (default: zuchiangmai/CClan)
 #   CCLAN_RELEASE  a tag such as v0.3.0 (default: the latest release)
 #   CCLAN_BIN      where to put cclan (default: ~/.local/bin)
 #   CCLAN_BASE     a mirror of the release's files, in place of GitHub's
 set -eu
 
-repo=${CCLAN_REPO:-kurtpan666/CClan}
+repo=${CCLAN_REPO:-zuchiangmai/CClan}
 release=${CCLAN_RELEASE:-latest}
 bin=${CCLAN_BIN:-$HOME/.local/bin}
 
